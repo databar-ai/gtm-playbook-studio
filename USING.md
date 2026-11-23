@@ -1,0 +1,191 @@
+# Using playbook-master
+
+One recipe per job. Each one says which file or command to touch and what
+you should see. The format itself is in [SPEC.md](SPEC.md); this file is the
+how-to.
+
+## 1. Install and open the viewer
+
+```bash
+git clone https://github.com/databar-ai/playbook-master.git
+cd playbook-master
+python3 -m http.server 8000
+```
+
+Open http://localhost:8000. You see the first playbook in the library with a
+tab per playbook. Any static host works the same way (GitHub Pages, Netlify,
+an S3 bucket): the viewer is one HTML file plus the `playbooks/` folder.
+
+## 2. Open a specific playbook, or one from anywhere
+
+Add `?playbook=` to the address:
+
+- a file in the library: `index.html?playbook=playbooks/outbound-with-reply-handling.json`
+- any public URL: `index.html?playbook=https://example.com/my-playbook.json`
+
+Add `&mode=client` to open in Client view.
+
+## 3. Switch between Client view and Engineer view
+
+Two buttons in the header. Client view shows each box's plain sentence and a
+rail that reads what you get, who we go after, what we say, how it works,
+what we need from you, things to know. Engineer view shows everything:
+types, method kinds, attachments, costs, risks, the JSON. The choice is
+remembered per browser; a link can force it with `&mode=client` or
+`&mode=engineer`.
+
+## 4. Write a new playbook
+
+**With Claude Code.** Link the skill once:
+
+```bash
+ln -s "$(pwd)/skill" /path/to/your/project/.claude/skills/playbook
+```
+
+Then in that project: `/playbook <a brief, a call transcript, or a requirements sheet>`.
+It writes `playbooks/<id>.json`, validates it, and publishes the viewer. It
+never runs anything.
+
+**By hand.** Copy a file from `playbooks/`, change `id`, `title`, `goal`,
+`brief`, then the nodes and edges. Keep every signal answered by a method
+and every destination reached. Then:
+
+```bash
+python3 tools/validate.py playbooks/<id>.json
+```
+
+Fix every line it prints. It applies the critique rules in the spec and
+warns about missing plain-language text and about single providers where a
+Databar waterfall exists.
+
+## 5. Add a playbook to the library
+
+Append an entry to `playbooks/index.json`:
+
+```json
+{"id": "<id>", "file": "playbooks/<id>.json", "title": "…", "status": "draft", "summary": "one line"}
+```
+
+Reload the viewer: a new tab appears. Library playbooks carry no customer
+names; a map for one customer lives in your own workspace.
+
+## 6. Put several playbooks in one file (tabs)
+
+```bash
+python3 tools/build-artifact.py out.html playbooks/a.json playbooks/b.json --mode client
+```
+
+`out.html` needs no server: double-click it, email it, or publish it as a
+Claude artifact. One tab per playbook. One playbook gives a file with no
+tabs.
+
+## 7. Add a logo
+
+Three places, in order of precedence:
+
+1. **One playbook**: add `"logo": "https://…/logo.svg"` (or a data URI) to
+   the playbook file; `"logo_alt"` is the alt text.
+2. **The whole viewer**: copy `brand.example.json` to `brand.json` next to
+   `index.html`, point `logo` at your image (for example `brand/logo.svg`),
+   set `name`.
+3. **A single-file build**: `--logo path/to/logo.svg --brand "Your company"`
+   on the build command; the image is embedded.
+
+Nothing set means no logo. The slot takes any image up to 36px tall.
+
+## 8. Make the walkthrough (storyline)
+
+In the playbook file:
+
+```json
+"storyline": {"enabled": true, "steps": [
+  {"title": "We start with your list", "text": "One sentence in the client's words.", "focus": ["src_list"]},
+  {"title": "What we find out", "text": "…", "focus": ["tbl_companies"]},
+  {"title": "What you get", "text": "…", "focus": ["out_calllist"]}
+]}
+```
+
+`focus` takes node ids or container ids. Five to eight steps read well.
+Clients see a "Walk me through it" button; each step zooms to the focused
+boxes, dims the rest and shows the caption. `"enabled": false` hides the
+button. `"enabled": true` with no `steps` builds a default walk from the
+source, the containers in order, and the outcomes.
+
+## 9. Write plain-language text for clients
+
+Every source, segment, signal, method, message, decision, destination and
+outcome should carry `plain`: one sentence a buyer understands ("We look up
+how many people work there"). Containers take `plain` too. Add
+`client: {headline, summary}` at the top for the client's title and first
+paragraph. The validator lists what is missing.
+
+## 10. Show where it runs (tables and flows)
+
+Add `containers[]`: each with `type` (table, flow, sheet, agent, tool),
+`grain` (companies, people), `trigger` (manual, per company row, nightly),
+and `holds` (the node ids inside). The viewer draws them as boxes; click a
+box for a one-row preview of the table or output. Use a `fan_out` edge where
+one row becomes many.
+
+## 11. Attach to Databar and see the cost
+
+Read `adapters/databar.json`. For each method, if a waterfall covers the job
+(company data, emails, phones, job postings, funding, person by email),
+attach it:
+
+```json
+"attach": {"provider": "databar", "ref": "waterfall:company_lookup",
+           "name": "Lookup company data", "cost_per_row": 3, "unit": "credits",
+           "inputs": {"company_website": "{domain}"}}
+```
+
+Otherwise attach a single enrichment (`"ref": "enrichment:1918"`) with its
+real input slugs. Set `"platform": "databar"` at the top. In Engineer view,
+"Show Databar steps & cost" on the canvas badges each box and totals the
+list. The skill does all of this in stage 2 when you ask it to.
+
+## 12. Compile to a Databar build plan
+
+```bash
+python3 tools/compile-databar.py playbooks/<id>.json
+```
+
+Writes `build/<id>.databar.json` (tables with columns and steps, flows in
+Databar's own flow schema) and `build/<id>.databar.md` (readable). It creates
+nothing. The skill's stage 3 applies the plan through the Databar MCP,
+tests on three rows, then writes the created ids back:
+
+```bash
+python3 tools/compile-databar.py playbooks/<id>.json --write-back build/<id>.refs.json
+```
+
+## 13. Share with a client
+
+- **Artifact**: build a single file (recipe 6) with `--mode client` and
+  publish it; the client gets a link with the walkthrough.
+- **Link**: host the viewer (recipe 1) and send
+  `…/index.html?playbook=playbooks/<id>.json&mode=client`.
+- **File**: send `out.html`; it opens offline.
+
+## 14. Use an expert's method
+
+`/playbook --method <name> <brief>` reads `methods/<name>.md` as a lens:
+what that way of working insists on, in what order, and what it refuses. To
+add a method, copy `methods/_template.md`, write it with or as the author,
+and point it at an example playbook.
+
+## 15. Move the canvas around
+
+Drag to pan, scroll or pinch to zoom, or use the + / − / Fit buttons at the
+bottom right. Key opens the colour and arrow legend beside them. Click a box
+to read it; click a table or flow outline for its preview. Esc clears.
+Drag the divider between canvas and text panel to resize it; tap the divider
+to collapse the panel. On a phone the panel is a bottom sheet: drag the
+handle, or tap it to collapse.
+
+## 16. Edit a playbook in the browser
+
+Engineer view, "Edit JSON" at the top right of the canvas. Change the text,
+press Apply: the picture redraws. It refuses a file that breaks the basic
+rules and says why. Copy the JSON back into the file when you are happy;
+the browser does not save it.

@@ -28,6 +28,10 @@ attachment per method that says what it would cost on a given platform. The
 format is vendor neutral. Databar, Clay, n8n or a spreadsheet are different
 ways to *run* the same playbook. See [SPEC.md](SPEC.md).
 
+**How-to:** [USING.md](USING.md) has one recipe per job: install, open a
+playbook, add a logo, tabs, the walkthrough, plain text, containers, attach
+to Databar, compile, share with a client, methods, canvas controls.
+
 ## Install
 
 ```bash
