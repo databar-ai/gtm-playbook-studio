@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Bundle the viewer and one or more playbooks into a single HTML file that needs no server.
 
-    python3 tools/build-artifact.py out.html playbooks/a.json [playbooks/b.json ...] [--mode client|engineer] [--logo path.svg] [--brand "Your company"] [--title "Set name"] [--description "What this set is"] [--brand-json brand.json]
+    python3 tools/build-artifact.py out.html --system systems/<id>/system.json [--mode client|engineer] [--brand-json brand.json]
+    python3 tools/build-artifact.py out.html playbooks/a.json [playbooks/b.json ...] [--title "System name"] [--description "…"] [--logo path.svg] [--brand "Your company"]
 
 The old order (playbook first, then out.html) still works for one playbook. With several
 playbooks the page shows a tab per playbook. --mode sets the view the file opens in
 (default engineer; use client for a stakeholder). --logo embeds an image for the header slot
-(any playbook's own `logo` wins over it); --brand is the alt text. --title and --description name
-the whole set in the header. --brand-json embeds a brand file (logo, name, mode, theme,
-theme_dark, credit) so the file carries the palette.
+(any playbook's own `logo` wins over it); --brand is the alt text. --system bundles a whole system
+(its system.json names it and lists its playbooks; one tab each). --title and --description
+override the system's name in the header. --brand-json embeds a brand file (logo, name, mode,
+theme, theme_dark, credit) so the file carries the palette.
 """
 import json, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -17,10 +19,23 @@ def opt(name):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
 mode = opt("--mode") or "engineer"
 logo_path, brand_name = opt("--logo"), opt("--brand")
-col_title, col_desc, brand_json = opt("--title"), opt("--description"), opt("--brand-json")
-skip = {sys.argv.index(n) + 1 for n in ("--mode", "--logo", "--brand", "--title", "--description", "--brand-json") if n in sys.argv}
+col_title, col_desc, brand_json, system_path = opt("--title"), opt("--description"), opt("--brand-json"), opt("--system")
+skip = {sys.argv.index(n) + 1 for n in ("--mode", "--logo", "--brand", "--title", "--description", "--brand-json", "--system") if n in sys.argv}
 args = [a for i, a in enumerate(sys.argv) if i > 0 and i not in skip and not a.startswith("--")]
 outs = [a for a in args if a.endswith(".html")]; srcs = [a for a in args if not a.endswith(".html")]
+system = None
+if system_path:
+    sysdir = pathlib.Path(system_path).parent
+    sj = json.load(open(system_path))
+    srcs = [str(sysdir / (p if isinstance(p, str) else p["file"])) for p in sj.get("playbooks", [])] + srcs
+    system = {"title": sj.get("title"), "description": sj.get("description"), "logo": sj.get("logo")}
+    lp = system.get("logo")
+    if lp and not str(lp).startswith(("http", "data:")):
+        lp = sysdir / lp
+        if lp.exists():
+            mt = mimetypes.guess_type(str(lp))[0] or "image/png"
+            system["logo"] = f"data:{mt};base64," + base64.b64encode(lp.read_bytes()).decode()
+        else: system["logo"] = None
 if len(outs) != 1 or not srcs: print(__doc__); sys.exit(2)
 out = outs[0]
 pbs = [json.load(open(s)) for s in srcs]
@@ -44,6 +59,7 @@ if logo_path:
     brand["logo"] = f"data:{mt};base64," + base64.b64encode(open(logo_path, "rb").read()).decode()
 if brand_name: brand["name"] = brand_name
 if brand: html = html.replace("/*__BRAND__*/null", json.dumps(brand), 1)
-if col_title or col_desc: html = html.replace("/*__COLLECTION__*/null", json.dumps({"title": col_title, "description": col_desc}), 1)
+if col_title or col_desc: system = {**(system or {}), **({"title": col_title} if col_title else {}), **({"description": col_desc} if col_desc else {})}
+if system: html = html.replace("/*__SYSTEM__*/null", json.dumps(system, ensure_ascii=False), 1)
 pathlib.Path(out).write_text(html)
 print(f"wrote {out} ({len(html)} bytes) with {len(pbs)} playbook(s): " + ", ".join(p.get("title", "?") for p in pbs) + f"; opens in {mode} view")

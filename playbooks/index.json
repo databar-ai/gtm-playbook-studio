@@ -1,6 +1,6 @@
 {
   "title": "Playbook library",
-  "description": "Reusable GTM playbooks: pick one, read it in Client or Engineer view, copy it, attach it to a platform and build it.",
+  "description": "Reusable playbooks. Pick the ones you need, put them in a system, attach a platform, build.",
   "playbooks": [
     {
       "id": "local-service-fleet-qualification",

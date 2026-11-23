@@ -286,8 +286,8 @@
   const EMBEDDED = /*__EMBED__*/null;
   const DEFAULT_MODE = /*__MODE__*/'engineer';
   const BRAND = /*__BRAND__*/null; // {logo, name} set by the build, or loaded from brand.json next to the viewer
-  const COLLECTION = /*__COLLECTION__*/null; // {title, description} set by the build, or read from playbooks/index.json
-  let brand = BRAND, collection = COLLECTION;
+  const SYSTEM = /*__SYSTEM__*/null; // {title, description, logo} of the system this file holds, set by the build or loaded from ?system=
+  let brand = BRAND, system = SYSTEM;
   const CREDIT = { text: 'Made with', tool: { name: 'playbook-master', url: 'https://github.com/databar-ai/playbook-master' }, runs: { name: 'Databar', url: 'https://databar.ai/?utm_source=playbook-master&utm_medium=viewer&utm_campaign=credit' } };
   const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22;
   const $ = (s) => document.querySelector(s);
@@ -505,11 +505,11 @@
   }
   function renderHeader() {
     const own = (isClient() && map.client && map.client.headline) || map.title || 'Playbook';
-    const multi = books.length > 1, col = collection && collection.title ? collection : null;
-    $('#title').textContent = col ? col.title : (multi ? 'Playbooks' : own);
+    const multi = books.length > 1, col = system && system.title ? system : null;
+    $('#title').textContent = col ? col.title : (multi ? 'System' : own);
     const st = map.status || 'draft'; $('#status').textContent = st.replace('_', ' '); $('#status').className = 'chip ' + st;
     const t = totals();
-    const goalText = col && col.description ? col.description : (multi ? `${books.length} playbooks. Each one's description is in the panel.` : ((isClient() && map.client && map.client.summary) || map.goal || ''));
+    const goalText = col && col.description ? col.description : (multi ? `A system of ${books.length} playbooks. Each one's description is in the panel.` : ((isClient() && map.client && map.client.summary) || map.goal || ''));
     const g = $('#goal'); g.textContent = goalText; g.classList.remove('open'); $('#goalMore').textContent = 'Show more';
     requestAnimationFrame(() => { // does the description need more than one line? measure an unclamped copy at the same width
       const m = $('#measure'); const probe = document.createElement('div'); probe.style.cssText = `width:${g.clientWidth}px;font-size:13px;line-height:1.35;font-family:var(--font)`; probe.textContent = goalText; m.innerHTML = ''; m.appendChild(probe);
@@ -527,7 +527,7 @@
     renderTabs();
     $('#modeClient').classList.toggle('on', isClient()); $('#modeEng').classList.toggle('on', !isClient());
     document.title = (map.title ? map.title + ' · ' : '') + 'Playbook Viewer';
-    const logo = map.logo || (brand && brand.logo) || null;
+    const logo = map.logo || (system && system.logo) || (brand && brand.logo) || null;
     $('#logo').hidden = !logo; if (logo) { $('#logo').src = logo; $('#logo').alt = map.logo_alt || (brand && brand.name) || ''; }
   }
   function renderTabs() {
@@ -561,7 +561,7 @@
   function footnote(inner) { return (inner ? `<details class="foot"><summary>More</summary>${inner}</details>` : '') + credit(); }
   function credit() { if (brand && brand.credit === false) return ''; return `<div class="credit">${esc(CREDIT.text)} <a href="${esc(CREDIT.tool.url)}" target="_blank" rel="noopener">${esc(CREDIT.tool.name)}</a> · runs on <a href="${esc(CREDIT.runs.url)}" target="_blank" rel="noopener">${esc(CREDIT.runs.name)}</a></div>`; }
   function libraryHTML() {
-    if (books.length > 1) return `<h3>${isClient() ? 'Other playbooks' : 'Library'}</h3><p class="muted" style="font-size:12px">${books.length} playbooks in this ${EMBEDDED ? 'file' : 'library'}. Switch with the tabs above the picture.</p>`;
+    if (books.length > 1) return `<h3>${isClient() ? 'Other playbooks in this system' : 'This system'}</h3><p class="muted" style="font-size:12px">${books.length} playbooks. Switch with the tabs above the picture.</p>`;
     if (!library.length) return '';
     return `<h3>${isClient() ? 'Other playbooks' : 'Library'}</h3><div class="lib">${library.map((p) => `<a href="?playbook=${encodeURIComponent(p.file)}&mode=${mode}" class="${p.file === currentFile ? 'current' : ''}">${esc(p.title)}<small>${esc(p.summary || '')}</small></a>`).join('')}</div>`;
   }
@@ -816,10 +816,20 @@
   function start(m, file) { map = m; currentFile = file || null; $('#empty').hidden = true; render(); fit();
     if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
   function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
-  const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!collection && (j.title || j.description)) collection = { title: j.title, description: j.description }; }).catch(() => {});
+  const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!system && (j.title || j.description)) system = { title: j.title, description: j.description }; }).catch(() => {});
   if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; applyTheme(b.mode || ''); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});
+  const wantSystem = qs.get('system');
   lib.then(() => {
     const embedded = EMBEDDED ? (Array.isArray(EMBEDDED) ? EMBEDDED : [EMBEDDED]) : [];
+    if (wantSystem) {
+      return fetch(wantSystem).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((s) => {
+        system = { title: s.title, description: s.description, logo: s.logo || null };
+        const base = new URL(wantSystem, location.href);
+        books = (s.playbooks || []).map((p) => typeof p === 'string' ? { title: null, file: new URL(p, base).href } : { title: p.title || null, file: new URL(p.file, base).href });
+        if (!books.length) return fail('This system lists no playbooks.');
+        openBook(0);
+      }).catch((e) => fail('Could not load the system at ' + wantSystem + ' (' + e.message + ').'));
+    }
     if (embedded.length && !want) { books = embedded.map((m) => ({ title: m.title, data: m })); return openBook(0); }
     books = library.map((p) => ({ title: p.title, file: p.file }));
     if (want && !books.some((b) => b.file === want)) books.unshift({ title: null, file: want });

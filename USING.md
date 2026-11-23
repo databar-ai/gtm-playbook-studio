@@ -69,22 +69,36 @@ Append an entry to `playbooks/index.json`:
 Reload the viewer: a new tab appears. Library playbooks carry no customer
 names; a map for one customer lives in your own workspace.
 
-## 6. Put several playbooks in one file (tabs)
+## 6. Make a system (several playbooks, one tab each)
 
-```bash
-python3 tools/build-artifact.py out.html playbooks/a.json playbooks/b.json --mode client
+A system is a folder with a `system.json` that names it and lists its
+playbooks:
+
+```
+systems/acme-gtm/
+  system.json
+  qualification.json        (playbooks can live here, or be referenced from playbooks/)
 ```
 
-`out.html` needs no server: double-click it, email it, or publish it as a
-Claude artifact. One tab per playbook. One playbook gives a file with no
-tabs.
+```json
+{"spec": "system/0.1", "id": "acme-gtm", "title": "Acme GTM system",
+ "description": "The three playbooks we agreed for Q1.", "logo": "logo.svg",
+ "playbooks": ["qualification.json", "../../playbooks/outbound-with-reply-handling.json"]}
+```
 
-Name the set: `--title "Acme GTM system" --description "The three playbooks
-we agreed for Q1"`. The header then shows the set's name and description,
-with the open tab's name after it as a breadcrumb; each playbook's own
-description stays in the panel. Without a title the header reads
-"Playbooks". For the library, `title` and `description` at the top of
-`playbooks/index.json` do the same.
+Open it: `index.html?system=systems/acme-gtm/system.json&mode=client`. The
+header shows the system's name, description and logo; one tab per playbook.
+See `systems/examples/` for a working one.
+
+Bundle it into one file that needs no server:
+
+```bash
+python3 tools/build-artifact.py out.html --system systems/acme-gtm/system.json --mode client
+```
+
+`out.html` opens by double-click, travels by email, or publishes as a Claude
+artifact. A quick one-off without a system.json also works:
+`python3 tools/build-artifact.py out.html playbooks/a.json playbooks/b.json --title "…" --description "…"`.
 
 ## 7. Add a logo
 
@@ -166,13 +180,17 @@ tests on three rows, then writes the created ids back:
 python3 tools/compile-databar.py playbooks/<id>.json --write-back build/<id>.refs.json
 ```
 
-## 13. Share with a client
+## 13. Share a playbook or a whole system
 
-- **Artifact**: build a single file (recipe 6) with `--mode client` and
-  publish it; the client gets a link with the walkthrough.
+- **File**: build a single HTML file (recipe 6) with `--mode client` and send
+  it; it opens offline with tabs, walkthrough and logo.
+- **Artifact**: publish that file as a Claude artifact; the client gets a
+  link.
 - **Link**: host the viewer (recipe 1) and send
-  `…/index.html?playbook=playbooks/<id>.json&mode=client`.
-- **File**: send `out.html`; it opens offline.
+  `…/index.html?system=systems/<id>/system.json&mode=client` for a system, or
+  `…/index.html?playbook=playbooks/<id>.json&mode=client` for one playbook.
+- **Folder**: for someone who has the system installed, send the system
+  folder (or a zip of it); they drop it under `systems/` and open it.
 
 ## 14. Use an expert's method
 

@@ -10,10 +10,26 @@ The playbook is a JSON file. Every tool (Claude Code skill, viewer, Databar
 adapter) reads and writes that file. The drawing is derived from it, never the
 other way round.
 
-Two words: a **playbook** is a reusable shape with no customer data in it
-("qualify local service companies by fleet size"). A **map** is a playbook
-applied to one list for one customer. Same format; a map may name the
-customer, a playbook may not.
+Three words. A **playbook** is one diagram: a reusable way of running one
+motion ("qualify local service companies by fleet size"), one JSON file. A
+**system** is what a company or client receives: a named set of playbooks,
+one tab each, described by a small `system.json`. A **map** is a playbook
+applied to one list for one customer; same format, but it may name the
+customer, which a library playbook never does.
+
+## A system
+
+```json
+{"spec": "system/0.1", "id": "acme-gtm", "title": "Acme GTM system",
+ "description": "The three playbooks we agreed for Q1.", "logo": "logo.svg",
+ "status": "draft",
+ "playbooks": ["../../playbooks/outbound-with-reply-handling.json", "qualification.json"]}
+```
+
+Paths are relative to `system.json`. The viewer opens a system with
+`?system=<path or url to system.json>`; the build tool bundles one with
+`--system`. The header shows the system's name, description and logo; each
+playbook keeps its own description in the panel.
 
 ## Node types
 

@@ -24,7 +24,7 @@ Inputs: a sentence, a pasted brief, a CRM call transcript, a requirements spread
    - `storyline` when the reader is a client: `enabled: true` and five to eight `steps`, each with a `title`, a one- or two-sentence `text` in the client's words, and `focus` (node or container ids). Tell the story in the order a buyer thinks: where we start, who we go after, what we find out or say, what happens to replies, what they get. Set `enabled: false` when the operator does not want the walkthrough.
    - No `attach` unless the user named a platform. `status: draft`. No customer names in anything that goes into `playbooks/`; a customer-specific map lives in the user's workspace.
 3. `python3 tools/validate.py playbooks/<id>.json`. Fix every line.
-4. `python3 tools/build-artifact.py <scratch>/<id>.html playbooks/<id>.json [more playbooks for tabs] --mode client` (client view by default when the reader is a stakeholder; `--mode engineer` for a builder), publish as an artifact (icon `map`, title = playbook title).
+4. `python3 tools/build-artifact.py <scratch>/<id>.html playbooks/<id>.json --mode client`; when the user wants several playbooks delivered together, write `systems/<id>/system.json` (title, description, logo, playbooks[]) and build with `--system systems/<id>/system.json` (client view by default when the reader is a stakeholder; `--mode engineer` for a builder), publish as an artifact (icon `map`, title = playbook title).
 5. Reply: the link, the shape in one line, where it runs (containers), the risks, and the assumptions you made. Offer stage 2 if no platform is attached.
 
 ## Stage 2: attach to Databar (on request)

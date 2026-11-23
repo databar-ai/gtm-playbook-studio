@@ -2,7 +2,9 @@
 
 Visual, shareable GTM playbooks. A small open format for describing a data
 system before anyone builds it, an interactive viewer that draws it, and a
-library of ready-made playbooks.
+library of ready-made playbooks. A **playbook** is one diagram (one motion,
+one JSON file); a **system** is the named set of playbooks a company or
+client receives, one tab each.
 
 People build GTM playbooks and automations with Claude all the time. There is
 no way to see them. This gives a GTM engineer or a sales leader one picture
@@ -29,8 +31,8 @@ format is vendor neutral. Databar, Clay, n8n or a spreadsheet are different
 ways to *run* the same playbook. See [SPEC.md](SPEC.md).
 
 **How-to:** [USING.md](USING.md) has one recipe per job: install, open a
-playbook, add a logo, tabs, the walkthrough, plain text, containers, attach
-to Databar, compile, share with a client, methods, canvas controls.
+playbook, build a system, add a logo, the walkthrough, plain text,
+containers, attach to Databar, compile, share, methods, canvas controls.
 
 ## Install
 
