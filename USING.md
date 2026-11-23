@@ -196,3 +196,48 @@ Engineer view, "Edit JSON" at the top right of the canvas. Change the text,
 press Apply: the picture redraws. It refuses a file that breaks the basic
 rules and says why. Copy the JSON back into the file when you are happy;
 the browser does not save it.
+
+## 17. Change the colours, or switch to dark
+
+Every colour comes from a token. The header has a theme button that cycles
+auto, light and dark; the choice is remembered per browser.
+
+To use your own palette, put a `brand.json` next to the viewer (or pass
+`--brand-json brand.json` to the build):
+
+```json
+{
+  "mode": "auto",
+  "theme":      {"--accent": "#0f766e", "--accent-soft": "#e6f4f1", "--src": "#0f766e", "--sig-line": "#0f766e"},
+  "theme_dark": {"--accent": "#5eead4", "--accent-soft": "#113b36", "--src": "#14b8a6", "--sig-line": "#5eead4"}
+}
+```
+
+`theme` applies always; `theme_dark` applies on top when dark is active;
+`mode` sets the starting theme (`auto`, `light`, `dark`). The tokens, with
+what they colour:
+
+| token | colours |
+|---|---|
+| `--bg`, `--surface` | page background, panels and boxes |
+| `--fg`, `--muted`, `--line` | text, secondary text, borders and dividers |
+| `--accent`, `--accent-soft`, `--on-accent` | buttons, selection, links; their soft fill; text on the accent |
+| `--src`, `--src-fg` | the source box and its text |
+| `--sig-bg`, `--sig-line` | signal boxes |
+| `--met-bg`, `--met-line` | method boxes |
+| `--seg-bg`, `--seg-line` | segment boxes |
+| `--msg-bg`, `--msg-line` | message boxes |
+| `--dec-bg`, `--dec-line` | decision boxes and their arrows |
+| `--dst-bg`, `--dst-fg` | destination boxes and their text |
+| `--out-bg`, `--out-line` | outcome boxes and their arrows |
+| `--note-bg`, `--note-line` | notes |
+| `--warn`, `--ok` | risk marks; approved and live status |
+| `--shadow`, `--shadow-lg` | box and card shadows |
+
+For a permanent change, edit the token block at the top of `index.html`'s
+`<style>`: the light values, then the same names twice for dark.
+
+## 18. The credit line
+
+The side panel ends with "Made with playbook-master · runs on Databar". Set
+`"credit": false` in `brand.json` to remove it from your own deployment.

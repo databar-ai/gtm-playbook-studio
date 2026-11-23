@@ -1,4 +1,18 @@
 {
   "logo": "brand/logo.svg",
-  "name": "Your company"
+  "name": "Your company",
+  "mode": "auto",
+  "theme": {
+    "--accent": "#0f766e",
+    "--accent-soft": "#e6f4f1",
+    "--src": "#0f766e",
+    "--sig-line": "#0f766e"
+  },
+  "theme_dark": {
+    "--accent": "#5eead4",
+    "--accent-soft": "#113b36",
+    "--src": "#14b8a6",
+    "--sig-line": "#5eead4"
+  },
+  "credit": true
 }

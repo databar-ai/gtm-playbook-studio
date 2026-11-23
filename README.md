@@ -62,6 +62,10 @@ their steps; click a box to see what that table (or the flow's output) will
 look like, one example row. Edit JSON lets you change the file in place and
 redraw. No node dragging; the layout is automatic.
 
+**Colours and dark mode.** Every colour is a token; the header has an
+auto / light / dark switch, and `brand.json` can override any token for your
+own palette (see USING.md recipe 17).
+
 **Your logo.** The header has a slot left of the title. Fill it per playbook
 (`logo` in the file), for the whole viewer (a `brand.json` next to
 `index.html`: `{"logo": "brand/logo.svg", "name": "Your company"}`), or for a

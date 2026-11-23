@@ -4,30 +4,44 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
 <style>
-  /* Layout: a thin header, a full-bleed canvas, a reading rail on the right that becomes a bottom sheet on phones. */
+  /* Layout: a thin header, a full-bleed canvas, a reading rail on the right that becomes a bottom sheet on phones.
+     Every colour in the page comes from the tokens below. To re-theme, override them (brand.json "theme" /
+     "theme_dark", or edit here). Light values first; the two dark blocks repeat the same names. */
   :root {
+    /* surfaces and text */
     --bg: #f7f6fb; --surface: #ffffff; --fg: #17132b; --muted: #6b6684; --line: #dcd9e8;
-    --accent: #4E2EEA; --accent-soft: #ece8fd;
-    --src: #4E2EEA; --sig-bg: #ffffff; --sig-line: #4E2EEA; --met-bg: #f1effa; --met-line: #b9b0ec;
-    --seg-bg: #e6f6f4; --seg-line: #2a9d8f; --msg-bg: #fdebf1; --msg-line: #d6457a; --out-bg: #e7f5ea; --out-line: #1f8a4c;
-    --dec-bg: #fff7e6; --dec-line: #e0a53a; --dst-bg: #1b1536; --dst-fg: #ffffff; --note-bg: #fff9c9; --note-line: #e6d66a;
-    --warn: #d9480f; --ok: #1f8a4c; --shadow: 0 1px 2px rgba(23,19,43,.08);
+    /* accent (buttons, selection, links) and the text that sits on it */
+    --accent: #4E2EEA; --accent-soft: #ece8fd; --on-accent: #ffffff;
+    /* boxes by type: fill and outline */
+    --src: #4E2EEA; --src-fg: #ffffff;
+    --sig-bg: #ffffff; --sig-line: #4E2EEA;
+    --met-bg: #f1effa; --met-line: #b9b0ec;
+    --seg-bg: #e6f6f4; --seg-line: #2a9d8f;
+    --msg-bg: #fdebf1; --msg-line: #d6457a;
+    --out-bg: #e7f5ea; --out-line: #1f8a4c;
+    --dec-bg: #fff7e6; --dec-line: #e0a53a;
+    --dst-bg: #1b1536; --dst-fg: #ffffff;
+    --note-bg: #fff9c9; --note-line: #e6d66a;
+    /* status colours */
+    --warn: #d9480f; --ok: #1f8a4c;
+    /* depth */
+    --shadow: 0 1px 2px rgba(23,19,43,.08); --shadow-lg: 0 6px 24px rgba(23,19,43,.14);
     --font: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
     --bg: #100d1c; --surface: #19152a; --fg: #ece9f7; --muted: #9b95b6; --line: #2d2846;
-    --accent: #8b74ff; --accent-soft: #241d4a;
-    --src: #6a4dff; --sig-bg: #19152a; --sig-line: #8b74ff; --met-bg: #221d3a; --met-line: #4a3f84;
+    --accent: #8b74ff; --accent-soft: #241d4a; --on-accent: #ffffff;
+    --src: #6a4dff; --src-fg: #ffffff; --sig-bg: #19152a; --sig-line: #8b74ff; --met-bg: #221d3a; --met-line: #4a3f84;
     --seg-bg: #12302d; --seg-line: #3fbfae; --msg-bg: #341626; --msg-line: #e8679a; --out-bg: #12301b; --out-line: #4fc47f;
     --dec-bg: #2b2412; --dec-line: #c89a3a; --dst-bg: #ece9f7; --dst-fg: #17132b; --note-bg: #2a2710; --note-line: #8a7d2a;
-    --warn: #ff8a5b; --ok: #4fc47f; --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark } }
+    --warn: #ff8a5b; --ok: #4fc47f; --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-lg: 0 6px 24px rgba(0,0,0,.5); color-scheme: dark } }
   :root[data-theme="dark"] {
     --bg: #100d1c; --surface: #19152a; --fg: #ece9f7; --muted: #9b95b6; --line: #2d2846;
-    --accent: #8b74ff; --accent-soft: #241d4a;
-    --src: #6a4dff; --sig-bg: #19152a; --sig-line: #8b74ff; --met-bg: #221d3a; --met-line: #4a3f84;
+    --accent: #8b74ff; --accent-soft: #241d4a; --on-accent: #ffffff;
+    --src: #6a4dff; --src-fg: #ffffff; --sig-bg: #19152a; --sig-line: #8b74ff; --met-bg: #221d3a; --met-line: #4a3f84;
     --seg-bg: #12302d; --seg-line: #3fbfae; --msg-bg: #341626; --msg-line: #e8679a; --out-bg: #12301b; --out-line: #4fc47f;
     --dec-bg: #2b2412; --dec-line: #c89a3a; --dst-bg: #ece9f7; --dst-fg: #17132b; --note-bg: #2a2710; --note-line: #8a7d2a;
-    --warn: #ff8a5b; --ok: #4fc47f; --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark }
+    --warn: #ff8a5b; --ok: #4fc47f; --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-lg: 0 6px 24px rgba(0,0,0,.5); color-scheme: dark }
 
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; }
@@ -35,7 +49,7 @@
   button { cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 6px 10px; }
   button:hover { border-color: var(--accent); }
   button:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   a { color: var(--accent); }
   [hidden] { display: none !important; }
 
@@ -80,13 +94,13 @@
   .zoomcluster button { border: 0; border-radius: 0; padding: 0; width: 40px; height: 34px; font-size: 13px; display: grid; place-items: center; }
   .zoomcluster button + button { border-top: 1px solid var(--line); }
   .zoomcluster button:hover { background: var(--accent-soft); color: var(--accent); }
-  .zoomcluster button.on { background: var(--accent); color: #fff; }
+  .zoomcluster button.on { background: var(--accent); color: var(--on-accent); }
   .zoomcluster #zoomIn, .zoomcluster #zoomOut { font-size: 18px; font-weight: 500; }
   .zoomcluster #btnFit, .zoomcluster #btnKey { font-size: 11px; font-weight: 600; letter-spacing: .02em; }
   .legend { position: absolute; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 50px); bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); padding: 10px 12px; font-size: 12px; color: var(--fg); display: grid; grid-template-columns: repeat(3, auto); gap: 4px 22px; max-width: calc(100% - 90px); }
   .story-entry { top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); }
   body:not(.client) .story-entry { left: auto; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 96px); }
-  .storycard { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 130px)); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 24px rgba(23,19,43,.14); padding: 14px 16px; z-index: 4; }
+  .storycard { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 130px)); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 14px 16px; z-index: 4; }
   .storycard .storycount { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
   .storycard h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; text-wrap: balance; }
   .storycard p { margin: 0 0 12px; font-size: 14px; }
@@ -109,7 +123,7 @@
   .node .label { font-size: 13px; font-weight: 500; line-height: 1.3; }
   .node .badge { font-size: 11px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
   .node .warnmark { color: var(--warn); font-weight: 700; }
-  .node.source { background: var(--src); color: #fff; border-color: var(--src); }
+  .node.source { background: var(--src); color: var(--src-fg); border-color: var(--src); }
   .node.signal { background: var(--sig-bg); border-color: var(--sig-line); }
   .node.method { background: var(--met-bg); border-color: var(--met-line); }
   .node.segment { background: var(--seg-bg); border-color: var(--seg-line); }
@@ -169,6 +183,10 @@
   aside details.foot summary::after { content: ' +'; }
   aside details.foot[open] summary::after { content: ' −'; }
   aside details.foot h3:first-of-type { margin-top: 10px; }
+  aside .credit { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+  aside .credit a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+  aside .credit a:hover { color: var(--fg); }
+  #btnTheme { min-width: 34px; }
   .preview { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
   .preview th, .preview td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .preview th { font-weight: 600; font-size: 11px; color: var(--muted); }
@@ -212,6 +230,7 @@
   </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="View mode"><button id="modeClient">Client view</button><button id="modeEng">Engineer view</button></div>
+    <button id="btnTheme" title="Theme: auto. Click for light, dark, auto" aria-label="Switch theme">◐</button>
   </div>
 </header>
 <nav id="tabs" hidden aria-label="Playbooks"></nav>
@@ -271,6 +290,7 @@
   const BRAND = /*__BRAND__*/null; // {logo, name} set by the build, or loaded from brand.json next to the viewer
   const COLLECTION = /*__COLLECTION__*/null; // {title, description} set by the build, or read from playbooks/index.json
   let brand = BRAND, collection = COLLECTION;
+  const CREDIT = { text: 'Made with', tool: { name: 'playbook-master', url: 'https://github.com/databar-ai/playbook-master' }, runs: { name: 'Databar', url: 'https://databar.ai/?utm_source=playbook-master&utm_medium=viewer&utm_campaign=credit' } };
   const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22;
   const $ = (s) => document.querySelector(s);
   const vp = $('#viewport'), gEdges = $('#edges'), gNodes = $('#nodes'), gGroups = $('#groups'), gLabels = $('#labels'), stage = $('#stage'), panel = $('#panel');
@@ -540,7 +560,8 @@
     if (!focusSet) renderPanel();
   }
   function count(t) { return map.nodes.filter((n) => n.type === t).length; }
-  function footnote(inner) { return inner ? `<details class="foot"><summary>More</summary>${inner}</details>` : ''; }
+  function footnote(inner) { return (inner ? `<details class="foot"><summary>More</summary>${inner}</details>` : '') + credit(); }
+  function credit() { if (brand && brand.credit === false) return ''; return `<div class="credit">${esc(CREDIT.text)} <a href="${esc(CREDIT.tool.url)}" target="_blank" rel="noopener">${esc(CREDIT.tool.name)}</a> · runs on <a href="${esc(CREDIT.runs.url)}" target="_blank" rel="noopener">${esc(CREDIT.runs.name)}</a></div>`; }
   function libraryHTML() {
     if (books.length > 1) return `<h3>${isClient() ? 'Other playbooks' : 'Library'}</h3><p class="muted" style="font-size:12px">${books.length} playbooks in this ${EMBEDDED ? 'file' : 'library'}. Switch with the tabs above the picture.</p>`;
     if (!library.length) return '';
@@ -747,6 +768,29 @@
     if (story && !ev.target.closest('textarea')) { if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); $('#storyNext').click(); return; } if (ev.key === 'ArrowLeft') { ev.preventDefault(); $('#storyPrev').click(); return; } if (ev.key === 'Escape') { endStory(); return; } }
     if (ev.key === 'Escape') { selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
 
+  // ---- theme: auto / light / dark, plus palette overrides from brand.json ----
+  const root = document.documentElement;
+  function themeChoice() { try { return localStorage.getItem('playbook-theme') || ''; } catch (e) { return ''; } }
+  function isDarkNow() { const t = root.dataset.theme; return t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+  function applyPalette() {
+    const keys = ['theme', 'theme_dark'].flatMap((k) => Object.keys((brand && brand[k]) || {}));
+    keys.forEach((k) => root.style.removeProperty(k));
+    if (!brand) return;
+    Object.entries(brand.theme || {}).forEach(([k, v]) => root.style.setProperty(k, v));
+    if (isDarkNow()) Object.entries(brand.theme_dark || {}).forEach(([k, v]) => root.style.setProperty(k, v));
+  }
+  function applyTheme(choice, remember) {
+    if (choice === 'light' || choice === 'dark') root.dataset.theme = choice; else delete root.dataset.theme;
+    if (remember) { try { localStorage.setItem('playbook-theme', choice); } catch (e) {} }
+    const label = { light: 'light', dark: 'dark' }[choice] || 'auto';
+    $('#btnTheme').textContent = choice === 'light' ? '☀' : choice === 'dark' ? '☾' : '◐';
+    $('#btnTheme').title = `Theme: ${label}. Click for ${choice === 'light' ? 'dark' : choice === 'dark' ? 'auto' : 'light'}`;
+    applyPalette();
+  }
+  $('#btnTheme').addEventListener('click', () => { const cur = root.dataset.theme || ''; applyTheme(cur === '' ? 'light' : cur === 'light' ? 'dark' : '', true); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyPalette);
+  applyTheme(themeChoice() || (BRAND && BRAND.mode) || '', false);
+
   // ---- controls ----
   function setMode(m) { if (story) endStory(); mode = m; try { localStorage.setItem('playbook-mode', m); } catch (e) {} if (map) { render(); fit(); } }
   $('#modeClient').addEventListener('click', () => setMode('client'));
@@ -784,7 +828,7 @@
     if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
   function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
   const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!collection && (j.title || j.description)) collection = { title: j.title, description: j.description }; }).catch(() => {});
-  if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; if (map) renderHeader(); } }).catch(() => {});
+  if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; if (!themeChoice() && b.mode) applyTheme(b.mode, false); else applyPalette(); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});
   lib.then(() => {
     const embedded = EMBEDDED ? (Array.isArray(EMBEDDED) ? EMBEDDED : [EMBEDDED]) : [];
     if (embedded.length && !want) { books = embedded.map((m) => ({ title: m.title, data: m })); return openBook(0); }
