@@ -186,7 +186,6 @@
   aside .credit { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
   aside .credit a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
   aside .credit a:hover { color: var(--fg); }
-  #btnTheme { min-width: 34px; }
   .preview { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
   .preview th, .preview td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .preview th { font-weight: 600; font-size: 11px; color: var(--muted); }
@@ -230,7 +229,6 @@
   </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="View mode"><button id="modeClient">Client view</button><button id="modeEng">Engineer view</button></div>
-    <button id="btnTheme" title="Theme: auto. Click for light, dark, auto" aria-label="Switch theme">◐</button>
   </div>
 </header>
 <nav id="tabs" hidden aria-label="Playbooks"></nav>
@@ -768,9 +766,8 @@
     if (story && !ev.target.closest('textarea')) { if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); $('#storyNext').click(); return; } if (ev.key === 'ArrowLeft') { ev.preventDefault(); $('#storyPrev').click(); return; } if (ev.key === 'Escape') { endStory(); return; } }
     if (ev.key === 'Escape') { selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
 
-  // ---- theme: auto / light / dark, plus palette overrides from brand.json ----
+  // ---- theme: set in code (brand.json "mode": auto | light | dark) plus palette overrides; no switch in the page ----
   const root = document.documentElement;
-  function themeChoice() { try { return localStorage.getItem('playbook-theme') || ''; } catch (e) { return ''; } }
   function isDarkNow() { const t = root.dataset.theme; return t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches); }
   function applyPalette() {
     const keys = ['theme', 'theme_dark'].flatMap((k) => Object.keys((brand && brand[k]) || {}));
@@ -779,17 +776,9 @@
     Object.entries(brand.theme || {}).forEach(([k, v]) => root.style.setProperty(k, v));
     if (isDarkNow()) Object.entries(brand.theme_dark || {}).forEach(([k, v]) => root.style.setProperty(k, v));
   }
-  function applyTheme(choice, remember) {
-    if (choice === 'light' || choice === 'dark') root.dataset.theme = choice; else delete root.dataset.theme;
-    if (remember) { try { localStorage.setItem('playbook-theme', choice); } catch (e) {} }
-    const label = { light: 'light', dark: 'dark' }[choice] || 'auto';
-    $('#btnTheme').textContent = choice === 'light' ? '☀' : choice === 'dark' ? '☾' : '◐';
-    $('#btnTheme').title = `Theme: ${label}. Click for ${choice === 'light' ? 'dark' : choice === 'dark' ? 'auto' : 'light'}`;
-    applyPalette();
-  }
-  $('#btnTheme').addEventListener('click', () => { const cur = root.dataset.theme || ''; applyTheme(cur === '' ? 'light' : cur === 'light' ? 'dark' : '', true); });
+  function applyTheme(mode) { if (mode === 'light' || mode === 'dark') root.dataset.theme = mode; else delete root.dataset.theme; applyPalette(); }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyPalette);
-  applyTheme(themeChoice() || (BRAND && BRAND.mode) || '', false);
+  if (BRAND) applyTheme(BRAND.mode || '');
 
   // ---- controls ----
   function setMode(m) { if (story) endStory(); mode = m; try { localStorage.setItem('playbook-mode', m); } catch (e) {} if (map) { render(); fit(); } }
@@ -828,7 +817,7 @@
     if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
   function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
   const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!collection && (j.title || j.description)) collection = { title: j.title, description: j.description }; }).catch(() => {});
-  if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; if (!themeChoice() && b.mode) applyTheme(b.mode, false); else applyPalette(); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});
+  if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; applyTheme(b.mode || ''); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});
   lib.then(() => {
     const embedded = EMBEDDED ? (Array.isArray(EMBEDDED) ? EMBEDDED : [EMBEDDED]) : [];
     if (embedded.length && !want) { books = embedded.map((m) => ({ title: m.title, data: m })); return openBook(0); }

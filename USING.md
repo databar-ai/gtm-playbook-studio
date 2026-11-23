@@ -199,11 +199,10 @@ the browser does not save it.
 
 ## 17. Change the colours, or switch to dark
 
-Every colour comes from a token. The header has a theme button that cycles
-auto, light and dark; the choice is remembered per browser.
-
-To use your own palette, put a `brand.json` next to the viewer (or pass
-`--brand-json brand.json` to the build):
+Every colour comes from a token. There is no theme switch in the page: the
+theme is set in code. By default the viewer follows the reader's system
+setting (auto). To fix it, or to use your own palette, put a `brand.json`
+next to the viewer (or pass `--brand-json brand.json` to the build):
 
 ```json
 {
@@ -213,8 +212,8 @@ To use your own palette, put a `brand.json` next to the viewer (or pass
 }
 ```
 
-`theme` applies always; `theme_dark` applies on top when dark is active;
-`mode` sets the starting theme (`auto`, `light`, `dark`). The tokens, with
+`mode` fixes the theme (`light`, `dark`) or leaves it to the system (`auto`);
+`theme` applies always; `theme_dark` applies on top when dark is active. The tokens, with
 what they colour:
 
 | token | colours |
