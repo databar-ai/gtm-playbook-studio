@@ -58,6 +58,11 @@ their steps; click a box to see what that table (or the flow's output) will
 look like, one example row. Edit JSON lets you change the file in place and
 redraw. No node dragging; the layout is automatic.
 
+**Your logo.** The header has a slot left of the title. Fill it per playbook
+(`logo` in the file), for the whole viewer (a `brand.json` next to
+`index.html`: `{"logo": "brand/logo.svg", "name": "Your company"}`), or for a
+single-file build (`--logo path --brand "Your company"`). Empty by default.
+
 **Walkthrough.** A playbook can carry a `storyline`: five to eight steps, each
 zooming the canvas to a part of the picture with a caption. Clients get a
 "Walk me through it" button; the operator switches it on or off in the file.

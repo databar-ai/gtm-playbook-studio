@@ -235,6 +235,13 @@
           }
         }
       }
+    },
+    "logo": {
+      "type": "string",
+      "description": "URL or data URI shown left of the title; optional"
+    },
+    "logo_alt": {
+      "type": "string"
     }
   },
   "$defs": {

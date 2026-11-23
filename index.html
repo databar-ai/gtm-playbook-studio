@@ -39,11 +39,15 @@
   a { color: var(--accent); }
   [hidden] { display: none !important; }
 
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 10px;
+  header { display: flex; align-items: center; gap: 12px; padding-block: 10px;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
     border-bottom: 1px solid var(--line); background: var(--surface); }
-  header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
-  header .goal { color: var(--muted); font-size: 13px; flex: 1 1 320px; min-width: 0; }
+  #logo { height: 36px; width: auto; max-width: 140px; object-fit: contain; flex: 0 0 auto; border-radius: 4px; }
+  .titleblock { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .titlerow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -0.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .goal { color: var(--muted); font-size: 13px; line-height: 1.35; max-width: 72ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  header .tools { flex: 0 0 auto; }
   .chip { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .chip.approved, .chip.live { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
   .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -176,9 +180,10 @@
     #panel { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-block: 10px; }
     #handle { flex: 0 0 26px; cursor: ns-resize; border-right: 0; border-bottom: 1px solid var(--line); }
     #handle span { width: 44px; height: 5px; }
-    header { gap: 6px 10px; padding-block: 8px; }
+    header { gap: 8px; padding-block: 8px; }
     header .goal { display: none; }
-    header h1 { font-size: 14px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #logo { height: 28px; max-width: 90px; }
+    header h1 { font-size: 14px; }
     .tools button { padding: 5px 8px; font-size: 12px; }
     .zoomcluster { bottom: 10px; }
     .zoomcluster button { width: 36px; height: 32px; }
@@ -190,9 +195,11 @@
 </style>
 
 <header>
-  <h1 id="title">Playbook</h1>
-  <span class="chip" id="status">draft</span>
-  <div class="goal" id="goal"></div>
+  <img id="logo" alt="" hidden>
+  <div class="titleblock">
+    <div class="titlerow"><h1 id="title">Playbook</h1><span class="chip" id="status">draft</span></div>
+    <div class="goal" id="goal"></div>
+  </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="View mode"><button id="modeClient">Client view</button><button id="modeEng">Engineer view</button></div>
   </div>
@@ -251,6 +258,8 @@
   // and the mode default with 'client' or 'engineer'.
   const EMBEDDED = /*__EMBED__*/null;
   const DEFAULT_MODE = /*__MODE__*/'engineer';
+  const BRAND = /*__BRAND__*/null; // {logo, name} set by the build, or loaded from brand.json next to the viewer
+  let brand = BRAND;
   const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22;
   const $ = (s) => document.querySelector(s);
   const vp = $('#viewport'), gEdges = $('#edges'), gNodes = $('#nodes'), gGroups = $('#groups'), gLabels = $('#labels'), stage = $('#stage'), panel = $('#panel');
@@ -483,6 +492,8 @@
     renderTabs();
     $('#modeClient').classList.toggle('on', isClient()); $('#modeEng').classList.toggle('on', !isClient());
     document.title = (map.title ? map.title + ' · ' : '') + 'Playbook Viewer';
+    const logo = map.logo || (brand && brand.logo) || null;
+    $('#logo').hidden = !logo; if (logo) { $('#logo').src = logo; $('#logo').alt = map.logo_alt || (brand && brand.name) || ''; }
   }
   function renderTabs() {
     const nav = $('#tabs'); nav.hidden = books.length < 2;
@@ -757,6 +768,7 @@
     if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
   function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
   const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; }).catch(() => {});
+  if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; if (map) renderHeader(); } }).catch(() => {});
   lib.then(() => {
     const embedded = EMBEDDED ? (Array.isArray(EMBEDDED) ? EMBEDDED : [EMBEDDED]) : [];
     if (embedded.length && !want) { books = embedded.map((m) => ({ title: m.title, data: m })); return openBook(0); }

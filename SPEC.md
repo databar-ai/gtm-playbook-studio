@@ -160,6 +160,8 @@ version     "0.2"
 status      draft | in_review | approved | building | live
 approver    name of the person who approved it, or null
 tags[]      a few words for the library
+logo        optional: URL or data URI shown left of the title (the agency's or
+            client's mark); `logo_alt` is its alt text
 goal        one sentence, the outcome in the user's words
 brief       Markdown: who it is for, when to use it, inputs, how to read the
             output, what to adjust per team (headings, bullets, bold only)
