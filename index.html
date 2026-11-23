@@ -827,7 +827,8 @@
         const base = new URL(wantSystem, location.href);
         books = (s.playbooks || []).map((p) => typeof p === 'string' ? { title: null, file: new URL(p, base).href } : { title: p.title || null, file: new URL(p.file, base).href });
         if (!books.length) return fail('This system lists no playbooks.');
-        openBook(0);
+        // load every playbook now so the tabs carry real titles
+        return Promise.all(books.map((b) => fetch(b.file).then((r) => r.ok ? r.json() : null).then((m) => { if (m) { b.data = m; b.title = b.title || m.title; } }).catch(() => {}))).then(() => openBook(0));
       }).catch((e) => fail('Could not load the system at ' + wantSystem + ' (' + e.message + ').'));
     }
     if (embedded.length && !want) { books = embedded.map((m) => ({ title: m.title, data: m })); return openBook(0); }
