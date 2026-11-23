@@ -46,9 +46,11 @@
   .titleblock { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .titlerow { display: flex; align-items: center; gap: 10px; min-width: 0; }
   header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -0.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
-  .crumb { font-size: 15px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
-  .crumb::before { content: '/'; margin-right: 10px; color: var(--line); }
-  header .goal { color: var(--muted); font-size: 13px; line-height: 1.35; max-width: 72ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .goalrow { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  header .goal.open { display: block; -webkit-line-clamp: unset; }
+  button.more { background: none; border: 0; padding: 0; color: var(--accent); font-size: 12px; white-space: nowrap; flex: 0 0 auto; }
+  button.more:hover { text-decoration: underline; }
+  header .goal { color: var(--muted); font-size: 13px; line-height: 1.35; max-width: 80ch; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   header .tools { flex: 0 0 auto; }
   .chip { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .chip.approved, .chip.live { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
@@ -161,6 +163,12 @@
   aside .lib a { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 6px; text-decoration: none; color: inherit; }
   aside .lib a.current { border-color: var(--accent); }
   aside .lib small { display: block; color: var(--muted); }
+  aside details.foot { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 8px; }
+  aside details.foot summary { cursor: pointer; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; list-style: none; }
+  aside details.foot summary::-webkit-details-marker { display: none; }
+  aside details.foot summary::after { content: ' +'; }
+  aside details.foot[open] summary::after { content: ' −'; }
+  aside details.foot h3:first-of-type { margin-top: 10px; }
   .preview { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
   .preview th, .preview td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .preview th { font-weight: 600; font-size: 11px; color: var(--muted); }
@@ -199,8 +207,8 @@
 <header>
   <img id="logo" alt="" hidden>
   <div class="titleblock">
-    <div class="titlerow"><h1 id="title">Playbook</h1><span class="crumb" id="crumb" hidden></span><span class="chip" id="status">draft</span></div>
-    <div class="goal" id="goal"></div>
+    <div class="titlerow"><h1 id="title">Playbook</h1><span class="chip" id="status">draft</span></div>
+    <div class="goalrow"><div class="goal" id="goal"></div><button class="more" id="goalMore" hidden>Show more</button></div>
   </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="View mode"><button id="modeClient">Client view</button><button id="modeEng">Engineer view</button></div>
@@ -481,10 +489,13 @@
     const own = (isClient() && map.client && map.client.headline) || map.title || 'Playbook';
     const multi = books.length > 1, col = collection && collection.title ? collection : null;
     $('#title').textContent = col ? col.title : (multi ? 'Playbooks' : own);
-    $('#crumb').hidden = !(col || multi); $('#crumb').textContent = own;
     const st = map.status || 'draft'; $('#status').textContent = st.replace('_', ' '); $('#status').className = 'chip ' + st;
     const t = totals();
-    $('#goal').innerHTML = esc(col && col.description ? col.description : (multi ? `${books.length} playbooks. The description of each one is in the panel.` : ((isClient() && map.client && map.client.summary) || map.goal || '')));
+    const goalText = col && col.description ? col.description : (multi ? `${books.length} playbooks. Each one's description is in the panel.` : ((isClient() && map.client && map.client.summary) || map.goal || ''));
+    const g = $('#goal'); g.textContent = goalText; g.classList.remove('open'); $('#goalMore').textContent = 'Show more';
+    requestAnimationFrame(() => { // does the description need more than one line? measure an unclamped copy at the same width
+      const m = $('#measure'); const probe = document.createElement('div'); probe.style.cssText = `width:${g.clientWidth}px;font-size:13px;line-height:1.35;font-family:var(--font)`; probe.textContent = goalText; m.innerHTML = ''; m.appendChild(probe);
+      $('#goalMore').hidden = !(probe.offsetHeight > 13 * 1.35 * 1.6); m.innerHTML = ''; });
     const plat = map.platform ? map.platform.charAt(0).toUpperCase() + map.platform.slice(1) : null;
     const hasAttach = map.nodes.some((n) => n.attach);
     $('#btnAttach').classList.toggle('on', showAttach); $('#btnAttach').setAttribute('aria-pressed', String(showAttach));
@@ -529,6 +540,7 @@
     if (!focusSet) renderPanel();
   }
   function count(t) { return map.nodes.filter((n) => n.type === t).length; }
+  function footnote(inner) { return inner ? `<details class="foot"><summary>More</summary>${inner}</details>` : ''; }
   function libraryHTML() {
     if (books.length > 1) return `<h3>${isClient() ? 'Other playbooks' : 'Library'}</h3><p class="muted" style="font-size:12px">${books.length} playbooks in this ${EMBEDDED ? 'file' : 'library'}. Switch with the tabs above the picture.</p>`;
     if (!library.length) return '';
@@ -568,9 +580,7 @@
       ${map.assumptions && map.assumptions.length ? `<h3>Assumptions</h3><ul>${map.assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
       ${map.risks && map.risks.length ? `<h3>Risks</h3>${map.risks.map((r) => `<div class="risk">${esc(r.text)}${r.nodes && r.nodes.length ? `<div class="muted" style="font-size:12px">${r.nodes.map(go).join(', ')}</div>` : ''}</div>`).join('')}` : ''}
       ${showAttach && t.per ? `<h3>Attachments</h3><p>${esc(map.platform || 'platform')}: <b class="cost">${fmt(t.per)} ${esc(t.unit)} per row</b>${t.total ? `, about <b class="cost">${fmt(t.total)}</b> for ${t.rows} ${esc(map.rows.unit || 'rows')}` : ''}.</p>` : '<h3>Attachments</h3><p class="muted">Switched off. The playbook stands on its own; attachments only say what each method would cost on a given platform.</p>'}
-      ${libraryHTML()}
-      <h3>How to read it</h3>
-      <p class="muted">Left to right: where rows come from, who we treat differently, what we need to know, how we find it out, what we say, what we decide, where it lands, what comes out. Click a node to see its details and the connected steps. Switch to Client view to see what a stakeholder sees.</p>${nodesById()}`;
+      ${footnote(libraryHTML() + `<h3>How to read it</h3><p class="muted">Left to right: where rows come from, who we treat differently, what we need to know, how we find it out, what we say, what we decide, where it lands, what comes out. Click a node to see its details and the connected steps. Switch to Client view to see what a stakeholder sees.</p>`)}${nodesById()}`;
     wire();
   }
   function nodesById() { return ''; }
@@ -591,8 +601,7 @@
       ${steps.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.title)}</b><span class="muted">${esc(s.text)}</span> ${containers().length ? `<button class="linkbtn" data-go="${esc(s.id)}" style="font-size:12px">see steps</button>` : ''}</div></div>`).join('')}
       ${need.length ? `<h3>What we need from you</h3><ul>${need.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${(map.assumptions || []).length || (map.risks || []).length ? `<h3>Things to know</h3><ul>${(map.assumptions || []).map((a) => `<li>${esc(a)}</li>`).join('')}${(map.risks || []).map((r) => `<li>${esc(r.text)}</li>`).join('')}</ul>` : ''}
-      ${libraryHTML()}
-      <p class="muted" style="font-size:12px">Click any box in the picture to read what it does. Switch to Engineer view for the technical detail.</p>`;
+      ${footnote(libraryHTML() + `<h3>How to read it</h3><p class="muted">Click any box in the picture to read what it does. Press "Walk me through it" for a guided tour. Switch to Engineer view for the technical detail.</p>`)}`;
     wire();
   }
   function renderContainer(c) {
@@ -743,6 +752,7 @@
   $('#modeClient').addEventListener('click', () => setMode('client'));
   $('#modeEng').addEventListener('click', () => setMode('engineer'));
   $('#btnFit').addEventListener('click', fit);
+  $('#goalMore').addEventListener('click', () => { const g = $('#goal'); const open = g.classList.toggle('open'); $('#goalMore').textContent = open ? 'Show less' : 'Show more'; });
   $('#btnAttach').addEventListener('click', () => { showAttach = !showAttach; render(); fit(); });
   $('#btnEdit').addEventListener('click', () => { $('#json').value = JSON.stringify(map, null, 2); $('#err').textContent = ''; $('#editor').hidden = false; });
   $('#btnCancel').addEventListener('click', () => { $('#editor').hidden = true; });
