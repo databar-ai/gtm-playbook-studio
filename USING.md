@@ -79,6 +79,13 @@ python3 tools/build-artifact.py out.html playbooks/a.json playbooks/b.json --mod
 Claude artifact. One tab per playbook. One playbook gives a file with no
 tabs.
 
+Name the set: `--title "Acme GTM system" --description "The three playbooks
+we agreed for Q1"`. The header then shows the set's name and description,
+with the open tab's name after it as a breadcrumb; each playbook's own
+description stays in the panel. Without a title the header reads
+"Playbooks". For the library, `title` and `description` at the top of
+`playbooks/index.json` do the same.
+
 ## 7. Add a logo
 
 Three places, in order of precedence:
