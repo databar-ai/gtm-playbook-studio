@@ -127,6 +127,11 @@ python3 tools/compile-databar.py playbooks/local-service-fleet-qualification.jso
 # → build/<id>.databar.json (machine plan) and build/<id>.databar.md (readable plan)
 ```
 
+The Databar adapter in [`adapters/databar.json`](adapters/databar.json)
+carries one rule: when a waterfall covers the job (company data, emails,
+phones, job postings, funding, person by email), attach the waterfall, not a
+single provider. The validator warns when a playbook does otherwise.
+
 The plan is a file, not an action. The `/playbook` skill applies it through the
 Databar MCP in stage 3, tests on three rows, then writes the created ids back
 into the playbook (`--write-back`) so the picture shows what was built. Stage 1

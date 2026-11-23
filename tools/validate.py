@@ -4,15 +4,26 @@
     python3 tools/validate.py playbooks/local-service-fleet-qualification.json
 Exit code 0 = clean, 1 = problems (listed one per line).
 """
-import json, sys
+import json, sys, os
 
 NODE_TYPES = {"source", "segment", "signal", "method", "message", "decision", "destination", "outcome", "note"}
 EDGE_KINDS = {"asks", "splits", "receives", "answered_by", "then", "fallback", "fan_out", "decides", "routes", "feeds", "yields"}
 METHOD_KINDS = {"database", "scraper", "ai", "formula", "human"}
 STATUSES = {"draft", "in_review", "approved", "building", "live"}
 
+def load_adapter(platform):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "adapters", f"{platform}.json")
+    try:
+        with open(path) as f: return json.load(f)
+    except Exception: return None
+
 def validate(m):
     p = []
+    adapter = load_adapter(m.get("platform") or "databar")
+    superseded = {}
+    if adapter:
+        for w in adapter.get("waterfalls", []):
+            for eid in w.get("instead_of", []): superseded[eid] = w["identifier"]
     for k in ("spec", "title", "goal", "nodes", "edges"):
         if k not in m: p.append(f"missing top-level field: {k}")
     if p: return p
@@ -31,6 +42,10 @@ def validate(m):
         if n["type"] != "note" and len(n["label"]) > 90: p.append(f"{nid}: label over 90 characters")
         a = n.get("attach")
         if a and (not a.get("provider") or not a.get("ref")): p.append(f"{nid}: attach needs provider and ref")
+        if a and a.get("provider") == "databar" and str(a.get("ref", "")).startswith("enrichment:"):
+            try: eid = int(str(a["ref"]).split(":")[1])
+            except ValueError: eid = None
+            if eid in superseded: p.append(f"adapter: {nid} attaches enrichment {eid} but waterfall '{superseded[eid]}' covers this job; attach the waterfall unless a specific provider was asked for")
     for e in m["edges"]:
         if e.get("from") not in ids: p.append(f"edge from unknown node: {e.get('from')}")
         if e.get("to") not in ids: p.append(f"edge to unknown node: {e.get('to')}")

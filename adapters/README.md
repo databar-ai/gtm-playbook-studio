@@ -1,0 +1,24 @@
+# Adapters
+
+An adapter says how a playbook's methods become steps on one platform. The
+format stays vendor neutral; the adapter is where platform knowledge lives.
+
+## databar.json
+
+The one rule: **when a waterfall covers the job, attach the waterfall.** A
+waterfall runs providers in order until one answers, bills only the provider
+that answered, and survives a provider outage. Single providers are for jobs no
+waterfall covers (people search by title, Maps, website contacts, AI research,
+verification on its own) or when the user asked for one by name.
+
+`waterfalls[]` lists each waterfall with the job it does, the input bindings
+to use in `attach.inputs`, its output ports, a typical cost per row, and the
+single-provider enrichment ids it replaces. `tools/validate.py` warns when a
+playbook attaches one of those ids instead of the waterfall.
+
+Costs are typical, not quoted: a waterfall charges whatever the provider that
+answered charges. Run `estimate_flow_cost` or a three-row test for a real
+number.
+
+Other platforms: copy the shape, name the file after the platform, and send a
+pull request.

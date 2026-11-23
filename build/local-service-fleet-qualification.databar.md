@@ -1,6 +1,6 @@
 # Build plan: Local service fleet qualification
 
-Estimated 23.0 credits per row, about 690.0 for 30 rows ($6.9)
+Estimated 24.5 credits per row, about 735.0 for 30 rows ($7.35)
 
 ## Set before running
 
@@ -40,10 +40,10 @@ Steps:
    inputs: `query` = `{name} {metro}`, `limit` = `20`
 3. **Keep listings whose website matches the domain and whose address is in the named counties** → add_table_enrichment 1024 · 1 cr/row  
    inputs: `model` = `claude-haiku-4-5-20251001`, `text` = `Google Maps results for {name} ({domain}): {m_maps.all_data}. Keep only listings whose website matches {domain} and whose address is in these counties: {counties}. Return JSON with keys listing (Yes/No), listing_link, branch_count.`
-4. **Open job postings by domain** → add_table_enrichment 396 · 1.5 cr/row  
+4. **Open job postings by domain** → add_table_waterfall job_postings_getter · 3 cr/row  
    inputs: `company_website` = `{domain}`
 5. **Match postings against the exact title list** → create_column  · 0 cr/row  
-   inputs: `expression` = `any title in {m_jobs.jobtitle} equals one of {hiring_titles} (case-insensitive) → Yes + {m_jobs.applicationlink}, else No`
+   inputs: `expression` = `any title in {m_jobs.jobs} equals one of {hiring_titles} (case-insensitive) → Yes + the matching link from {m_jobs.job_links}, else No`
 6. **AI web research, one prompt per company** → add_table_enrichment 1129 · 5 cr/row  
    inputs: `mission` = `Facts about {name} ({domain}) ONLY; never substitute another company. Answer three questions, each with a source URL or Unknown: 1) Is it a franchise? 2) Does it have a branch or office outside {metro}? 3) Does any photo or article show 25 or more service vehicles?`
 

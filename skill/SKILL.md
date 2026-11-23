@@ -28,7 +28,7 @@ Inputs: a sentence, a pasted brief, a CRM call transcript, a requirements spread
 5. Reply: the link, the shape in one line, where it runs (containers), the risks, and the assumptions you made. Offer stage 2 if no platform is attached.
 
 ## Stage 2: attach to Databar (on request)
-1. For each method, find the step with the Databar MCP (`search_enrichments`, `search_waterfalls`, `get_enrichment_details`) and fill `attach`: `ref`, `name`, `cost_per_row`, `basis`, and `inputs` with the real param slugs, using `{field}`, `{param}`, `{node.port}` references.
+1. Read `adapters/databar.json` first. For each method: if a waterfall there covers the job (company data by domain, website by name, job postings, funding, news, work email by name or by LinkedIn, personal email, phone, person by email), attach the waterfall (`ref: waterfall:<identifier>`) with the inputs the adapter gives. Only when no waterfall covers the job, or the user named a provider, search with the Databar MCP (`search_waterfalls` before `search_enrichments`, then `get_enrichment_details`) and attach a single enrichment. Fill `attach`: `ref`, `name`, `cost_per_row`, `basis`, `inputs` with the real param slugs using `{field}`, `{param}`, `{node.port}` references, and `outputs` for any port another step references.
 2. Set `platform: databar`. Validate, rebuild, republish. Report credits per row and the total for `rows.count`.
 3. `python3 tools/compile-databar.py playbooks/<id>.json` and show `build/<id>.databar.md`: the tables, columns, flow nodes and the "not compiled" list. This is the mock-up of table and flow structure. Nothing is created yet.
 

@@ -26,10 +26,10 @@
     }
   ],
   "estimate": {
-    "credits_per_row": 23.0,
+    "credits_per_row": 24.5,
     "rows": 30,
-    "total_credits": 690.0,
-    "usd_at_1c": 6.9
+    "total_credits": 735.0,
+    "usd_at_1c": 7.35
   },
   "tables": [
     {
@@ -201,21 +201,21 @@
           "inputs": {
             "company_website": "{domain}"
           },
-          "cost_per_row": 1.5,
-          "action": "add_table_enrichment",
-          "enrichment_id": 396
+          "cost_per_row": 3,
+          "action": "add_table_waterfall",
+          "waterfall_identifier": "job_postings_getter"
         },
         {
           "node": "m_jobs_match",
           "label": "Match postings against the exact title list",
           "column": "Match postings against the exact title list",
           "inputs": {
-            "expression": "any title in {m_jobs.jobtitle} equals one of {hiring_titles} (case-insensitive) → Yes + {m_jobs.applicationlink}, else No"
+            "expression": "any title in {m_jobs.jobs} equals one of {hiring_titles} (case-insensitive) → Yes + the matching link from {m_jobs.job_links}, else No"
           },
           "cost_per_row": 0,
           "action": "create_column",
           "column_type": "formula",
-          "expression": "any title in {m_jobs.jobtitle} equals one of {hiring_titles} (case-insensitive) → Yes + {m_jobs.applicationlink}, else No"
+          "expression": "any title in {m_jobs.jobs} equals one of {hiring_titles} (case-insensitive) → Yes + the matching link from {m_jobs.job_links}, else No"
         },
         {
           "node": "m_research",

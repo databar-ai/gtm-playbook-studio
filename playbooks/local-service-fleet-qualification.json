@@ -241,16 +241,17 @@
       "detail": "Returns current postings with title, date and the application link.",
       "attach": {
         "provider": "databar",
-        "ref": "enrichment:396",
-        "name": "Leadmagic · Find open jobs at companies",
-        "cost_per_row": 1.5,
+        "ref": "waterfall:job_postings_getter",
+        "name": "Job postings by company website (Leadmagic → Pubrio → PredictLeads → TheirStack)",
+        "cost_per_row": 3,
         "unit": "credits",
+        "basis": "average across the cascade",
         "inputs": {
           "company_website": "{domain}"
         },
         "outputs": {
-          "jobtitle": 18013,
-          "applicationlink": 18018
+          "jobs": null,
+          "job_links": null
         }
       },
       "plain": "We pull their open job postings."
@@ -268,7 +269,7 @@
         "cost_per_row": 0,
         "unit": "credits",
         "inputs": {
-          "expression": "any title in {m_jobs.jobtitle} equals one of {hiring_titles} (case-insensitive) → Yes + {m_jobs.applicationlink}, else No"
+          "expression": "any title in {m_jobs.jobs} equals one of {hiring_titles} (case-insensitive) → Yes + the matching link from {m_jobs.job_links}, else No"
         }
       },
       "plain": "We check the postings against your list of fleet and logistics titles."
