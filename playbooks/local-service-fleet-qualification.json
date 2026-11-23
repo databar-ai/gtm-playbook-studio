@@ -1,0 +1,784 @@
+{
+  "spec": "playbook/0.4",
+  "id": "local-service-fleet-qualification",
+  "title": "Local service fleet qualification",
+  "version": "0.4",
+  "status": "draft",
+  "approver": null,
+  "tags": [
+    "qualification",
+    "contact discovery",
+    "local businesses",
+    "fleet"
+  ],
+  "goal": "For a list of local service companies in one metro area, show what the data says about each one and who runs their fleet, with a source link on every cell and no pass/fail verdicts.",
+  "rows": {
+    "count": 30,
+    "unit": "companies"
+  },
+  "brief": "## Who this is for\nA sales team selling to businesses that run vehicle fleets (fleet maintenance, fuel, telematics, insurance) and targeting blue-collar service companies: HVAC, plumbing, electrical, landscaping, pools, pest control, sprinklers.\n\n## When to use it\nYou already have a list of companies in one metro area and need to know, per company, whether it is big enough to own a real fleet and who would buy. Most of these companies and their managers are not on LinkedIn, so the playbook leans on Google Maps, the company website and job postings rather than social data.\n\n## Inputs\n- Company name and domain, one row each\n- The metro area and its counties\n- The exact job titles that count as a hiring signal\n- The seniority and department words that make a contact Primary or Secondary\n\n## How to read the output\nEvery signal cell has a neighbouring source or link cell. There is no verdict column on purpose: the person who owns the list decides. A first run on a list seeded with known non-fits (a national chain, a church, a nonprofit) tells you whether the national and franchise flags work before you trust the rest.\n\n## What to adjust per team\n- The counties in the branch-count signal\n- The ten exact hiring titles\n- The seniority and department lists that define Primary and Secondary contacts\n- Whether phone numbers come in a later round (recommended) or now",
+  "assumptions": [
+    "Evidence beats verdicts. The list owner decides; the system only shows what it found and where.",
+    "Phone numbers are a later round. Emails and LinkedIn first.",
+    "Contacts are limited to the company's home country."
+  ],
+  "risks": [
+    {
+      "text": "Revenue for private contractors is an estimate from a database, not a filing. Label it as an estimate.",
+      "nodes": [
+        "m_firmo"
+      ]
+    },
+    {
+      "text": "Branch count depends on how Maps groups listings. Franchise locations with their own websites will not match the domain.",
+      "nodes": [
+        "m_maps",
+        "m_maps_filter"
+      ]
+    },
+    {
+      "text": "The vehicle photo check is the weakest signal. AI research can only confirm what a photo caption or article says.",
+      "nodes": [
+        "m_research"
+      ]
+    },
+    {
+      "text": "Owners of small contractors are often not on LinkedIn, so the people search will miss them. The website scrape is the fallback, and it returns generic inboxes too.",
+      "nodes": [
+        "m_people",
+        "m_site_contacts"
+      ]
+    },
+    {
+      "text": "The Primary/Secondary tag is an AI reading of a free-text title. Keep the raw title next to the tag so a person can overrule it.",
+      "nodes": [
+        "m_classify"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "src_list",
+      "type": "source",
+      "label": "Known company list for one metro",
+      "detail": "Company name and domain, one row each, all operating in the target metro area. Usually a spreadsheet from the sales lead.",
+      "notes": [
+        "Fixed list, nothing to discover",
+        "Seed it with known non-fits to test the flags"
+      ],
+      "fields": [
+        {
+          "id": "name",
+          "label": "Company name",
+          "example": "Acme Air & Heat"
+        },
+        {
+          "id": "domain",
+          "label": "Domain",
+          "example": "acmeair.example"
+        }
+      ],
+      "plain": "Your list of companies in the area, name and website."
+    },
+    {
+      "id": "sig_maps",
+      "type": "signal",
+      "label": "Is there a Google Maps listing in the metro?",
+      "answer": "Yes / No / Unknown, plus the listing link",
+      "example": "Yes · maps.google.com/?cid=…",
+      "plain": "Does the company have a Google Maps listing in your area?"
+    },
+    {
+      "id": "sig_employees",
+      "type": "signal",
+      "label": "How many employees, company-wide?",
+      "answer": "A number and the source",
+      "example": "45 (Explee)",
+      "plain": "How many people work there?"
+    },
+    {
+      "id": "sig_revenue",
+      "type": "signal",
+      "label": "What is annual revenue?",
+      "answer": "An amount or a narrow range, and the source",
+      "example": "$8M–$12M (Owler)",
+      "plain": "Roughly how much do they make a year?"
+    },
+    {
+      "id": "sig_branches",
+      "type": "signal",
+      "label": "How many branches in the metro's counties?",
+      "answer": "A count of distinct Maps listings",
+      "notes": [
+        "Name the counties explicitly, for example Travis, Williamson and Hays for Austin"
+      ],
+      "example": "3",
+      "plain": "How many locations do they run in your counties?"
+    },
+    {
+      "id": "sig_franchise",
+      "type": "signal",
+      "label": "Is it a franchise?",
+      "answer": "Yes / No / Unknown",
+      "example": "No",
+      "plain": "Is it a franchise?"
+    },
+    {
+      "id": "sig_national",
+      "type": "signal",
+      "label": "National brand with a local presence?",
+      "answer": "Yes (branch outside the metro found) / No / Unknown",
+      "example": "No",
+      "plain": "Is it a national brand with a local branch?"
+    },
+    {
+      "id": "sig_fleet",
+      "type": "signal",
+      "label": "Do photos show 25+ field service vehicles?",
+      "answer": "Yes / No / Unknown, plus the source",
+      "example": "Yes · fleet photo on /about",
+      "plain": "Can we see 25 or more service vehicles in their photos?"
+    },
+    {
+      "id": "sig_hiring",
+      "type": "signal",
+      "label": "Hiring fleet, warehouse or logistics roles?",
+      "answer": "Yes / No / Unknown, source, direct posting link",
+      "notes": [
+        "Exact titles only, for example: Fleet Manager, Fleet Coordinator, Director of Fleets, VP of Fleets, Warehouse Manager, Warehouse Coordinator, Logistics Manager, Logistics Coordinator, Director of Logistics, VP of Logistics"
+      ],
+      "example": "Yes · Fleet Coordinator · indeed.com/…",
+      "plain": "Are they hiring fleet, warehouse or logistics staff right now?"
+    },
+    {
+      "id": "sig_contacts",
+      "type": "signal",
+      "label": "Who runs fleet, warehouse, logistics, service, facilities, procurement?",
+      "answer": "Every plausible person: name, current title, LinkedIn or best link, source, location evidence",
+      "notes": [
+        "Primary = coordinator to VP in those six departments",
+        "Secondary = same seniorities plus owner/CEO/COO in Operations or Office"
+      ],
+      "example": "Jane Doe · Fleet Manager · Primary · linkedin.com/in/…",
+      "plain": "Who runs the fleet, the warehouse, logistics, service, facilities or purchasing?"
+    },
+    {
+      "id": "m_firmo",
+      "type": "method",
+      "kind": "database",
+      "label": "Company database lookup by domain",
+      "detail": "Ask several company databases in turn until one answers. Returns employee count, revenue estimate, location count, LinkedIn page. The database that answered becomes the Source cell.",
+      "notes": [
+        "Cheap",
+        "Revenue is an estimate"
+      ],
+      "attach": {
+        "provider": "databar",
+        "ref": "waterfall:company_lookup",
+        "name": "Lookup company data (Explee → Diffbot → CompanyEnrich → Owler)",
+        "cost_per_row": 3,
+        "unit": "credits",
+        "basis": "average across the waterfall",
+        "inputs": {
+          "company_website": "{domain}"
+        }
+      },
+      "plain": "We look the company up in business databases for headcount and revenue."
+    },
+    {
+      "id": "m_maps",
+      "type": "method",
+      "kind": "scraper",
+      "label": "Google Maps search: company name + metro",
+      "detail": "Search Maps the way a person would and keep up to 20 results with name, address, website, rating, reviews and the listing link.",
+      "notes": [
+        "Returns lookalikes too, so it needs the matching step"
+      ],
+      "attach": {
+        "provider": "databar",
+        "ref": "enrichment:1918",
+        "name": "Outscraper · Search Google Maps locations",
+        "cost_per_row": 8,
+        "unit": "credits",
+        "basis": "20 results × 0.4",
+        "inputs": {
+          "query": "{name} {metro}",
+          "limit": "20"
+        },
+        "outputs": {
+          "all_data": 24615,
+          "locationlink": 26383,
+          "fulladdress": 24617,
+          "website": 24620
+        }
+      },
+      "plain": "We search Google Maps for the company in your area."
+    },
+    {
+      "id": "m_maps_filter",
+      "type": "method",
+      "kind": "ai",
+      "label": "Keep listings whose website matches the domain and whose address is in the named counties",
+      "detail": "One short prompt per company reads the Maps results and returns: listing yes/no, the main listing link, and the count of distinct local branches.",
+      "attach": {
+        "provider": "databar",
+        "ref": "enrichment:1024",
+        "name": "Anthropic · custom prompt",
+        "cost_per_row": 1,
+        "unit": "credits",
+        "inputs": {
+          "model": "claude-haiku-4-5-20251001",
+          "text": "Google Maps results for {name} ({domain}): {m_maps.all_data}. Keep only listings whose website matches {domain} and whose address is in these counties: {counties}. Return JSON with keys listing (Yes/No), listing_link, branch_count."
+        }
+      },
+      "plain": "We keep only the listings that are really theirs and inside your counties."
+    },
+    {
+      "id": "m_jobs",
+      "type": "method",
+      "kind": "database",
+      "label": "Open job postings by domain",
+      "detail": "Returns current postings with title, date and the application link.",
+      "attach": {
+        "provider": "databar",
+        "ref": "enrichment:396",
+        "name": "Leadmagic · Find open jobs at companies",
+        "cost_per_row": 1.5,
+        "unit": "credits",
+        "inputs": {
+          "company_website": "{domain}"
+        },
+        "outputs": {
+          "jobtitle": 18013,
+          "applicationlink": 18018
+        }
+      },
+      "plain": "We pull their open job postings."
+    },
+    {
+      "id": "m_jobs_match",
+      "type": "method",
+      "kind": "formula",
+      "label": "Match postings against the exact title list",
+      "detail": "Exact match, case-insensitive. Fills Yes/No, source and the direct posting link. Nothing matched means No, not Unknown.",
+      "attach": {
+        "provider": "databar",
+        "ref": "feature:formula",
+        "name": "Formula column",
+        "cost_per_row": 0,
+        "unit": "credits",
+        "inputs": {
+          "expression": "any title in {m_jobs.jobtitle} equals one of {hiring_titles} (case-insensitive) → Yes + {m_jobs.applicationlink}, else No"
+        }
+      },
+      "plain": "We check the postings against your list of fleet and logistics titles."
+    },
+    {
+      "id": "m_research",
+      "type": "method",
+      "kind": "ai",
+      "label": "AI web research, one prompt per company",
+      "detail": "Asks three questions at once: franchise status, national presence with a branch outside the metro, and whether any photo or article shows 25+ service vehicles. Each answer carries a URL. The prompt says: facts about THIS company only, never substitute another company, answer Unknown rather than guess.",
+      "notes": [
+        "Can substitute a bigger company with a similar name",
+        "Unknown is a valid answer"
+      ],
+      "attach": {
+        "provider": "databar",
+        "ref": "enrichment:1129",
+        "name": "Databar Labs · AI Researcher",
+        "cost_per_row": 5,
+        "unit": "credits",
+        "inputs": {
+          "mission": "Facts about {name} ({domain}) ONLY; never substitute another company. Answer three questions, each with a source URL or Unknown: 1) Is it a franchise? 2) Does it have a branch or office outside {metro}? 3) Does any photo or article show 25 or more service vehicles?"
+        }
+      },
+      "plain": "We research the web for franchise status, other branches and fleet photos, and note where we found each fact."
+    },
+    {
+      "id": "m_people",
+      "type": "method",
+      "kind": "database",
+      "label": "People search by domain and title list",
+      "detail": "Up to 10 people per company whose current title matches the primary or secondary matrix. Returns name, title, LinkedIn URL and location.",
+      "notes": [
+        "Needs LinkedIn presence"
+      ],
+      "attach": {
+        "provider": "databar",
+        "ref": "enrichment:1721",
+        "name": "Explee · Find people by website and job title",
+        "cost_per_row": 2,
+        "unit": "credits",
+        "basis": "10 people per company",
+        "inputs": {
+          "domains": "{domain}",
+          "job_titles": "{contact_titles}",
+          "people_per_company": "10"
+        },
+        "outputs": {
+          "firstname": 25292,
+          "lastname": 25293,
+          "jobtitle": 25294,
+          "linkedinurl": 25296,
+          "location": 25297
+        }
+      },
+      "plain": "We search for people at the company with the titles you care about."
+    },
+    {
+      "id": "m_site_contacts",
+      "type": "method",
+      "kind": "scraper",
+      "label": "Contacts scraped from the company website",
+      "detail": "Names, roles and emails published on the site, filtered to decision makers, operations, maintenance, logistics and procurement.",
+      "notes": [
+        "Finds owners who are not on LinkedIn",
+        "Also returns info@ inboxes"
+      ],
+      "attach": {
+        "provider": "databar",
+        "ref": "enrichment:1937",
+        "name": "Outscraper · Find leads & contacts from website",
+        "cost_per_row": 1.5,
+        "unit": "credits",
+        "inputs": {
+          "query": "{domain}",
+          "preferredContacts": "decision_makers,operations,maintenance,supply_chain,procurement_purchasing",
+          "contactsPerCompany": "10"
+        },
+        "outputs": {
+          "contacts": 26234,
+          "emails": 26236
+        }
+      },
+      "plain": "If nobody turns up, we read the company website for names and emails."
+    },
+    {
+      "id": "m_classify",
+      "type": "method",
+      "kind": "ai",
+      "label": "Tag each person Primary, Secondary or Neither",
+      "detail": "Applies the team's rule: one seniority word plus one department word. Keeps the title as found so a person can check the call.",
+      "attach": {
+        "provider": "databar",
+        "ref": "enrichment:1024",
+        "name": "Anthropic · custom prompt",
+        "cost_per_row": 1,
+        "unit": "credits",
+        "inputs": {
+          "model": "claude-haiku-4-5-20251001",
+          "text": "Job title: {m_people.jobtitle}. Primary = one of (Coordinator, Manager, General Manager, GM, Director, SVP, VP, Specialist) in one of (Fleet, Warehouse, Logistics, Service, Facilities, Procurement). Secondary = those seniorities plus Owner, Founder, CEO, COO in Operations or Office. Return exactly one word: Primary, Secondary or Neither."
+        }
+      },
+      "plain": "We mark each person as a primary contact, a secondary one, or neither, using your rule."
+    },
+    {
+      "id": "dec_tier",
+      "type": "decision",
+      "label": "Contact tier",
+      "branches": [
+        "Primary",
+        "Secondary",
+        "Neither"
+      ],
+      "notes": [
+        "Neither is dropped from the output but kept in the table"
+      ],
+      "plain": "Primary and secondary contacts go on your sheet. Everyone else is left out."
+    },
+    {
+      "id": "dst_qual",
+      "type": "destination",
+      "label": "Sheet tab: Lead Qualification",
+      "detail": "One row per company. Every signal cell has a neighbouring source or link cell. No verdict column.",
+      "plain": "A sheet with one row per company and a source next to every fact."
+    },
+    {
+      "id": "dst_contacts",
+      "type": "destination",
+      "label": "Sheet tab: Contact Discovery",
+      "detail": "One row per person. Company, name, title, tier, link, source, location evidence.",
+      "fields": [
+        {
+          "id": "company",
+          "label": "Company",
+          "example": "Acme Air & Heat"
+        },
+        {
+          "id": "contact_name",
+          "label": "Name",
+          "example": "Jane Doe"
+        },
+        {
+          "id": "title",
+          "label": "Current title",
+          "example": "Fleet Manager"
+        },
+        {
+          "id": "tier",
+          "label": "Tier",
+          "example": "Primary"
+        },
+        {
+          "id": "link",
+          "label": "LinkedIn / best link",
+          "example": "linkedin.com/in/…"
+        },
+        {
+          "id": "source",
+          "label": "Source",
+          "example": "Explee"
+        },
+        {
+          "id": "location_evidence",
+          "label": "Location evidence",
+          "example": "Austin, TX (LinkedIn)"
+        }
+      ],
+      "plain": "A sheet with one row per person: name, title, tier, link and where we found them."
+    },
+    {
+      "id": "note_traps",
+      "type": "note",
+      "label": "Seed the first run with known non-fits (a national chain, a church, a nonprofit, a rental company). The test is whether the national and franchise flags catch them."
+    },
+    {
+      "id": "note_verdict",
+      "type": "note",
+      "label": "No pass/fail by design. The system shows evidence; the list owner decides.",
+      "plain": "We never mark a company as pass or fail. You see the evidence and decide."
+    },
+    {
+      "id": "out_calllist",
+      "type": "outcome",
+      "label": "A call list with evidence",
+      "plain": "A short list of companies worth calling and the right person at each, with proof you can check.",
+      "detail": "The two sheets together: companies with evidence per signal, and the people who run their fleets."
+    }
+  ],
+  "edges": [
+    {
+      "from": "src_list",
+      "to": "sig_maps",
+      "kind": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "sig_employees",
+      "kind": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "sig_revenue",
+      "kind": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "sig_branches",
+      "kind": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "sig_franchise",
+      "kind": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "sig_national",
+      "kind": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "sig_fleet",
+      "kind": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "sig_hiring",
+      "kind": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "sig_contacts",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_employees",
+      "to": "m_firmo",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_revenue",
+      "to": "m_firmo",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_maps",
+      "to": "m_maps",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_branches",
+      "to": "m_maps",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_maps",
+      "to": "m_maps_filter",
+      "kind": "then"
+    },
+    {
+      "from": "sig_hiring",
+      "to": "m_jobs",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_jobs",
+      "to": "m_jobs_match",
+      "kind": "then"
+    },
+    {
+      "from": "sig_franchise",
+      "to": "m_research",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_national",
+      "to": "m_research",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_fleet",
+      "to": "m_research",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_contacts",
+      "to": "m_people",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_people",
+      "to": "m_site_contacts",
+      "kind": "fallback",
+      "label": "if nobody found"
+    },
+    {
+      "from": "m_people",
+      "to": "m_classify",
+      "kind": "fan_out",
+      "label": "1 → many"
+    },
+    {
+      "from": "m_site_contacts",
+      "to": "m_classify",
+      "kind": "fan_out",
+      "label": "1 → many"
+    },
+    {
+      "from": "m_classify",
+      "to": "dec_tier",
+      "kind": "decides"
+    },
+    {
+      "from": "m_firmo",
+      "to": "dst_qual",
+      "kind": "feeds"
+    },
+    {
+      "from": "m_maps_filter",
+      "to": "dst_qual",
+      "kind": "feeds"
+    },
+    {
+      "from": "m_jobs_match",
+      "to": "dst_qual",
+      "kind": "feeds"
+    },
+    {
+      "from": "m_research",
+      "to": "dst_qual",
+      "kind": "feeds"
+    },
+    {
+      "from": "dec_tier",
+      "to": "dst_contacts",
+      "kind": "routes",
+      "label": "Primary"
+    },
+    {
+      "from": "dec_tier",
+      "to": "dst_contacts",
+      "kind": "routes",
+      "label": "Secondary"
+    },
+    {
+      "from": "dst_qual",
+      "to": "out_calllist",
+      "kind": "yields"
+    },
+    {
+      "from": "dst_contacts",
+      "to": "out_calllist",
+      "kind": "yields"
+    }
+  ],
+  "platform": "databar",
+  "parameters": [
+    {
+      "id": "metro",
+      "label": "Metro area",
+      "example": "Austin, TX",
+      "detail": "Appended to every Google Maps search."
+    },
+    {
+      "id": "counties",
+      "label": "Counties that count as local",
+      "example": "Travis, Williamson, Hays"
+    },
+    {
+      "id": "hiring_titles",
+      "label": "Exact hiring titles",
+      "example": "Fleet Manager; Fleet Coordinator; Director of Fleets; VP of Fleets; Warehouse Manager; Warehouse Coordinator; Logistics Manager; Logistics Coordinator; Director of Logistics; VP of Logistics"
+    },
+    {
+      "id": "contact_titles",
+      "label": "Titles to search for contacts",
+      "example": "Fleet Manager, Fleet Coordinator, Logistics Manager, Warehouse Manager, Service Manager, Facilities Manager, Procurement Manager, Director of Operations, Operations Manager, General Manager, Office Manager, Owner"
+    }
+  ],
+  "containers": [
+    {
+      "id": "tbl_companies",
+      "type": "table",
+      "label": "Companies",
+      "grain": "companies",
+      "trigger": "manual",
+      "detail": "One row per company from the source list. Every qualification signal lands here as a column pair: the answer and its source or link.",
+      "holds": [
+        "src_list",
+        "sig_maps",
+        "sig_employees",
+        "sig_revenue",
+        "sig_branches",
+        "sig_franchise",
+        "sig_national",
+        "sig_fleet",
+        "sig_hiring",
+        "m_firmo",
+        "m_maps",
+        "m_maps_filter",
+        "m_jobs",
+        "m_jobs_match",
+        "m_research",
+        "dst_qual"
+      ],
+      "ref": null,
+      "plain": "We build one row per company and fill in the facts, each with its source."
+    },
+    {
+      "id": "flow_contacts",
+      "type": "flow",
+      "label": "Find fleet contacts",
+      "grain": "people",
+      "trigger": "per company row",
+      "detail": "Runs once per company row, finds every plausible contact, tags the tier and writes each person to the Contacts table.",
+      "holds": [
+        "sig_contacts",
+        "m_people",
+        "m_site_contacts",
+        "m_classify",
+        "dec_tier"
+      ],
+      "ref": null,
+      "plain": "For each company we find the people who run the fleet and sort them."
+    },
+    {
+      "id": "tbl_contacts",
+      "type": "table",
+      "label": "Contacts",
+      "grain": "people",
+      "trigger": "written by flow",
+      "detail": "One row per person. Primary and Secondary only; Neither is dropped.",
+      "holds": [
+        "dst_contacts"
+      ],
+      "ref": null,
+      "plain": "One row per person worth contacting."
+    }
+  ],
+  "client": {
+    "headline": "Which local service companies are worth calling, and who to call",
+    "summary": "We take your list of local service companies, check each one for signs of a real vehicle fleet, find the people who run it, and give you back a sheet with a source next to every fact. You decide who to call."
+  },
+  "storyline": {
+    "enabled": true,
+    "steps": [
+      {
+        "title": "We start with your list",
+        "text": "The companies you already know in your area, name and website. Nothing is discovered; everything is checked.",
+        "focus": [
+          "src_list"
+        ]
+      },
+      {
+        "title": "Eight facts per company",
+        "text": "Size, revenue, Maps listing, branches, franchise, national brand, fleet photos, hiring. Each one gets a source next to it.",
+        "focus": [
+          "sig_maps",
+          "sig_employees",
+          "sig_revenue",
+          "sig_branches",
+          "sig_franchise",
+          "sig_national",
+          "sig_fleet",
+          "sig_hiring"
+        ]
+      },
+      {
+        "title": "Cheap lookups first, research last",
+        "text": "Business databases, Google Maps and job boards answer most questions. Web research runs only for what they cannot answer, and may say Unknown.",
+        "focus": [
+          "m_firmo",
+          "m_maps",
+          "m_maps_filter",
+          "m_jobs",
+          "m_jobs_match",
+          "m_research"
+        ]
+      },
+      {
+        "title": "Then the people",
+        "text": "For each company we search for the people with the titles you care about. If nobody shows up, we read the company website instead.",
+        "focus": [
+          "flow_contacts"
+        ]
+      },
+      {
+        "title": "Sorted by your rule",
+        "text": "Each person is marked primary, secondary or neither using the seniority and department words you gave us. Only primary and secondary reach your sheet.",
+        "focus": [
+          "m_classify",
+          "dec_tier",
+          "tbl_contacts"
+        ]
+      },
+      {
+        "title": "No verdicts, just evidence",
+        "text": "We never mark a company pass or fail. You see what we found and where, and you decide who to call.",
+        "focus": [
+          "note_verdict",
+          "dst_qual"
+        ]
+      },
+      {
+        "title": "What you get",
+        "text": "A short list of companies worth calling and the right person at each, with proof you can check.",
+        "focus": [
+          "out_calllist"
+        ]
+      }
+    ]
+  }
+}

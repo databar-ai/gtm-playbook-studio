@@ -1,0 +1,547 @@
+{
+  "playbook": "local-service-fleet-qualification",
+  "title": "Local service fleet qualification",
+  "platform": "databar",
+  "parameters": [
+    {
+      "id": "metro",
+      "label": "Metro area",
+      "example": "Austin, TX",
+      "detail": "Appended to every Google Maps search."
+    },
+    {
+      "id": "counties",
+      "label": "Counties that count as local",
+      "example": "Travis, Williamson, Hays"
+    },
+    {
+      "id": "hiring_titles",
+      "label": "Exact hiring titles",
+      "example": "Fleet Manager; Fleet Coordinator; Director of Fleets; VP of Fleets; Warehouse Manager; Warehouse Coordinator; Logistics Manager; Logistics Coordinator; Director of Logistics; VP of Logistics"
+    },
+    {
+      "id": "contact_titles",
+      "label": "Titles to search for contacts",
+      "example": "Fleet Manager, Fleet Coordinator, Logistics Manager, Warehouse Manager, Service Manager, Facilities Manager, Procurement Manager, Director of Operations, Operations Manager, General Manager, Office Manager, Owner"
+    }
+  ],
+  "estimate": {
+    "credits_per_row": 23.0,
+    "rows": 30,
+    "total_credits": 690.0,
+    "usd_at_1c": 6.9
+  },
+  "tables": [
+    {
+      "container": "tbl_companies",
+      "name": "Companies",
+      "grain": "companies",
+      "trigger": "manual",
+      "ref": null,
+      "columns": [
+        {
+          "name": "Company name",
+          "key": "name",
+          "type": "text",
+          "from": "input",
+          "example": "Acme Air & Heat"
+        },
+        {
+          "name": "Domain",
+          "key": "domain",
+          "type": "text",
+          "from": "input",
+          "example": "acmeair.example"
+        },
+        {
+          "name": "Is there a Google Maps listing in the metro?",
+          "key": "sig_maps",
+          "type": "text",
+          "from": "signal",
+          "example": "Yes · maps.google.com/?cid=…"
+        },
+        {
+          "name": "Is there a Google Maps listing in the metro? · source",
+          "key": "sig_maps_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "How many employees, company-wide?",
+          "key": "sig_employees",
+          "type": "text",
+          "from": "signal",
+          "example": "45 (Explee)"
+        },
+        {
+          "name": "How many employees, company-wide? · source",
+          "key": "sig_employees_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "What is annual revenue?",
+          "key": "sig_revenue",
+          "type": "text",
+          "from": "signal",
+          "example": "$8M–$12M (Owler)"
+        },
+        {
+          "name": "What is annual revenue? · source",
+          "key": "sig_revenue_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "How many branches in the metro's counties?",
+          "key": "sig_branches",
+          "type": "text",
+          "from": "signal",
+          "example": "3"
+        },
+        {
+          "name": "How many branches in the metro's counties? · source",
+          "key": "sig_branches_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "Is it a franchise?",
+          "key": "sig_franchise",
+          "type": "text",
+          "from": "signal",
+          "example": "No"
+        },
+        {
+          "name": "Is it a franchise? · source",
+          "key": "sig_franchise_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "National brand with a local presence?",
+          "key": "sig_national",
+          "type": "text",
+          "from": "signal",
+          "example": "No"
+        },
+        {
+          "name": "National brand with a local presence? · source",
+          "key": "sig_national_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "Do photos show 25+ field service vehicles?",
+          "key": "sig_fleet",
+          "type": "text",
+          "from": "signal",
+          "example": "Yes · fleet photo on /about"
+        },
+        {
+          "name": "Do photos show 25+ field service vehicles? · source",
+          "key": "sig_fleet_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "Hiring fleet, warehouse or logistics roles?",
+          "key": "sig_hiring",
+          "type": "text",
+          "from": "signal",
+          "example": "Yes · Fleet Coordinator · indeed.com/…"
+        },
+        {
+          "name": "Hiring fleet, warehouse or logistics roles? · source",
+          "key": "sig_hiring_source",
+          "type": "link",
+          "from": "signal_source"
+        }
+      ],
+      "steps": [
+        {
+          "node": "m_firmo",
+          "label": "Company database lookup by domain",
+          "column": "Company database lookup by domain",
+          "inputs": {
+            "company_website": "{domain}"
+          },
+          "cost_per_row": 3,
+          "action": "add_table_waterfall",
+          "waterfall_identifier": "company_lookup"
+        },
+        {
+          "node": "m_maps",
+          "label": "Google Maps search: company name + metro",
+          "column": "Google Maps search: company name + metro",
+          "inputs": {
+            "query": "{name} {metro}",
+            "limit": "20"
+          },
+          "cost_per_row": 8,
+          "action": "add_table_enrichment",
+          "enrichment_id": 1918
+        },
+        {
+          "node": "m_maps_filter",
+          "label": "Keep listings whose website matches the domain and whose address is in the named counties",
+          "column": "Keep listings whose website matches the domain and whose address is in the named counties",
+          "inputs": {
+            "model": "claude-haiku-4-5-20251001",
+            "text": "Google Maps results for {name} ({domain}): {m_maps.all_data}. Keep only listings whose website matches {domain} and whose address is in these counties: {counties}. Return JSON with keys listing (Yes/No), listing_link, branch_count."
+          },
+          "cost_per_row": 1,
+          "action": "add_table_enrichment",
+          "enrichment_id": 1024
+        },
+        {
+          "node": "m_jobs",
+          "label": "Open job postings by domain",
+          "column": "Open job postings by domain",
+          "inputs": {
+            "company_website": "{domain}"
+          },
+          "cost_per_row": 1.5,
+          "action": "add_table_enrichment",
+          "enrichment_id": 396
+        },
+        {
+          "node": "m_jobs_match",
+          "label": "Match postings against the exact title list",
+          "column": "Match postings against the exact title list",
+          "inputs": {
+            "expression": "any title in {m_jobs.jobtitle} equals one of {hiring_titles} (case-insensitive) → Yes + {m_jobs.applicationlink}, else No"
+          },
+          "cost_per_row": 0,
+          "action": "create_column",
+          "column_type": "formula",
+          "expression": "any title in {m_jobs.jobtitle} equals one of {hiring_titles} (case-insensitive) → Yes + {m_jobs.applicationlink}, else No"
+        },
+        {
+          "node": "m_research",
+          "label": "AI web research, one prompt per company",
+          "column": "AI web research, one prompt per company",
+          "inputs": {
+            "mission": "Facts about {name} ({domain}) ONLY; never substitute another company. Answer three questions, each with a source URL or Unknown: 1) Is it a franchise? 2) Does it have a branch or office outside {metro}? 3) Does any photo or article show 25 or more service vehicles?"
+          },
+          "cost_per_row": 5,
+          "action": "add_table_enrichment",
+          "enrichment_id": 1129
+        }
+      ],
+      "exporters": [
+        {
+          "node": "dst_qual",
+          "label": "Sheet tab: Lead Qualification",
+          "action": "add_table_exporter or export_table",
+          "note": "One row per company. Every signal cell has a neighbouring source or link cell. No verdict column."
+        }
+      ]
+    },
+    {
+      "container": "tbl_contacts",
+      "name": "Contacts",
+      "grain": "people",
+      "trigger": "written by flow",
+      "ref": null,
+      "columns": [
+        {
+          "name": "Company",
+          "key": "company",
+          "type": "text",
+          "from": "flow",
+          "example": "Acme Air & Heat"
+        },
+        {
+          "name": "Name",
+          "key": "contact_name",
+          "type": "text",
+          "from": "flow",
+          "example": "Jane Doe"
+        },
+        {
+          "name": "Current title",
+          "key": "title",
+          "type": "text",
+          "from": "flow",
+          "example": "Fleet Manager"
+        },
+        {
+          "name": "Tier",
+          "key": "tier",
+          "type": "text",
+          "from": "flow",
+          "example": "Primary"
+        },
+        {
+          "name": "LinkedIn / best link",
+          "key": "link",
+          "type": "text",
+          "from": "flow",
+          "example": "linkedin.com/in/…"
+        },
+        {
+          "name": "Source",
+          "key": "source",
+          "type": "text",
+          "from": "flow",
+          "example": "Explee"
+        },
+        {
+          "name": "Location evidence",
+          "key": "location_evidence",
+          "type": "text",
+          "from": "flow",
+          "example": "Austin, TX (LinkedIn)"
+        }
+      ],
+      "steps": [],
+      "exporters": [
+        {
+          "node": "dst_contacts",
+          "label": "Sheet tab: Contact Discovery",
+          "action": "add_table_exporter or export_table",
+          "note": "One row per person. Company, name, title, tier, link, source, location evidence."
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "container": "flow_contacts",
+      "name": "Find fleet contacts",
+      "grain": "people",
+      "trigger": "per company row",
+      "ref": null,
+      "config": {
+        "inputs": [
+          {
+            "id": "contact_titles",
+            "type": "text",
+            "required": true,
+            "description": "Titles to search for contacts (e.g. Fleet Manager, Fleet Coordinator, Logistics Manager, Warehouse Manager, Service Manager, Facilities Manager, Procurement Manager, Director of Operations, Operations Manager, General Manager, Office Manager, Owner)"
+          },
+          {
+            "id": "domain",
+            "type": "text",
+            "required": true,
+            "description": "Domain (e.g. acmeair.example)"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "m_people",
+            "label": "People search by domain and title list",
+            "on_error": "skip",
+            "on_no_data": "skip",
+            "type": "enrichment",
+            "data": {
+              "enrichment_id": 1721,
+              "inputs": [
+                {
+                  "id": "domains",
+                  "from": "function",
+                  "ref": "domain"
+                },
+                {
+                  "id": "job_titles",
+                  "from": "function",
+                  "ref": "contact_titles"
+                },
+                {
+                  "id": "people_per_company",
+                  "from": "static",
+                  "value": "10"
+                }
+              ],
+              "outputs": [
+                {
+                  "id": "result"
+                },
+                {
+                  "id": "jobtitle",
+                  "response_field_id": 25294
+                }
+              ]
+            }
+          },
+          {
+            "id": "m_site_contacts",
+            "label": "Contacts scraped from the company website",
+            "on_error": "skip",
+            "on_no_data": "skip",
+            "type": "enrichment",
+            "data": {
+              "enrichment_id": 1937,
+              "inputs": [
+                {
+                  "id": "query",
+                  "from": "function",
+                  "ref": "domain"
+                },
+                {
+                  "id": "preferredContacts",
+                  "from": "static",
+                  "value": "decision_makers,operations,maintenance,supply_chain,procurement_purchasing"
+                },
+                {
+                  "id": "contactsPerCompany",
+                  "from": "static",
+                  "value": "10"
+                }
+              ],
+              "outputs": [
+                {
+                  "id": "result"
+                }
+              ]
+            }
+          },
+          {
+            "id": "m_classify",
+            "label": "Tag each person Primary, Secondary or Neither",
+            "on_error": "skip",
+            "on_no_data": "skip",
+            "type": "enrichment",
+            "data": {
+              "enrichment_id": 1024,
+              "inputs": [
+                {
+                  "id": "model",
+                  "from": "static",
+                  "value": "claude-haiku-4-5-20251001"
+                },
+                {
+                  "id": "text",
+                  "from": "static_with_refs",
+                  "template": "Job title: {m_people.jobtitle}. Primary = one of (Coordinator, Manager, General Manager, GM, Director, SVP, VP, Specialist) in one of (Fleet, Warehouse, Logistics, Service, Facilities, Procurement). Secondary = those seniorities plus Owner, Founder, CEO, COO in Operations or Office. Return exactly one word: Primary, Secondary or Neither.",
+                  "refs": [
+                    {
+                      "id": "m_people.jobtitle",
+                      "from": "node",
+                      "node_id": "m_people",
+                      "ref": "jobtitle"
+                    }
+                  ]
+                }
+              ],
+              "outputs": [
+                {
+                  "id": "result"
+                }
+              ]
+            }
+          },
+          {
+            "id": "if_empty_m_people",
+            "type": "condition",
+            "label": "People search by domain and title list found nothing?",
+            "on_error": "skip",
+            "data": {
+              "inputs": [
+                {
+                  "id": "prev",
+                  "from": "node",
+                  "node_id": "m_people",
+                  "ref": "result"
+                }
+              ],
+              "formula": "{{prev}} == \"\" || {{prev}} == \"[]\" || {{prev}} == \"null\"",
+              "then_nodes": [
+                "m_site_contacts"
+              ],
+              "else_nodes": []
+            }
+          },
+          {
+            "id": "dec_tier",
+            "type": "condition",
+            "label": "Contact tier",
+            "on_error": "skip",
+            "data": {
+              "inputs": [
+                {
+                  "id": "tier",
+                  "from": "node",
+                  "node_id": "m_classify",
+                  "ref": "result"
+                }
+              ],
+              "rules": [
+                {
+                  "id": "primary_or_secondary",
+                  "label": "Primary or Secondary",
+                  "formula": "{{tier}} == \"Primary\" || {{tier}} == \"Secondary\"",
+                  "nodes": [
+                    "write_dst_contacts"
+                  ]
+                }
+              ],
+              "otherwise_nodes": []
+            }
+          },
+          {
+            "id": "write_dst_contacts",
+            "type": "table_add_row",
+            "label": "Add row to Contacts",
+            "on_error": "skip",
+            "data": {
+              "table": "",
+              "inputs": [],
+              "outputs": [
+                {
+                  "id": "row_id"
+                },
+                {
+                  "id": "created"
+                }
+              ],
+              "_resolve": "bind inputs by column UUID after the destination table exists; see plan.tables[].columns"
+            }
+          },
+          {
+            "id": "out",
+            "type": "output",
+            "label": "Result",
+            "data": {
+              "inputs": [
+                {
+                  "id": "sig_contacts",
+                  "from": "node",
+                  "node_id": "m_classify",
+                  "ref": "result"
+                }
+              ]
+            }
+          }
+        ],
+        "output_fields": [
+          {
+            "key": "sig_contacts",
+            "type": "text",
+            "description": "Every plausible person: name, current title, LinkedIn or best link, source, location evidence"
+          }
+        ]
+      },
+      "unresolved_ports": [],
+      "apply_with": [
+        "validate_flow_config",
+        "estimate_flow_cost",
+        "create_flow",
+        "add_table_flow (attach to the source table, bind inputs to its columns)"
+      ]
+    }
+  ],
+  "other_containers": [],
+  "apply_in_order": [
+    "create_table 'Companies' → create 18 columns → 6 enrichment/waterfall/formula columns → 1 exporters",
+    "create_table 'Contacts' → create 7 columns → 0 enrichment/waterfall/formula columns → 1 exporters",
+    "validate_flow_config 'Find fleet contacts' → estimate_flow_cost → create_flow → attach to its source table → test on 3 rows",
+    "write the returned ids into build/<id>.refs.json as {container_id: 'table:<uuid>' | 'flow:<id>'} and run --write-back"
+  ],
+  "not_compiled": [
+    "sources (attach a dataset or upload CSV by hand)",
+    "formula expressions (written in prose; translate)",
+    "column UUID bindings for table_add_row (after tables exist)"
+  ]
+}

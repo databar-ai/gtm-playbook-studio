@@ -1,0 +1,618 @@
+{
+  "spec": "playbook/0.4",
+  "id": "outbound-with-reply-handling",
+  "title": "Cold outbound with reply handling",
+  "version": "0.1",
+  "status": "draft",
+  "approver": null,
+  "tags": [
+    "outbound",
+    "cold email",
+    "segmentation",
+    "reply handling",
+    "attribution"
+  ],
+  "goal": "Run cold email at volume against a large market, segmented by vertical and buyer, with every reply sorted automatically, a do-not-contact list that is always respected, and signups matched back to the companies we reached.",
+  "client": {
+    "headline": "Cold email that books meetings and tells you what it produced",
+    "summary": "We take every company in your market, split them into groups that get a different message, find the right buyer at each, send in sequence, sort every reply, never email anyone who asked us to stop, and show you the meetings and signups that came from it."
+  },
+  "rows": {
+    "count": 200000,
+    "unit": "companies"
+  },
+  "brief": "## Who this is for\nA company with a big market (tens of thousands of accounts or more) that wants to get into cold email without already knowing which verticals or messages will work.\n\n## How this method thinks\nStart wide, not narrow. Send to several verticals and buyer types with several angles at once, read the replies, then double down on what worked. Treat cold email like advertising: many small tests, monthly iteration.\n\n## Inputs\n- A market list: company name, website, vertical, size\n- Two to four verticals and the buyer titles for each\n- Two to three messaging angles per vertical\n- A sending tool and its mailboxes\n- A do-not-contact list, if one exists\n\n## How to read the output\nMeetings and signups by vertical and angle. A fifth of the people who convert never reply: they visit the site and sign up later, often a different person at the same company. So attribution is by company reached, not by reply.\n\n## What to adjust per team\n- The verticals and buyer titles\n- The angles and sequence length\n- How often the signup match runs",
+  "parameters": [
+    {
+      "id": "verticals",
+      "label": "Verticals to test",
+      "example": "marketing agencies; ecommerce brands; SaaS"
+    },
+    {
+      "id": "buyer_titles",
+      "label": "Buyer titles per vertical",
+      "example": "Founder, Head of Growth, VP Marketing"
+    },
+    {
+      "id": "sequence_days",
+      "label": "Days between touches",
+      "example": "3, 4, 5"
+    }
+  ],
+  "assumptions": [
+    "Volume comes first. A test below a few hundred thousand sends a month does not tell you which vertical works.",
+    "Replies are handled by software first and a person second.",
+    "A person who asked us to stop is never contacted again, in any campaign, for any client."
+  ],
+  "risks": [
+    {
+      "text": "Sorting replies with AI is right most of the time, not always. Opt-outs are checked by a person before anyone is removed, and positives are checked before a meeting is offered.",
+      "nodes": [
+        "m_classify_reply"
+      ]
+    },
+    {
+      "text": "Signup matching by company domain over-credits outbound when another channel reached the same company the same month.",
+      "nodes": [
+        "m_match_signups"
+      ]
+    },
+    {
+      "text": "Email verification keeps bounces low but cannot see catch-all domains; those are excluded, which drops some good contacts.",
+      "nodes": [
+        "m_verify"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "src_market",
+      "type": "source",
+      "label": "Every company in the market",
+      "plain": "A list of every company that could buy from you, in the markets we agreed.",
+      "detail": "Built from a market screener or bought lists, deduplicated by domain.",
+      "fields": [
+        {
+          "id": "domain",
+          "label": "Website",
+          "example": "acme-agency.com"
+        },
+        {
+          "id": "company_name",
+          "label": "Company",
+          "example": "Acme Agency"
+        },
+        {
+          "id": "vertical",
+          "label": "Vertical",
+          "example": "marketing agency"
+        },
+        {
+          "id": "employees",
+          "label": "Employees",
+          "example": "35"
+        }
+      ]
+    },
+    {
+      "id": "seg_agencies",
+      "type": "segment",
+      "label": "Agencies, 10 to 100 people",
+      "plain": "Marketing agencies with ten to a hundred people.",
+      "criteria": "vertical = agency and 10 ≤ employees ≤ 100"
+    },
+    {
+      "id": "seg_brands",
+      "type": "segment",
+      "label": "Ecommerce brands, $5M+",
+      "plain": "Online brands making five million or more a year.",
+      "criteria": "vertical = ecommerce and revenue ≥ $5M"
+    },
+    {
+      "id": "sig_buyer",
+      "type": "signal",
+      "label": "Who is the buyer at this company?",
+      "plain": "Who at the company would decide to buy?",
+      "answer": "Two or three people per company with a matching title and a verified work email",
+      "example": "Jane Doe · Head of Growth · jane@acme-agency.com (verified)"
+    },
+    {
+      "id": "sig_safe",
+      "type": "signal",
+      "label": "Is this person safe to contact?",
+      "plain": "Has this person or company asked us not to email them, or left the company?",
+      "answer": "Yes / No, with the reason when No",
+      "example": "No · opted out on 2026-09-14"
+    },
+    {
+      "id": "sig_reply",
+      "type": "signal",
+      "label": "What did they reply?",
+      "plain": "What did the person say back?",
+      "answer": "Positive / Negative / Opt-out / Left company / Out of office",
+      "example": "Positive · 'happy to chat Thursday'"
+    },
+    {
+      "id": "sig_signup",
+      "type": "signal",
+      "label": "Did anyone from a reached company sign up?",
+      "plain": "Did someone from a company we emailed sign up on your site, even without replying?",
+      "answer": "The signup matched to the company we reached, with the date and campaign",
+      "example": "acme-agency.com · signed up 12 days after first touch · angle: save ops time"
+    },
+    {
+      "id": "m_people",
+      "type": "method",
+      "kind": "database",
+      "label": "Find people by title at each company",
+      "plain": "We look up people with the buyer titles at each company.",
+      "detail": "Two to three people per company, titles from the buyer list for that segment."
+    },
+    {
+      "id": "m_verify",
+      "type": "method",
+      "kind": "database",
+      "label": "Verify every email",
+      "plain": "We check that each email address is real before sending.",
+      "detail": "Catch-all domains are dropped. Target bounce rate under one percent."
+    },
+    {
+      "id": "m_dnc_check",
+      "type": "method",
+      "kind": "formula",
+      "label": "Check against the do-not-contact and left-company lists",
+      "plain": "We remove anyone who asked us to stop or has left the company.",
+      "detail": "Runs on every list before it is loaded into the sending tool, and again before each new campaign reuses a list."
+    },
+    {
+      "id": "m_classify_reply",
+      "type": "method",
+      "kind": "ai",
+      "label": "Sort each reply",
+      "plain": "Software reads each reply and sorts it.",
+      "detail": "Positive, negative, opt-out, left company, out of office. Opt-outs and positives are confirmed by a person."
+    },
+    {
+      "id": "m_match_signups",
+      "type": "method",
+      "kind": "formula",
+      "label": "Match monthly signups to reached companies by domain",
+      "plain": "Each month we match new signups to the companies we emailed.",
+      "detail": "Company-level match, because the person who signs up is often not the person we emailed."
+    },
+    {
+      "id": "msg_agency_ops",
+      "type": "message",
+      "label": "Agencies: save ops time",
+      "plain": "For agencies: how much time this saves their operations team.",
+      "sequence": [
+        "Day 0: the problem in one line and a proof point",
+        "Day 3: a short case, same thread",
+        "Day 7: a direct ask for a 15-minute call"
+      ]
+    },
+    {
+      "id": "msg_agency_cost",
+      "type": "message",
+      "label": "Agencies: cost per lead",
+      "plain": "For agencies: what it does to their cost per lead.",
+      "sequence": [
+        "Day 0: a number they recognise",
+        "Day 4: how the number was reached",
+        "Day 9: last touch, no pressure"
+      ]
+    },
+    {
+      "id": "msg_brand_margin",
+      "type": "message",
+      "label": "Brands: protect margin",
+      "plain": "For brands: how it protects margin in a bad quarter.",
+      "sequence": [
+        "Day 0: the margin problem",
+        "Day 3: one brand's result",
+        "Day 8: offer a 15-minute call"
+      ]
+    },
+    {
+      "id": "dec_reply",
+      "type": "decision",
+      "label": "What happens to the reply",
+      "plain": "Interested people get a meeting. Anyone who says stop is removed for good.",
+      "branches": [
+        "Positive → book a meeting",
+        "Negative → close",
+        "Opt-out → do-not-contact list",
+        "Left company → remove, find the replacement",
+        "Out of office → wait and resend",
+        "Unclear → a person reads it"
+      ]
+    },
+    {
+      "id": "dst_sequencer",
+      "type": "destination",
+      "label": "Sending tool",
+      "plain": "The tool that sends the emails, in sequence, from many mailboxes.",
+      "detail": "Each segment gets its own campaigns; each angle its own sequence."
+    },
+    {
+      "id": "dst_meetings",
+      "type": "destination",
+      "label": "Calendar and CRM",
+      "plain": "Booked meetings land in your calendar and CRM.",
+      "fields": [
+        {
+          "id": "company",
+          "label": "Company"
+        },
+        {
+          "id": "person",
+          "label": "Person"
+        },
+        {
+          "id": "angle",
+          "label": "Angle that worked"
+        },
+        {
+          "id": "meeting_at",
+          "label": "Meeting time"
+        }
+      ]
+    },
+    {
+      "id": "dst_dnc",
+      "type": "destination",
+      "label": "Do-not-contact list",
+      "plain": "A list of people and companies we will never email again.",
+      "fields": [
+        {
+          "id": "email",
+          "label": "Email"
+        },
+        {
+          "id": "reason",
+          "label": "Reason"
+        },
+        {
+          "id": "date",
+          "label": "Date"
+        }
+      ]
+    },
+    {
+      "id": "dst_report",
+      "type": "destination",
+      "label": "Monthly attribution report",
+      "plain": "A monthly report of meetings and signups by vertical and angle.",
+      "fields": [
+        {
+          "id": "segment",
+          "label": "Segment"
+        },
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "sent",
+          "label": "Sent"
+        },
+        {
+          "id": "replies",
+          "label": "Replies"
+        },
+        {
+          "id": "meetings",
+          "label": "Meetings"
+        },
+        {
+          "id": "signups",
+          "label": "Signups matched"
+        }
+      ]
+    },
+    {
+      "id": "out_meetings",
+      "type": "outcome",
+      "label": "Meetings booked",
+      "plain": "Meetings with buyers who replied."
+    },
+    {
+      "id": "out_signups",
+      "type": "outcome",
+      "label": "Signups attributed to outbound",
+      "plain": "Signups from companies we reached, including the people who never replied."
+    },
+    {
+      "id": "out_learning",
+      "type": "outcome",
+      "label": "Which vertical and angle work",
+      "plain": "A clear read on which group and which message to double down on next month."
+    },
+    {
+      "id": "note_volume",
+      "type": "note",
+      "label": "Start wide, then narrow. Several verticals and angles at once; pick winners from the replies, not from opinion."
+    }
+  ],
+  "edges": [
+    {
+      "from": "src_market",
+      "to": "seg_agencies",
+      "kind": "splits"
+    },
+    {
+      "from": "src_market",
+      "to": "seg_brands",
+      "kind": "splits"
+    },
+    {
+      "from": "seg_agencies",
+      "to": "sig_buyer",
+      "kind": "asks"
+    },
+    {
+      "from": "seg_brands",
+      "to": "sig_buyer",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_buyer",
+      "to": "m_people",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_people",
+      "to": "m_verify",
+      "kind": "then"
+    },
+    {
+      "from": "src_market",
+      "to": "sig_safe",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_safe",
+      "to": "m_dnc_check",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_verify",
+      "to": "m_dnc_check",
+      "kind": "then"
+    },
+    {
+      "from": "seg_agencies",
+      "to": "msg_agency_ops",
+      "kind": "receives"
+    },
+    {
+      "from": "seg_agencies",
+      "to": "msg_agency_cost",
+      "kind": "receives"
+    },
+    {
+      "from": "seg_brands",
+      "to": "msg_brand_margin",
+      "kind": "receives"
+    },
+    {
+      "from": "m_dnc_check",
+      "to": "dst_sequencer",
+      "kind": "feeds",
+      "label": "safe rows only"
+    },
+    {
+      "from": "msg_agency_ops",
+      "to": "dst_sequencer",
+      "kind": "feeds"
+    },
+    {
+      "from": "msg_agency_cost",
+      "to": "dst_sequencer",
+      "kind": "feeds"
+    },
+    {
+      "from": "msg_brand_margin",
+      "to": "dst_sequencer",
+      "kind": "feeds"
+    },
+    {
+      "from": "dst_sequencer",
+      "to": "sig_reply",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_reply",
+      "to": "m_classify_reply",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_classify_reply",
+      "to": "dec_reply",
+      "kind": "decides"
+    },
+    {
+      "from": "dec_reply",
+      "to": "dst_meetings",
+      "kind": "routes",
+      "label": "Positive"
+    },
+    {
+      "from": "dec_reply",
+      "to": "dst_dnc",
+      "kind": "routes",
+      "label": "Opt-out / left"
+    },
+    {
+      "from": "dst_dnc",
+      "to": "m_dnc_check",
+      "kind": "feeds",
+      "label": "checked before every send"
+    },
+    {
+      "from": "dst_sequencer",
+      "to": "sig_signup",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_signup",
+      "to": "m_match_signups",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_match_signups",
+      "to": "dst_report",
+      "kind": "feeds"
+    },
+    {
+      "from": "dst_meetings",
+      "to": "dst_report",
+      "kind": "feeds"
+    },
+    {
+      "from": "dst_meetings",
+      "to": "out_meetings",
+      "kind": "yields"
+    },
+    {
+      "from": "dst_report",
+      "to": "out_signups",
+      "kind": "yields"
+    },
+    {
+      "from": "dst_report",
+      "to": "out_learning",
+      "kind": "yields"
+    }
+  ],
+  "containers": [
+    {
+      "id": "tbl_market",
+      "type": "table",
+      "label": "Market list",
+      "grain": "companies",
+      "trigger": "monthly refresh",
+      "plain": "One row per company, split into the groups that get a different message.",
+      "detail": "The master list. Segments are saved views on it.",
+      "holds": [
+        "src_market",
+        "seg_agencies",
+        "seg_brands"
+      ]
+    },
+    {
+      "id": "tbl_people",
+      "type": "table",
+      "label": "People to contact",
+      "grain": "people",
+      "trigger": "per segment, before each campaign",
+      "plain": "The buyers at each company, verified and checked against the do-not-contact list.",
+      "holds": [
+        "sig_buyer",
+        "sig_safe",
+        "m_people",
+        "m_verify",
+        "m_dnc_check"
+      ]
+    },
+    {
+      "id": "tool_sequencer",
+      "type": "tool",
+      "label": "Sending",
+      "grain": "people",
+      "trigger": "daily",
+      "plain": "The emails go out in sequence, one angle per group.",
+      "holds": [
+        "msg_agency_ops",
+        "msg_agency_cost",
+        "msg_brand_margin",
+        "dst_sequencer"
+      ]
+    },
+    {
+      "id": "flow_replies",
+      "type": "flow",
+      "label": "Reply handling",
+      "grain": "replies",
+      "trigger": "on every reply",
+      "plain": "Every reply is read, sorted and acted on within minutes.",
+      "holds": [
+        "sig_reply",
+        "m_classify_reply",
+        "dec_reply",
+        "dst_meetings",
+        "dst_dnc"
+      ]
+    },
+    {
+      "id": "tbl_attribution",
+      "type": "table",
+      "label": "Attribution",
+      "grain": "signups",
+      "trigger": "monthly",
+      "plain": "Each month, new signups are matched to the companies we emailed.",
+      "holds": [
+        "sig_signup",
+        "m_match_signups",
+        "dst_report"
+      ]
+    }
+  ],
+  "storyline": {
+    "enabled": true,
+    "steps": [
+      {
+        "title": "Every company in your market",
+        "text": "We start wide: every company that could buy, not a hand-picked few. The replies tell us where to narrow.",
+        "focus": [
+          "src_market"
+        ]
+      },
+      {
+        "title": "Groups that get a different message",
+        "text": "The market splits into segments by vertical and size. Each one hears something written for it.",
+        "focus": [
+          "seg_agencies",
+          "seg_brands"
+        ]
+      },
+      {
+        "title": "The right buyer, verified and safe to contact",
+        "text": "Two or three people per company, emails checked, and anyone who asked us to stop or has left the company removed before we send.",
+        "focus": [
+          "tbl_people"
+        ]
+      },
+      {
+        "title": "What we say",
+        "text": "A few angles per segment, each a short sequence of touches. We test angles against each other and keep the winners.",
+        "focus": [
+          "tool_sequencer"
+        ]
+      },
+      {
+        "title": "Every reply handled",
+        "text": "Software sorts replies within minutes: interested people get a meeting, anyone who says stop goes on a list we never email again.",
+        "focus": [
+          "flow_replies"
+        ]
+      },
+      {
+        "title": "Credit where it is due",
+        "text": "A fifth of the people who convert never reply. Each month we match new signups to the companies we reached, so you see what outbound really produced.",
+        "focus": [
+          "tbl_attribution"
+        ]
+      },
+      {
+        "title": "What you get",
+        "text": "Meetings, signups attributed to outbound, and a clear read on which group and message to double down on.",
+        "focus": [
+          "out_meetings",
+          "out_signups",
+          "out_learning"
+        ]
+      }
+    ]
+  }
+}

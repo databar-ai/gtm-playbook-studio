@@ -1,0 +1,422 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "playbook/0.4",
+  "title": "Playbook",
+  "type": "object",
+  "required": [
+    "spec",
+    "title",
+    "goal",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "spec": {
+      "enum": [
+        "playbook/0.4",
+        "playbook/0.3",
+        "playbook/0.2",
+        "system-map/0.1"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "in_review",
+        "approved",
+        "building",
+        "live"
+      ]
+    },
+    "rows": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "unit": {
+          "type": "string"
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string"
+    },
+    "approver": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "brief": {
+      "type": "string",
+      "description": "Markdown: headings, bullets, bold"
+    },
+    "platform": {
+      "type": "string",
+      "description": "the platform this playbook is bound to, e.g. databar; absent = generic"
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "example": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "containers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "label",
+          "holds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "table",
+              "flow",
+              "sheet",
+              "agent",
+              "tool"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "grain": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "holds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plain": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "client": {
+      "type": "object",
+      "description": "client-mode copy; everything else is derived",
+      "properties": {
+        "headline": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "storyline": {
+      "type": "object",
+      "description": "client walkthrough: the canvas zooms to each step and highlights it",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "focus"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "focus": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "node or container ids to zoom to and highlight"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "type": {
+          "enum": [
+            "source",
+            "segment",
+            "signal",
+            "method",
+            "message",
+            "decision",
+            "destination",
+            "outcome",
+            "note"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 90
+        },
+        "detail": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "answer": {
+          "type": "string",
+          "description": "signal only: what a good answer looks like"
+        },
+        "kind": {
+          "enum": [
+            "database",
+            "scraper",
+            "ai",
+            "formula",
+            "human"
+          ],
+          "description": "method only"
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "decision only"
+        },
+        "attach": {
+          "type": "object",
+          "required": [
+            "provider",
+            "ref"
+          ],
+          "properties": {
+            "provider": {
+              "type": "string"
+            },
+            "ref": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "cost_per_row": {
+              "type": "number"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "basis": {
+              "type": "string"
+            },
+            "inputs": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "param slug \u2192 value; {field}, {param}, {node.port} are references, anything else is literal"
+            },
+            "outputs": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string",
+                  "null"
+                ]
+              },
+              "description": "port name \u2192 provider response-field id, so other steps can reference {node.port}"
+            }
+          }
+        },
+        "example": {
+          "type": "string",
+          "description": "signal: what one real answer looks like"
+        },
+        "fields": {
+          "type": "array",
+          "description": "source: the columns each row arrives with; destination: the columns that land there",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "example": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "plain": {
+          "type": "string",
+          "description": "one sentence a client understands; client mode shows it instead of label"
+        },
+        "criteria": {
+          "type": "string",
+          "description": "segment: who is in it"
+        },
+        "sequence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "message: the touches, in order"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "kind"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "asks",
+            "splits",
+            "receives",
+            "answered_by",
+            "then",
+            "fallback",
+            "fan_out",
+            "decides",
+            "routes",
+            "feeds",
+            "yields"
+          ]
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

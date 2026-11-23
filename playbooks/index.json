@@ -1,0 +1,18 @@
+{
+  "playbooks": [
+    {
+      "id": "local-service-fleet-qualification",
+      "file": "playbooks/local-service-fleet-qualification.json",
+      "title": "Local service fleet qualification",
+      "status": "draft",
+      "summary": "Qualify blue-collar service companies in one metro by fleet signals and find who runs the fleet. Evidence per cell, no verdicts."
+    },
+    {
+      "id": "outbound-with-reply-handling",
+      "file": "playbooks/outbound-with-reply-handling.json",
+      "title": "Cold outbound with reply handling",
+      "status": "draft",
+      "summary": "Segment a big market, message each group differently, sort every reply, respect do-not-contact, and match signups back to companies reached."
+    }
+  ]
+}

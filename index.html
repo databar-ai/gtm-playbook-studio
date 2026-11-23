@@ -1,0 +1,769 @@
+<meta charset="utf-8">
+<title>Playbook Viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: a thin header, a full-bleed canvas, a reading rail on the right that becomes a bottom sheet on phones. */
+  :root {
+    --bg: #f7f6fb; --surface: #ffffff; --fg: #17132b; --muted: #6b6684; --line: #dcd9e8;
+    --accent: #4E2EEA; --accent-soft: #ece8fd;
+    --src: #4E2EEA; --sig-bg: #ffffff; --sig-line: #4E2EEA; --met-bg: #f1effa; --met-line: #b9b0ec;
+    --seg-bg: #e6f6f4; --seg-line: #2a9d8f; --msg-bg: #fdebf1; --msg-line: #d6457a; --out-bg: #e7f5ea; --out-line: #1f8a4c;
+    --dec-bg: #fff7e6; --dec-line: #e0a53a; --dst-bg: #1b1536; --dst-fg: #ffffff; --note-bg: #fff9c9; --note-line: #e6d66a;
+    --warn: #d9480f; --ok: #1f8a4c; --shadow: 0 1px 2px rgba(23,19,43,.08);
+    --font: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #100d1c; --surface: #19152a; --fg: #ece9f7; --muted: #9b95b6; --line: #2d2846;
+    --accent: #8b74ff; --accent-soft: #241d4a;
+    --src: #6a4dff; --sig-bg: #19152a; --sig-line: #8b74ff; --met-bg: #221d3a; --met-line: #4a3f84;
+    --seg-bg: #12302d; --seg-line: #3fbfae; --msg-bg: #341626; --msg-line: #e8679a; --out-bg: #12301b; --out-line: #4fc47f;
+    --dec-bg: #2b2412; --dec-line: #c89a3a; --dst-bg: #ece9f7; --dst-fg: #17132b; --note-bg: #2a2710; --note-line: #8a7d2a;
+    --warn: #ff8a5b; --ok: #4fc47f; --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark } }
+  :root[data-theme="dark"] {
+    --bg: #100d1c; --surface: #19152a; --fg: #ece9f7; --muted: #9b95b6; --line: #2d2846;
+    --accent: #8b74ff; --accent-soft: #241d4a;
+    --src: #6a4dff; --sig-bg: #19152a; --sig-line: #8b74ff; --met-bg: #221d3a; --met-line: #4a3f84;
+    --seg-bg: #12302d; --seg-line: #3fbfae; --msg-bg: #341626; --msg-line: #e8679a; --out-bg: #12301b; --out-line: #4fc47f;
+    --dec-bg: #2b2412; --dec-line: #c89a3a; --dst-bg: #ece9f7; --dst-fg: #17132b; --note-bg: #2a2710; --note-line: #8a7d2a;
+    --warn: #ff8a5b; --ok: #4fc47f; --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark }
+
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 6px 10px; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 10px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    border-bottom: 1px solid var(--line); background: var(--surface); }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  header .goal { color: var(--muted); font-size: 13px; flex: 1 1 320px; min-width: 0; }
+  .chip { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .chip.approved, .chip.live { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 6px 10px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .cost { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  #tabs { display: flex; gap: 4px; overflow-x: auto; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); background: var(--surface); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  #tabs::-webkit-scrollbar { display: none; }
+  #tabs button { border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0; background: transparent; color: var(--muted); padding: 7px 12px; white-space: nowrap; font-size: 13px; }
+  #tabs button:hover { color: var(--fg); }
+  #tabs button.on { background: var(--bg); color: var(--fg); border-color: var(--line); font-weight: 600; margin-bottom: -1px; }
+  .canvas-tools { position: absolute; top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .canvas-tools.right { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); }
+  .canvas-tools button { font-size: 12px; padding: 5px 9px; box-shadow: var(--shadow); }
+  .canvas-tools button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .canvas-tools button:disabled:hover { border-color: var(--line); }
+  .costpill { font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 5px 9px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  body.client #canvasTools { display: none; }
+  main { flex: 1; display: flex; min-height: 0; position: relative; }
+  #stage { flex: 1; min-width: 0; position: relative; touch-action: none; cursor: grab; }
+  #stage.dragging { cursor: grabbing; }
+  svg { width: 100%; height: 100%; display: block; }
+  .zoomcluster { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 14px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+  .zoomcluster button { border: 0; border-radius: 0; padding: 0; width: 40px; height: 34px; font-size: 13px; display: grid; place-items: center; }
+  .zoomcluster button + button { border-top: 1px solid var(--line); }
+  .zoomcluster button:hover { background: var(--accent-soft); color: var(--accent); }
+  .zoomcluster button.on { background: var(--accent); color: #fff; }
+  .zoomcluster #zoomIn, .zoomcluster #zoomOut { font-size: 18px; font-weight: 500; }
+  .zoomcluster #btnFit, .zoomcluster #btnKey { font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+  .legend { position: absolute; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 50px); bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); padding: 10px 12px; font-size: 12px; color: var(--fg); display: grid; grid-template-columns: repeat(3, auto); gap: 4px 22px; max-width: calc(100% - 90px); }
+  .story-entry { top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); }
+  body:not(.client) .story-entry { left: auto; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 96px); }
+  .storycard { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 130px)); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 24px rgba(23,19,43,.14); padding: 14px 16px; z-index: 4; }
+  .storycard .storycount { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+  .storycard h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; text-wrap: balance; }
+  .storycard p { margin: 0 0 12px; font-size: 14px; }
+  .storycard .storynav { display: flex; gap: 8px; align-items: center; }
+  body.story .zoomcluster, body.story .legend, body.story .canvas-tools, body.story #tabs { display: none; }
+  body.story .node.dim { opacity: .22; }
+  body.story .edge.dim { opacity: .08; }
+  body.story .group:not(.selected) { opacity: .35; }
+  .legend h4 { grid-column: 1 / -1; margin: 6px 0 2px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .legend h4:first-child { margin-top: 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid var(--line); flex: 0 0 auto; }
+  .legend svg { width: 34px; height: 14px; flex: 0 0 auto; overflow: visible; }
+  .legend svg path, .legend svg rect { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .legend .area rect { stroke: var(--line); fill: var(--bg); }
+  #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+
+  .node { box-sizing: border-box; width: 100%; height: 100%; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); padding: 8px 10px; box-shadow: var(--shadow); cursor: pointer; overflow: hidden; display: flex; flex-direction: column; gap: 3px; }
+  .node .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+  .node .label { font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .node .badge { font-size: 11px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .node .warnmark { color: var(--warn); font-weight: 700; }
+  .node.source { background: var(--src); color: #fff; border-color: var(--src); }
+  .node.signal { background: var(--sig-bg); border-color: var(--sig-line); }
+  .node.method { background: var(--met-bg); border-color: var(--met-line); }
+  .node.segment { background: var(--seg-bg); border-color: var(--seg-line); }
+  .node.message { background: var(--msg-bg); border-color: var(--msg-line); }
+  .node.outcome { background: var(--out-bg); border-color: var(--out-line); }
+  .node.decision { background: var(--dec-bg); border-color: var(--dec-line); border-style: dashed; }
+  .node.destination { background: var(--dst-bg); color: var(--dst-fg); border-color: var(--dst-bg); }
+  .node.note { background: var(--note-bg); border-color: var(--note-line); }
+  .node.note .label { font-weight: 400; font-size: 12px; }
+  .node.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .node.dim { opacity: .35; }
+  .node.source .eyebrow, .node.destination .eyebrow, body.client .node.source .eyebrow, body.client .node.destination .eyebrow { color: inherit; opacity: .82; }
+
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.3; opacity: .7; }
+  .edge.fallback { stroke-dasharray: 5 4; }
+  .edge.fan_out { stroke-width: 2.6; }
+  .edge.routes, .edge.decides { stroke: var(--dec-line); }
+  .edge.yields { stroke: var(--out-line); }
+  .edge.hot { stroke: var(--accent); stroke-width: 2; opacity: 1; }
+  .edge.dim { opacity: .12; }
+  .edgelabel { font-size: 9.5px; fill: var(--muted); }
+  .edgelabel-bg { fill: var(--surface); stroke: var(--line); stroke-width: .6; rx: 3; }
+  marker path { fill: var(--muted); }
+  marker.hot path { fill: var(--accent); }
+  .group { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; rx: 6; opacity: .8; cursor: pointer; }
+  .group.flow { stroke-dasharray: 6 4; }
+  .group.tool { stroke-dasharray: 2 3; }
+  .group.selected { stroke: var(--accent); stroke-width: 2; opacity: 1; }
+  .grouplabel { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; fill: var(--muted); cursor: pointer; }
+  .grouplabel tspan.kind { font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+  #rail { width: var(--railw, 360px); flex: 0 0 var(--railw, 360px); max-width: 70%; border-left: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: row; min-height: 0; min-width: 12px; }
+  #panel { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding-block: 14px; padding-left: 16px; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  #handle { display: flex; flex: 0 0 12px; align-items: center; justify-content: center; cursor: ew-resize; touch-action: none; border-right: 1px solid var(--line); }
+  #handle span { width: 4px; height: 40px; border-radius: 3px; background: var(--line); }
+  #rail.collapsed #panel { display: none; }
+  #handle:hover span, #handle:focus-visible span, #handle.active span { background: var(--accent); }
+  #handle:focus-visible { outline: none; }
+  aside h2 { font-size: 15px; margin: 0 0 6px; font-weight: 600; text-wrap: balance; }
+  aside h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
+  aside p { margin: 0 0 8px; }
+  aside ul, aside ol { margin: 0 0 8px; padding-left: 18px; }
+  aside li { margin-bottom: 4px; }
+  aside .muted { color: var(--muted); }
+  aside .risk { border-left: 2px solid var(--warn); padding-left: 8px; margin-bottom: 8px; }
+  aside .attach { background: var(--accent-soft); border-radius: 4px; padding: 8px 10px; margin-top: 6px; font-size: 13px; }
+  aside .attach b { color: var(--accent); }
+  aside .linkbtn { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; text-align: left; }
+  aside .close { float: right; }
+  aside .brief h4 { font-size: 13px; margin: 12px 0 4px; font-weight: 600; }
+  aside .lib a { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 6px; text-decoration: none; color: inherit; }
+  aside .lib a.current { border-color: var(--accent); }
+  aside .lib small { display: block; color: var(--muted); }
+  .preview { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .preview th, .preview td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .preview th { font-weight: 600; font-size: 11px; color: var(--muted); }
+  .scrollx { overflow-x: auto; }
+  .step { display: flex; gap: 10px; margin-bottom: 10px; }
+  .step .n { flex: 0 0 22px; height: 22px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 12px; display: grid; place-items: center; }
+  .step b { display: block; font-weight: 600; }
+  .step .muted { font-size: 13px; }
+
+  #editor { position: absolute; inset: 0; background: var(--surface); display: flex; flex-direction: column; padding-block: 12px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 8px; z-index: 5; }
+  #editor textarea { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; resize: none; }
+  #editor .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #err { color: var(--warn); font-size: 12px; }
+
+  @media (max-width: 760px) {
+    main { flex-direction: column; }
+    #rail { width: auto; max-width: none; flex: 0 0 var(--sheet, 34%); max-height: 88%; border-left: none; border-top: 1px solid var(--line); flex-direction: column; }
+    #panel { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-block: 10px; }
+    #handle { flex: 0 0 26px; cursor: ns-resize; border-right: 0; border-bottom: 1px solid var(--line); }
+    #handle span { width: 44px; height: 5px; }
+    header { gap: 6px 10px; padding-block: 8px; }
+    header .goal { display: none; }
+    header h1 { font-size: 14px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tools button { padding: 5px 8px; font-size: 12px; }
+    .zoomcluster { bottom: 10px; }
+    .zoomcluster button { width: 36px; height: 32px; }
+    .legend { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 46px); bottom: 10px; grid-template-columns: repeat(2, auto); gap: 4px 16px; font-size: 11px; max-height: 60vh; overflow: auto; }
+    .storycard { width: calc(100% - 24px); bottom: 10px; padding: 12px; }
+    .storycard h3 { font-size: 15px; } .storycard p { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .node { transition: opacity .15s; } .edge { transition: opacity .15s, stroke .15s; } }
+</style>
+
+<header>
+  <h1 id="title">Playbook</h1>
+  <span class="chip" id="status">draft</span>
+  <div class="goal" id="goal"></div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="View mode"><button id="modeClient">Client view</button><button id="modeEng">Engineer view</button></div>
+  </div>
+</header>
+<nav id="tabs" hidden aria-label="Playbooks"></nav>
+
+<main>
+  <div id="stage">
+    <svg id="svg" aria-label="Playbook diagram">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"></path></marker>
+        <marker id="arrowhot" class="hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"></path></marker>
+      </defs>
+      <g id="viewport"><g id="groups"></g><g id="edges"></g><g id="nodes"></g><g id="labels"></g></g>
+    </svg>
+    <div id="empty" hidden>Loading playbook…</div>
+    <div class="canvas-tools" id="canvasTools">
+      <button id="btnAttach" aria-pressed="false" title="Show which platform step runs each box and what it costs per row">Show platform steps &amp; cost</button>
+      <span class="costpill" id="costPill" hidden></span>
+    </div>
+    <div class="canvas-tools right">
+      <button id="btnEdit">Edit JSON</button>
+    </div>
+    <div class="canvas-tools story-entry" id="storyEntry" hidden>
+      <button id="btnStory" class="on">▶ Walk me through it</button>
+    </div>
+    <div class="zoomcluster" role="group" aria-label="Canvas controls">
+      <button id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="btnFit" title="Fit the whole picture in view">Fit</button>
+      <button id="btnKey" aria-expanded="false" aria-controls="legend" title="What the colours and arrows mean">Key</button>
+    </div>
+    <div class="storycard" id="storyCard" hidden>
+      <div class="storycount" id="storyCount"></div>
+      <h3 id="storyTitle"></h3>
+      <p id="storyText"></p>
+      <div class="storynav"><button id="storyPrev">Back</button><button id="storyNext" class="on">Next</button><span style="flex:1"></span><button id="storyExit">Exit walkthrough</button></div>
+    </div>
+    <div class="legend" id="legend" hidden></div>
+    <div id="editor" hidden>
+      <div class="row"><b>Playbook JSON</b> <span style="color:var(--muted)">Edit, then apply. The drawing is derived from this file.</span>
+        <span style="flex:1"></span><button id="btnCopy">Copy</button><button id="btnApply" class="on">Apply</button><button id="btnCancel">Close</button></div>
+      <textarea id="json" spellcheck="false" aria-label="Playbook JSON"></textarea>
+      <div id="err"></div>
+    </div>
+  </div>
+  <aside id="rail"><div id="handle" role="separator" aria-label="Drag to resize the details panel, tap to collapse it" tabindex="0"><span></span></div><div id="panel"></div></aside>
+</main>
+
+<div id="measure" style="position:absolute;left:-9999px;top:0;width:220px;visibility:hidden"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
+<script>
+(function () {
+  // A single-file build (tools/build-artifact.py) replaces the null below with a playbook object,
+  // and the mode default with 'client' or 'engineer'.
+  const EMBEDDED = /*__EMBED__*/null;
+  const DEFAULT_MODE = /*__MODE__*/'engineer';
+  const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22;
+  const $ = (s) => document.querySelector(s);
+  const vp = $('#viewport'), gEdges = $('#edges'), gNodes = $('#nodes'), gGroups = $('#groups'), gLabels = $('#labels'), stage = $('#stage'), panel = $('#panel');
+  let map = null, pos = {}, groups = {}, selected = null, showAttach = false, library = [], currentFile = null, mode = 'engineer';
+  let books = [], current = -1; // every playbook this page can show: {title, file?, data?}
+  let story = null, focusSet = null, anim = null; // walkthrough state
+  let view = { x: 0, y: 0, k: 1 }, bounds = { w: 800, h: 600 };
+
+  // ---- words ----
+  const ROLE = { source: 'We start with', segment: 'Who', signal: 'We find out', method: 'How', message: 'What we say', decision: 'We sort', destination: 'Where it goes', outcome: 'You get', note: 'Note' };
+  const KEY = [['source', 'src', 'where rows come from'], ['segment', 'seg-bg', 'who we treat differently'], ['signal', 'sig-bg', 'what we find out'], ['method', 'met-bg', 'how'], ['message', 'msg-bg', 'what we say'], ['decision', 'dec-bg', 'where we sort'], ['destination', 'dst-bg', 'where it lands'], ['outcome', 'out-bg', 'what you get'], ['note', 'note-bg', 'note']];
+  const EDGE_WORDS = { asks: 'needs answered', splits: 'includes', receives: 'gets', answered_by: 'answered by', then: 'then', fallback: 'if nothing found', fan_out: 'one becomes many', decides: 'decides', routes: 'goes to', feeds: 'lands in', yields: 'gives you' };
+
+  function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function fmt(n) { return (Math.round(n * 10) / 10).toString(); }
+  function isClient() { return mode === 'client'; }
+  function text(n) { return isClient() && n.plain ? n.plain : n.label; }
+  function risksFor(id) { return (map.risks || []).filter((r) => (r.nodes || []).includes(id)); }
+  function containers() { return map.containers || []; }
+  function containerOf(nid) { return containers().find((c) => (c.holds || []).includes(nid)); }
+  function isContainer(id) { return containers().some((c) => c.id === id); }
+  function one(g) { g = (g || 'record').trim(); if (g === 'people') return 'person'; return g.endsWith('ies') ? g.slice(0, -3) + 'y' : (g.endsWith('s') ? g.slice(0, -1) : g); }
+  function nodeById(id) { return map.nodes.find((x) => x.id === id); }
+  function nameOf(id) { const n = nodeById(id); return n ? text(n) : id; }
+  function visibleNodes() { return isClient() ? map.nodes.filter((n) => n.type !== 'note' || !/trap|seed/i.test(n.label)) : map.nodes; }
+
+  function md(t) {
+    const lines = esc(t).split(/\r?\n/); let out = '', list = false, para = [];
+    const flush = () => { if (para.length) { out += `<p>${para.join(' ')}</p>`; para = []; } };
+    const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    for (const raw of lines) { const l = raw.trim();
+      if (/^#{1,3}\s/.test(l)) { flush(); if (list) { out += '</ul>'; list = false; } out += `<h4>${inline(l.replace(/^#+\s/, ''))}</h4>`; }
+      else if (/^[-*]\s/.test(l)) { flush(); if (!list) { out += '<ul>'; list = true; } out += `<li>${inline(l.slice(2))}</li>`; }
+      else if (!l) { flush(); if (list) { out += '</ul>'; list = false; } }
+      else { if (list) { out += '</ul>'; list = false; } para.push(inline(l)); } }
+    flush(); if (list) out += '</ul>'; return out;
+  }
+
+  // ---- nodes ----
+  function nodeHTML(n) {
+    const kind = !isClient() && n.type === 'method' && n.kind ? ' · ' + n.kind : '';
+    const badge = !isClient() && showAttach && n.attach && n.attach.cost_per_row != null ? `<span class="badge">${fmt(n.attach.cost_per_row)} ${esc(n.attach.unit || '')}</span>` : '';
+    const warn = !isClient() && risksFor(n.id).length ? '<span class="warnmark" title="has a listed risk">!</span>' : '';
+    const eyebrowText = isClient() ? ROLE[n.type] : n.type + kind;
+    const eyebrow = n.type === 'note' ? '' : `<div class="eyebrow"><span>${esc(eyebrowText)}</span><span>${badge}${warn}</span></div>`;
+    return `<div class="node ${n.type}" data-id="${esc(n.id)}" tabindex="0" role="button">${eyebrow}<div class="label">${esc(text(n))}</div></div>`;
+  }
+  function measure(n) { const m = $('#measure'); m.innerHTML = nodeHTML(n); return Math.max(44, m.firstChild.offsetHeight + 2); }
+
+  // ---- layout: dagre for positions, then our own pass for group padding, overlap and edges ----
+  function doLayout() {
+    const nodes = visibleNodes(); const ids = new Set(nodes.map((n) => n.id));
+    const g = new dagre.graphlib.Graph({ multigraph: true, compound: true });
+    g.setGraph({ rankdir: 'LR', nodesep: 30, ranksep: 110, marginx: 20, marginy: 20 });
+    g.setDefaultEdgeLabel(() => ({}));
+    containers().forEach((c) => g.setNode(c.id, {}));
+    nodes.forEach((n) => g.setNode(n.id, { width: NODE_W, height: measure(n) }));
+    nodes.forEach((n) => { const c = containerOf(n.id); if (c) g.setParent(n.id, c.id); });
+    map.edges.forEach((e, i) => { if (ids.has(e.from) && ids.has(e.to)) g.setEdge(e.from, e.to, {}, 'e' + i); });
+    dagre.layout(g);
+    pos = {}; nodes.forEach((n) => { const l = g.node(n.id); pos[n.id] = { x: l.x - l.width / 2, y: l.y - l.height / 2, w: l.width, h: l.height }; });
+    // group boxes from children, with room for the title band
+    groups = {};
+    containers().forEach((c) => {
+      const kids = (c.holds || []).filter((id) => pos[id]); if (!kids.length) return;
+      const x0 = Math.min(...kids.map((id) => pos[id].x)) - PAD_X, y0 = Math.min(...kids.map((id) => pos[id].y)) - PAD_TOP;
+      const x1 = Math.max(...kids.map((id) => pos[id].x + pos[id].w)) + PAD_X, y1 = Math.max(...kids.map((id) => pos[id].y + pos[id].h)) + PAD_BOTTOM;
+      groups[c.id] = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, kids };
+    });
+    // push items down until nothing overlaps vertically (items = groups + free nodes), top to bottom
+    const items = [];
+    Object.entries(groups).forEach(([id, r]) => items.push({ id, r, nodes: r.kids }));
+    nodes.filter((n) => !containerOf(n.id)).forEach((n) => items.push({ id: n.id, r: pos[n.id], nodes: [n.id] }));
+    items.sort((a, b) => a.r.y - b.r.y);
+    const placed = [];
+    for (const it of items) {
+      let need = it.r.y;
+      for (const p of placed) { const hOverlap = it.r.x < p.r.x + p.r.w && p.r.x < it.r.x + it.r.w; if (hOverlap) need = Math.max(need, p.r.y + p.r.h + GAP); }
+      const d = need - it.r.y;
+      if (d > 0) { it.r.y += d; it.nodes.forEach((id) => { pos[id].y += d; }); }
+      placed.push(it);
+    }
+    // ensure group box frames still match children after shifts (children moved with the group; free nodes moved themselves)
+    const allX = Object.values(pos).map((p) => p.x + p.w).concat(Object.values(groups).map((r) => r.x + r.w));
+    const allY = Object.values(pos).map((p) => p.y + p.h).concat(Object.values(groups).map((r) => r.y + r.h));
+    bounds = { w: Math.max(...allX) + 20, h: Math.max(...allY) + 20 };
+  }
+
+  function anchor(a, b) {
+    // from a to b: prefer left-to-right; otherwise top/bottom
+    if (b.x >= a.x + a.w - 10) return { p0: { x: a.x + a.w, y: a.y + a.h / 2 }, p1: { x: b.x, y: b.y + b.h / 2 }, h: true };
+    if (b.x + b.w <= a.x + 10) return { p0: { x: a.x, y: a.y + a.h / 2 }, p1: { x: b.x + b.w, y: b.y + b.h / 2 }, h: true };
+    if (b.y > a.y) return { p0: { x: a.x + a.w / 2, y: a.y + a.h }, p1: { x: b.x + b.w / 2, y: b.y }, h: false };
+    return { p0: { x: a.x + a.w / 2, y: a.y }, p1: { x: b.x + b.w / 2, y: b.y + b.h }, h: false };
+  }
+  function curve(p0, p1, h, off) {
+    const dx = p1.x - p0.x, dy = p1.y - p0.y;
+    if (h) { const c = Math.max(40, Math.abs(dx) * 0.45); return { d: `M${p0.x} ${p0.y + off} C${p0.x + c} ${p0.y + off}, ${p1.x - c} ${p1.y + off}, ${p1.x} ${p1.y + off}`, mid: { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 + off } }; }
+    const c = Math.max(30, Math.abs(dy) * 0.45);
+    return { d: `M${p0.x + off} ${p0.y} C${p0.x + off} ${p0.y + c}, ${p1.x + off} ${p1.y - c}, ${p1.x + off} ${p1.y}`, mid: { x: (p0.x + p1.x) / 2 + off, y: (p0.y + p1.y) / 2 } };
+  }
+
+  function render() {
+    document.body.classList.toggle('client', isClient());
+    doLayout(); gEdges.innerHTML = ''; gNodes.innerHTML = ''; gGroups.innerHTML = ''; gLabels.innerHTML = '';
+    containers().forEach((c) => {
+      const r = groups[c.id]; if (!r) return;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', r.x); rect.setAttribute('y', r.y); rect.setAttribute('width', r.w); rect.setAttribute('height', r.h);
+      rect.setAttribute('class', 'group ' + c.type); rect.dataset.id = c.id;
+      rect.addEventListener('click', (ev) => { ev.stopPropagation(); select(c.id); });
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', r.x + 12); t.setAttribute('y', r.y + 22); t.setAttribute('class', 'grouplabel');
+      const kind = isClient() ? (c.grain ? `one ${esc(one(c.grain))} at a time` : '') : `${esc(c.type)}${c.grain ? ' of ' + esc(c.grain) : ''}${c.trigger ? ' · ' + esc(c.trigger) : ''}`;
+      t.innerHTML = `${esc(c.label)}${kind ? ` <tspan class="kind">· ${kind}</tspan>` : ''}`;
+      t.addEventListener('click', (ev) => { ev.stopPropagation(); select(c.id); });
+      gGroups.appendChild(rect); gGroups.appendChild(t);
+    });
+    // edges: several edges of the same kind between one pair of boxes merge into one arrow with a joined label;
+    // different kinds between the same pair are spread apart with staggered labels
+    const byPair = {};
+    map.edges.forEach((e) => { if (!pos[e.from] || !pos[e.to]) return; (byPair[e.from + '>' + e.to] = byPair[e.from + '>' + e.to] || []).push(e); });
+    const drawList = [];
+    Object.values(byPair).forEach((list) => {
+      const kinds = new Set(list.map((e) => e.kind));
+      if (list.length > 1 && kinds.size === 1) { const labels = list.map((e) => e.label).filter(Boolean); drawList.push({ e: { ...list[0], label: labels.join(' / ') }, idx: 0, n: 1 }); }
+      else list.forEach((e, i) => drawList.push({ e, idx: i, n: list.length }));
+    });
+    // anchors: each arrow gets its own spot on the box edge (spread by where the other end is)
+    drawList.forEach((d) => { d.a = pos[d.e.from]; d.b = pos[d.e.to]; d.an = anchor(d.a, d.b); });
+    const spread = (keyFn, pointKey, otherKey, axis) => {
+      const groupsBy = {};
+      drawList.forEach((d) => { if (!d.an.h) return; (groupsBy[keyFn(d)] = groupsBy[keyFn(d)] || []).push(d); });
+      Object.values(groupsBy).forEach((list) => {
+        if (list.length < 2) return;
+        list.sort((p, q) => p.an[otherKey].y - q.an[otherKey].y);
+        const r = axis === 'from' ? list[0].a : list[0].b;
+        list.forEach((d, i) => { d.an[pointKey] = { x: d.an[pointKey].x, y: r.y + r.h * (i + 1) / (list.length + 1) }; });
+      });
+    };
+    spread((d) => d.e.from + '|' + (d.an.p0.x > d.a.x ? 'R' : 'L'), 'p0', 'p1', 'from');
+    spread((d) => d.e.to + '|' + (d.an.p1.x > d.b.x ? 'R' : 'L'), 'p1', 'p0', 'to');
+    const allRects = visibleNodes().map((n) => ({ id: n.id, ...pos[n.id] }));
+    function obstacle(d) {
+      const { p0, p1 } = d.an; if (!d.an.h) return null;
+      const lo = Math.min(p0.x, p1.x), hi = Math.max(p0.x, p1.x);
+      let best = null;
+      allRects.forEach((r) => {
+        if (r.id === d.e.from || r.id === d.e.to) return;
+        if (r.x <= lo + 4 || r.x + r.w >= hi - 4) return;
+        const t = (r.x + r.w / 2 - p0.x) / (p1.x - p0.x); const yl = p0.y + (p1.y - p0.y) * t;
+        if (yl >= r.y - 8 && yl <= r.y + r.h + 8) { const dist = Math.abs(r.x - p0.x); if (!best || dist < best.dist) best = { r, yl, dist }; }
+      });
+      return best;
+    }
+    drawList.forEach((d) => {
+      const { e, idx, n } = d;
+      const off = (idx - (n - 1) / 2) * 18;
+      let cv;
+      const ob = obstacle(d);
+      if (ob) { // go around the box in the way
+        const r = ob.r, above = ob.yl < r.y + r.h / 2, wy = above ? r.y - 18 : r.y + r.h + 18;
+        const dir = d.an.p1.x > d.an.p0.x ? 1 : -1, A = { x: r.x - 26 * dir + (dir < 0 ? r.w : 0), y: wy }, B = { x: r.x + r.w + 26 * dir - (dir < 0 ? r.w : 0), y: wy };
+        const c = 34;
+        cv = { d: `M${d.an.p0.x} ${d.an.p0.y + off} C${d.an.p0.x + c * dir} ${d.an.p0.y + off}, ${A.x - c * dir} ${A.y}, ${A.x} ${A.y} L${B.x} ${B.y} C${B.x + c * dir} ${B.y}, ${d.an.p1.x - c * dir} ${d.an.p1.y + off}, ${d.an.p1.x} ${d.an.p1.y + off}`,
+               mid: { x: (A.x + B.x) / 2, y: wy } };
+      } else {
+        cv = curve(d.an.p0, d.an.p1, d.an.h, off);
+        if (n > 1) { const t = 0.5 + (idx - (n - 1) / 2) * 0.22; cv.mid = { x: d.an.p0.x + (d.an.p1.x - d.an.p0.x) * t, y: (d.an.h ? d.an.p0.y + (d.an.p1.y - d.an.p0.y) * t + off : d.an.p0.y + (d.an.p1.y - d.an.p0.y) * t) }; }
+        else if (d.an.h) { const t = 0.42; cv.mid = { x: d.an.p0.x + (d.an.p1.x - d.an.p0.x) * t, y: d.an.p0.y + (d.an.p1.y - d.an.p0.y) * 0.5 * (1 - Math.cos(Math.PI * t)) + off }; }
+      }
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', cv.d); p.setAttribute('class', 'edge ' + e.kind); p.setAttribute('marker-end', 'url(#arrow)');
+      p.dataset.from = e.from; p.dataset.to = e.to; gEdges.appendChild(p);
+      const lab = e.label || (isClient() && (e.kind === 'fallback' || e.kind === 'fan_out') ? EDGE_WORDS[e.kind] : (e.kind === 'fallback' ? 'if nothing found' : ''));
+      if (lab) {
+        const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        tx.setAttribute('x', cv.mid.x); tx.setAttribute('y', cv.mid.y + 3); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('class', 'edgelabel'); tx.textContent = lab;
+        const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); bg.setAttribute('class', 'edgelabel-bg');
+        const w = lab.length * 5.3 + 10; bg.setAttribute('x', cv.mid.x - w / 2); bg.setAttribute('y', cv.mid.y - 7); bg.setAttribute('width', w); bg.setAttribute('height', 15);
+        gLabels.appendChild(bg); gLabels.appendChild(tx);
+      }
+    });
+    visibleNodes().forEach((n) => {
+      const r = pos[n.id]; const fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+      fo.setAttribute('x', r.x); fo.setAttribute('y', r.y); fo.setAttribute('width', r.w); fo.setAttribute('height', r.h);
+      fo.innerHTML = nodeHTML(n); const div = fo.firstChild;
+      div.addEventListener('click', (ev) => { ev.stopPropagation(); select(n.id); });
+      div.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(n.id); } });
+      gNodes.appendChild(fo);
+    });
+    renderLegend(); applySelection(); renderHeader();
+  }
+  function renderLegend() {
+    const used = new Set(visibleNodes().map((n) => n.type));
+    const boxes = KEY.filter(([t]) => used.has(t)).map(([t, v, w]) => `<span><i style="background:var(--${v});border-color:var(--${t === 'source' ? 'src' : t === 'destination' ? 'dst-bg' : v.replace('-bg', '-line')})"></i>${isClient() ? w : t}</span>`).join('');
+    const line = (dash, width, text) => `<span><svg viewBox="0 0 34 14"><path d="M1 7 H28" stroke-dasharray="${dash}" style="stroke-width:${width}"></path><path d="M26 3 L31 7 L26 11" style="stroke-width:1.5"></path></svg>${text}</span>`;
+    const lines = [line('', 1.5, isClient() ? 'then' : 'flows to')]
+      .concat(map.edges.some((e) => e.kind === 'fallback') ? [line('4 3', 1.5, 'only if nothing was found')] : [])
+      .concat(map.edges.some((e) => e.kind === 'fan_out') ? [line('', 3, 'one row becomes many')] : []).join('');
+    const area = (dash, text) => `<span class="area"><svg viewBox="0 0 34 14"><rect x="1" y="1" width="32" height="12" rx="2" stroke-dasharray="${dash}"></rect></svg>${text}</span>`;
+    const kinds = new Set(containers().map((c) => c.type));
+    const areas = [].concat(kinds.has('table') ? [area('', 'a table')] : []).concat(kinds.has('flow') ? [area('5 3', 'a flow, one record at a time')] : []).concat(kinds.has('tool') ? [area('2 2', 'an outside tool')] : []).concat(kinds.has('sheet') ? [area('', 'a spreadsheet')] : []).concat(kinds.has('agent') ? [area('6 2 2 2', 'an agent')] : []).join('');
+    $('#legend').innerHTML = `<h4>Boxes</h4>${boxes}<h4>Arrows</h4>${lines}${areas ? `<h4>Areas</h4>${areas}` : ''}`;
+  }
+  let keyOpen = null;
+  function setKey(open) { keyOpen = open; $('#legend').hidden = !open; $('#btnKey').setAttribute('aria-expanded', String(open)); $('#btnKey').classList.toggle('on', open); try { localStorage.setItem('playbook-key', open ? '1' : '0'); } catch (e) {} }
+  $('#btnKey').addEventListener('click', () => setKey(!keyOpen));
+
+  function totals() {
+    const per = map.nodes.reduce((s, n) => s + (n.attach && n.attach.cost_per_row ? n.attach.cost_per_row : 0), 0);
+    const unit = (map.nodes.find((n) => n.attach && n.attach.unit) || { attach: {} }).attach.unit || '';
+    const rows = map.rows && map.rows.count; return { per, unit, rows, total: rows ? per * rows : null };
+  }
+  function renderHeader() {
+    $('#title').textContent = (isClient() && map.client && map.client.headline) || map.title || 'Playbook';
+    const st = map.status || 'draft'; $('#status').textContent = st.replace('_', ' '); $('#status').className = 'chip ' + st;
+    const t = totals(); let goal = esc((isClient() && map.client && map.client.summary) || map.goal || '');
+    $('#goal').innerHTML = goal;
+    const plat = map.platform ? map.platform.charAt(0).toUpperCase() + map.platform.slice(1) : null;
+    const hasAttach = map.nodes.some((n) => n.attach);
+    $('#btnAttach').classList.toggle('on', showAttach); $('#btnAttach').setAttribute('aria-pressed', String(showAttach));
+    $('#btnAttach').textContent = (showAttach ? 'Hide ' : 'Show ') + (plat ? plat + ' steps & cost' : 'platform steps & cost');
+    $('#btnAttach').disabled = !hasAttach;
+    $('#btnAttach').title = hasAttach ? 'Show which platform step runs each box and what it costs per row' : 'Nothing in this playbook is attached to a platform yet';
+    $('#costPill').hidden = !(showAttach && t.per);
+    if (showAttach && t.per) $('#costPill').textContent = `${fmt(t.per)} ${t.unit}/row` + (t.total ? ` · about ${fmt(t.total)} for ${t.rows} ${map.rows.unit || 'rows'}` : '');
+    $('#btnEdit').hidden = isClient();
+    $('#storyEntry').hidden = !storySteps() || !!story;
+    renderTabs();
+    $('#modeClient').classList.toggle('on', isClient()); $('#modeEng').classList.toggle('on', !isClient());
+    document.title = (map.title ? map.title + ' · ' : '') + 'Playbook Viewer';
+  }
+  function renderTabs() {
+    const nav = $('#tabs'); nav.hidden = books.length < 2;
+    if (books.length < 2) return;
+    nav.innerHTML = books.map((b, i) => `<button class="${i === current ? 'on' : ''}" data-i="${i}" role="tab" aria-selected="${i === current}">${esc(b.title || ('Playbook ' + (i + 1)))}</button>`).join('');
+    nav.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openBook(+b.dataset.i)));
+  }
+  function openBook(i) {
+    const b = books[i]; if (!b) return; if (story) endStory(); current = i; selected = null; showAttach = false;
+    const show = (m) => { b.data = m; b.title = b.title || m.title; start(m, b.file || null); };
+    if (b.data) return show(b.data);
+    $('#empty').hidden = false; $('#empty').textContent = 'Loading ' + (b.title || 'playbook') + '…';
+    fetch(b.file).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(show).catch((e) => fail('Could not load ' + b.file + ' (' + e.message + ').'));
+  }
+  function select(id) { selected = (selected === id) ? null : id; applySelection(); if (selected) revealSheet(); }
+  function applySelection() {
+    const hot = new Set();
+    const selC = selected && isContainer(selected) ? containers().find((c) => c.id === selected) : null;
+    if (focusSet) { focusSet.forEach((id) => hot.add(id)); }
+    else if (selC) { (selC.holds || []).forEach((id) => hot.add(id)); }
+    else if (selected) { hot.add(selected); map.edges.forEach((e) => { if (e.from === selected) hot.add(e.to); if (e.to === selected) hot.add(e.from); }); }
+    const active = !!(selected || focusSet);
+    gGroups.querySelectorAll('.group').forEach((r) => r.classList.toggle('selected', focusSet ? focusSet.has(r.dataset.id) : r.dataset.id === selected));
+    gNodes.querySelectorAll('.node').forEach((d) => { d.classList.toggle('selected', !focusSet && d.dataset.id === selected); d.classList.toggle('dim', active && !hot.has(d.dataset.id)); });
+    gEdges.querySelectorAll('.edge').forEach((p) => { const on = active && ((selC || focusSet) ? (hot.has(p.dataset.from) && hot.has(p.dataset.to)) : (p.dataset.from === selected || p.dataset.to === selected));
+      p.classList.toggle('hot', !!on); p.classList.toggle('dim', active && !on); p.setAttribute('marker-end', on ? 'url(#arrowhot)' : 'url(#arrow)'); });
+    if (!focusSet) renderPanel();
+  }
+  function count(t) { return map.nodes.filter((n) => n.type === t).length; }
+  function libraryHTML() {
+    if (books.length > 1) return `<h3>${isClient() ? 'Other playbooks' : 'Library'}</h3><p class="muted" style="font-size:12px">${books.length} playbooks in this ${EMBEDDED ? 'file' : 'library'}. Switch with the tabs above the picture.</p>`;
+    if (!library.length) return '';
+    return `<h3>${isClient() ? 'Other playbooks' : 'Library'}</h3><div class="lib">${library.map((p) => `<a href="?playbook=${encodeURIComponent(p.file)}&mode=${mode}" class="${p.file === currentFile ? 'current' : ''}">${esc(p.title)}<small>${esc(p.summary || '')}</small></a>`).join('')}</div>`;
+  }
+  function go(id) { return `<button class="linkbtn" data-go="${esc(id)}">${esc(nameOf(id))}</button>`; }
+  function previewCols(c) {
+    const held = (c.holds || []).map(nodeById).filter(Boolean); const src = held.find((n) => n.type === 'source'); const sigs = held.filter((n) => n.type === 'signal'); const cols = [];
+    (src && src.fields || []).forEach((f) => cols.push({ name: f.label || f.id, ex: f.example || '' }));
+    sigs.forEach((s) => { cols.push({ name: text(s), ex: s.example || s.answer || '' }); cols.push({ name: isClient() ? 'Where we found it' : 'Source / link', ex: '' }); });
+    if (!cols.length) held.filter((n) => n.type === 'destination').forEach((d) => (d.fields || []).forEach((f) => cols.push({ name: f.label || f.id, ex: f.example || '' })));
+    return cols;
+  }
+  function previewHTML(c) {
+    const cols = previewCols(c); if (!cols.length) return '';
+    return `<h3>What the ${c.type === 'flow' ? 'output' : 'table'} will look like</h3><div class="scrollx"><table class="preview"><tr>${cols.map((x) => `<th>${esc(x.name)}</th>`).join('')}</tr><tr>${cols.map((x) => `<td>${esc(x.ex)}</td>`).join('')}</tr></table></div><p class="muted" style="font-size:12px">One example row.${isClient() ? '' : ' Every signal gets a source or link column beside it.'}</p>`;
+  }
+
+  function renderPanel() {
+    $('#panel').scrollTop = 0;
+    if (!selected) return isClient() ? renderClientOverview() : renderEngineerOverview();
+    if (isContainer(selected)) return renderContainer(containers().find((x) => x.id === selected));
+    return renderNode(nodeById(selected));
+  }
+  function renderEngineerOverview() {
+    const t = totals();
+    panel.innerHTML = `
+      <h2>${esc(map.title)}</h2>
+      <p class="muted">${esc(map.owner ? 'for ' + map.owner : '')}${map.rows ? (map.owner ? ' · ' : '') + map.rows.count + ' ' + esc(map.rows.unit || 'rows') : ''}${map.approver ? ' · approved by ' + esc(map.approver) : ''}</p>
+      <p>${esc(map.goal)}</p>
+      ${map.brief ? `<h3>Brief</h3><div class="brief">${md(map.brief)}</div>` : ''}
+      ${containers().length ? `<h3>Where it runs</h3><ul>${containers().map((c) => `<li>${go(c.id)} <span class="muted">${esc(c.type)}${c.grain ? ' of ' + esc(c.grain) : ''}${c.trigger ? ' · ' + esc(c.trigger) : ''}</span></li>`).join('')}</ul>${map.platform ? `<p class="muted" style="font-size:12px">Bound to ${esc(map.platform)}. Attachments name the exact steps; a compiler turns this into tables and flows.</p>` : ''}` : ''}
+      ${map.storyline ? `<h3>Storyline</h3><p class="muted">${map.storyline.enabled === false ? 'Off.' : `On, ${(storySteps() || []).length} steps${map.storyline.steps && map.storyline.steps.length ? '' : ' (built from the containers; add storyline.steps to write your own)'}. Clients get a "Walk me through it" button.`}</p>` : ''}
+      ${map.parameters && map.parameters.length ? `<h3>Set before running</h3><ul>${map.parameters.map((p) => `<li><b>${esc(p.label)}</b>${p.example ? ` <span class="muted">e.g. ${esc(p.example)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      <h3>Shape</h3>
+      <p class="muted">${['source', 'segment', 'signal', 'method', 'message', 'decision', 'destination', 'outcome'].filter((x) => count(x)).map((x) => `${count(x)} ${x}${count(x) === 1 ? '' : 's'}`).join(' · ')}</p>
+      ${map.assumptions && map.assumptions.length ? `<h3>Assumptions</h3><ul>${map.assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+      ${map.risks && map.risks.length ? `<h3>Risks</h3>${map.risks.map((r) => `<div class="risk">${esc(r.text)}${r.nodes && r.nodes.length ? `<div class="muted" style="font-size:12px">${r.nodes.map(go).join(', ')}</div>` : ''}</div>`).join('')}` : ''}
+      ${showAttach && t.per ? `<h3>Attachments</h3><p>${esc(map.platform || 'platform')}: <b class="cost">${fmt(t.per)} ${esc(t.unit)} per row</b>${t.total ? `, about <b class="cost">${fmt(t.total)}</b> for ${t.rows} ${esc(map.rows.unit || 'rows')}` : ''}.</p>` : '<h3>Attachments</h3><p class="muted">Switched off. The playbook stands on its own; attachments only say what each method would cost on a given platform.</p>'}
+      ${libraryHTML()}
+      <h3>How to read it</h3>
+      <p class="muted">Left to right: where rows come from, who we treat differently, what we need to know, how we find it out, what we say, what we decide, where it lands, what comes out. Click a node to see its details and the connected steps. Switch to Client view to see what a stakeholder sees.</p>${nodesById()}`;
+    wire();
+  }
+  function nodesById() { return ''; }
+  function renderClientOverview() {
+    const outs = map.nodes.filter((n) => n.type === 'outcome'); const dsts = map.nodes.filter((n) => n.type === 'destination');
+    const src = map.nodes.find((n) => n.type === 'source'); const segs = map.nodes.filter((n) => n.type === 'segment'); const msgs = map.nodes.filter((n) => n.type === 'message');
+    const steps = containers().length ? containers().map((c) => ({ title: c.label, text: c.plain || c.detail || '', id: c.id })) :
+      map.nodes.filter((n) => ['source', 'segment', 'signal', 'message', 'decision', 'destination'].includes(n.type)).map((n) => ({ title: text(n), text: '', id: n.id }));
+    const need = [].concat((src && src.fields || []).map((f) => `${f.label || f.id}${f.example ? ' (for example ' + f.example + ')' : ''}`), (map.parameters || []).map((p) => `${p.label}${p.example ? ' (for example ' + p.example + ')' : ''}`));
+    panel.innerHTML = `
+      <h2>${esc((map.client && map.client.headline) || map.title)}</h2>
+      <p>${esc((map.client && map.client.summary) || map.goal)}</p>
+      <h3>What you get</h3>
+      <ul>${(outs.length ? outs : dsts).map((n) => `<li>${go(n.id)}${n.detail && !n.plain ? '' : ''}</li>`).join('')}</ul>
+      ${segs.length ? `<h3>Who we go after</h3><ul>${segs.map((n) => `<li>${go(n.id)}${n.criteria ? ` <span class="muted">${esc(n.criteria)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      ${msgs.length ? `<h3>What we say</h3><ul>${msgs.map((n) => `<li>${go(n.id)}</li>`).join('')}</ul>` : ''}
+      <h3>How it works</h3>
+      ${steps.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.title)}</b><span class="muted">${esc(s.text)}</span> ${containers().length ? `<button class="linkbtn" data-go="${esc(s.id)}" style="font-size:12px">see steps</button>` : ''}</div></div>`).join('')}
+      ${need.length ? `<h3>What we need from you</h3><ul>${need.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${(map.assumptions || []).length || (map.risks || []).length ? `<h3>Things to know</h3><ul>${(map.assumptions || []).map((a) => `<li>${esc(a)}</li>`).join('')}${(map.risks || []).map((r) => `<li>${esc(r.text)}</li>`).join('')}</ul>` : ''}
+      ${libraryHTML()}
+      <p class="muted" style="font-size:12px">Click any box in the picture to read what it does. Switch to Engineer view for the technical detail.</p>`;
+    wire();
+  }
+  function renderContainer(c) {
+    const held = (c.holds || []).map(nodeById).filter(Boolean);
+    const steps = held.filter((n) => ['segment', 'method', 'message', 'decision'].includes(n.type));
+    panel.innerHTML = `
+      <button class="close" id="btnClose" aria-label="Close details">×</button>
+      <h2>${esc(c.label)}</h2>
+      <p class="muted">${isClient() ? (c.grain ? 'one ' + esc(one(c.grain)) + ' at a time' : '') : `${esc(c.type)}${c.grain ? ' · one row = one ' + esc(one(c.grain)) : ''}${c.trigger ? ' · runs: ' + esc(c.trigger) : ''}${c.ref ? ' · deployed as ' + esc(c.ref) : ''}`}</p>
+      ${(isClient() && c.plain) ? `<p>${esc(c.plain)}</p>` : (c.detail ? `<p>${esc(c.detail)}</p>` : '')}
+      ${previewHTML(c)}
+      ${steps.length ? `<h3>Steps in order</h3><ol>${steps.map((n) => `<li>${go(n.id)}${!isClient() && n.attach && showAttach ? ` <span class="cost muted">${fmt(n.attach.cost_per_row || 0)} ${esc(n.attach.unit || '')}</span>` : ''}</li>`).join('')}</ol>` : ''}
+      ${held.filter((n) => n.type === 'destination').length ? `<h3>${isClient() ? 'Where it ends up' : 'Goes to'}</h3><ul>${held.filter((n) => n.type === 'destination').map((d) => `<li>${go(d.id)}</li>`).join('')}</ul>` : ''}`;
+    wire();
+  }
+  function renderNode(n) {
+    const ins = map.edges.filter((e) => e.to === n.id), outs = map.edges.filter((e) => e.from === n.id), rs = risksFor(n.id);
+    const c = containerOf(n.id);
+    panel.innerHTML = `
+      <button class="close" id="btnClose" aria-label="Close details">×</button>
+      <h2>${esc(text(n))}</h2>
+      <p class="muted">${isClient() ? esc(ROLE[n.type]) : esc(n.type) + (n.kind ? ' · ' + esc(n.kind) : '')}${c ? ` · in ${go(c.id)}` : ''}</p>
+      ${isClient() && n.plain && n.label !== n.plain ? `<p class="muted" style="font-size:12px">${esc(n.label)}</p>` : ''}
+      ${n.detail ? `<p>${esc(n.detail)}</p>` : ''}
+      ${n.criteria ? `<h3>Who is in it</h3><p>${esc(n.criteria)}</p>` : ''}
+      ${n.sequence && n.sequence.length ? `<h3>The touches, in order</h3><ol>${n.sequence.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      ${n.example ? `<p class="muted">Example: ${esc(n.example)}</p>` : ''}
+      ${n.fields && n.fields.length ? `<h3>${n.type === 'destination' ? 'Each row that lands here has' : 'Each row arrives with'}</h3><ul>${n.fields.map((f) => `<li>${esc(f.label || f.id)}${f.example ? ` <span class="muted">e.g. ${esc(f.example)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      ${n.answer ? `<h3>A good answer looks like</h3><p>${esc(n.answer)}</p>` : ''}
+      ${n.branches ? `<h3>${isClient() ? 'Possible outcomes' : 'Branches'}</h3><ul>${n.branches.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
+      ${!isClient() && n.notes && n.notes.length ? `<h3>Notes</h3><ul>${n.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${rs.length ? `<h3>${isClient() ? 'Good to know' : 'Risks'}</h3>${rs.map((r) => `<div class="risk">${esc(r.text)}</div>`).join('')}` : ''}
+      ${!isClient() && n.attach ? `<h3>Attachment</h3><div class="attach"><b>${esc(n.attach.provider)}</b> · ${esc(n.attach.name || n.attach.ref)}<br><span class="muted">${esc(n.attach.ref)}</span>${n.attach.cost_per_row != null ? `<br><span class="cost">${fmt(n.attach.cost_per_row)} ${esc(n.attach.unit || '')}</span> per row${n.attach.basis ? ` <span class="muted">(${esc(n.attach.basis)})</span>` : ''}` : ''}${n.attach.inputs ? `<div style="margin-top:6px;font-size:12px">${Object.entries(n.attach.inputs).map(([k, v]) => `<div><b>${esc(k)}</b>: ${esc(v)}</div>`).join('')}</div>` : ''}</div>` : ''}
+      ${ins.length ? `<h3>${isClient() ? 'Comes after' : 'Comes from'}</h3><ul>${ins.map((e) => `<li>${go(e.from)} <span class="muted">${esc(EDGE_WORDS[e.kind] || e.kind)}${e.label ? ' · ' + esc(e.label) : ''}</span></li>`).join('')}</ul>` : ''}
+      ${outs.length ? `<h3>${isClient() ? 'Leads to' : 'Goes to'}</h3><ul>${outs.map((e) => `<li>${go(e.to)} <span class="muted">${esc(EDGE_WORDS[e.kind] || e.kind)}${e.label ? ' · ' + esc(e.label) : ''}</span></li>`).join('')}</ul>` : ''}`;
+    wire();
+  }
+  function wire() {
+    const close = $('#btnClose'); if (close) close.addEventListener('click', () => { selected = null; applySelection(); });
+    panel.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { selected = b.dataset.go; applySelection(); }));
+  }
+
+  // ---- the divider: on desktop drag it sideways to resize the text panel (tap to collapse);
+  //      on phones the panel is a bottom sheet and the same handle drags up and down ----
+  const rail = $('#rail'), handle = $('#handle');
+  function isPhone() { return window.matchMedia('(max-width: 760px)').matches; }
+  function setSheet(px) { const H = $('main').clientHeight; const v = Math.max(26, Math.min(H * 0.88, px)); rail.style.setProperty('--sheet', v + 'px'); fit(); }
+  function setRail(px) { const W = $('main').clientWidth; const v = Math.max(12, Math.min(W * 0.7, px)); rail.classList.toggle('collapsed', v < 120); rail.style.setProperty('--railw', (v < 120 ? 12 : v) + 'px'); try { localStorage.setItem('playbook-railw', String(v < 120 ? 12 : v)); } catch (e) {} fit(); }
+  let hdrag = null;
+  handle.addEventListener('pointerdown', (ev) => { const r = rail.getBoundingClientRect(); hdrag = { x: ev.clientX, y: ev.clientY, w: r.width, h: r.height, moved: false }; handle.classList.add('active'); handle.setPointerCapture(ev.pointerId); });
+  handle.addEventListener('pointermove', (ev) => { if (!hdrag) return;
+    if (isPhone()) { const d = hdrag.y - ev.clientY; if (Math.abs(d) > 3) hdrag.moved = true; setSheet(hdrag.h + d); }
+    else { const d = hdrag.x - ev.clientX; if (Math.abs(d) > 3) hdrag.moved = true; setRail(hdrag.w + d); } });
+  handle.addEventListener('pointerup', () => {
+    if (hdrag && !hdrag.moved) {
+      if (isPhone()) { const H = $('main').clientHeight; const cur = rail.getBoundingClientRect().height; setSheet(cur > H * 0.3 ? 26 : H * 0.55); }
+      else { const cur = rail.getBoundingClientRect().width; setRail(cur < 120 ? 360 : 12); } }
+    hdrag = null; handle.classList.remove('active'); });
+  handle.addEventListener('keydown', (ev) => { const r = rail.getBoundingClientRect();
+    if (isPhone()) { if (ev.key === 'ArrowUp') setSheet(r.height + 40); if (ev.key === 'ArrowDown') setSheet(r.height - 40); }
+    else { if (ev.key === 'ArrowLeft') setRail(r.width + 40); if (ev.key === 'ArrowRight') setRail(r.width - 40); } });
+  function revealSheet() { if (isPhone()) { const H = $('main').clientHeight; if (rail.getBoundingClientRect().height < H * 0.45) setSheet(H * 0.55); }
+    else if (rail.classList.contains('collapsed')) setRail(360); }
+  try { const w = parseFloat(localStorage.getItem('playbook-railw')); if (w) { rail.classList.toggle('collapsed', w < 120); rail.style.setProperty('--railw', w + 'px'); } } catch (e) {}
+
+  // ---- pan + zoom ----
+  function applyView() { vp.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`); }
+  function animateTo(target, ms) {
+    if (anim) cancelAnimationFrame(anim);
+    const from = { ...view }, t0 = performance.now(), dur = ms || 520;
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const step = (now) => { const t = Math.min(1, (now - t0) / dur), e = ease(t);
+      view = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, k: from.k + (target.k - from.k) * e }; applyView();
+      if (t < 1) anim = requestAnimationFrame(step); else anim = null; };
+    anim = requestAnimationFrame(step);
+  }
+  function fitTo(ids, opts) {
+    const rects = []; ids.forEach((id) => { if (pos[id]) rects.push(pos[id]); if (groups[id]) rects.push(groups[id]); });
+    if (!rects.length) return;
+    const x0 = Math.min(...rects.map((r) => r.x)) - 30, y0 = Math.min(...rects.map((r) => r.y)) - 30;
+    const x1 = Math.max(...rects.map((r) => r.x + r.w)) + 30, y1 = Math.max(...rects.map((r) => r.y + r.h)) + 30;
+    const W = stage.clientWidth, H = stage.clientHeight, bottom = (opts && opts.bottom) || 0;
+    const k = Math.min(1.35, (W - 40) / (x1 - x0), (H - bottom - 40) / (y1 - y0));
+    animateTo({ k, x: (W - (x1 - x0) * k) / 2 - x0 * k, y: ((H - bottom) - (y1 - y0) * k) / 2 - y0 * k });
+  }
+
+  // ---- storyline: a guided walk through the picture ----
+  function storySteps() {
+    const s = map && map.storyline; if (!s || s.enabled === false) return null;
+    if (s.steps && s.steps.length) return s.steps;
+    const steps = []; const src = map.nodes.find((n) => n.type === 'source');
+    if (src) steps.push({ title: 'Where we start', text: src.plain || src.label, focus: [src.id] });
+    containers().forEach((c) => steps.push({ title: c.label, text: c.plain || c.detail || '', focus: [c.id] }));
+    const outs = map.nodes.filter((n) => n.type === 'outcome');
+    if (outs.length) steps.push({ title: 'What you get', text: outs.map((o) => o.plain || o.label).join(' '), focus: outs.map((o) => o.id) });
+    return steps.length ? steps : null;
+  }
+  function expandFocus(ids) { const out = new Set(); (ids || []).forEach((id) => { out.add(id); const c = containers().find((x) => x.id === id); if (c) (c.holds || []).forEach((n) => out.add(n)); }); return out; }
+  function startStory() { const steps = storySteps(); if (!steps) return; story = { steps, i: 0 }; selected = null; document.body.classList.add('story'); $('#storyCard').hidden = false; $('#storyEntry').hidden = true; if (isPhone()) setSheet(26); showStep(); }
+  function showStep() {
+    const st = story.steps[story.i]; focusSet = expandFocus(st.focus); applySelection();
+    $('#storyCount').textContent = `Step ${story.i + 1} of ${story.steps.length}`; $('#storyTitle').textContent = st.title; $('#storyText').textContent = st.text || '';
+    $('#storyPrev').disabled = story.i === 0; $('#storyNext').textContent = story.i === story.steps.length - 1 ? 'Finish' : 'Next';
+    fitTo(st.focus, { bottom: $('#storyCard').getBoundingClientRect().height + 30 });
+  }
+  function endStory() { story = null; focusSet = null; document.body.classList.remove('story'); $('#storyCard').hidden = true; applySelection(); renderHeader(); fit(); }
+  $('#btnStory').addEventListener('click', startStory);
+  $('#storyPrev').addEventListener('click', () => { if (story && story.i > 0) { story.i--; showStep(); } });
+  $('#storyNext').addEventListener('click', () => { if (!story) return; if (story.i < story.steps.length - 1) { story.i++; showStep(); } else endStory(); });
+  $('#storyExit').addEventListener('click', endStory);
+  $('#zoomIn').addEventListener('click', () => { const r = stage.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, view.k * 1.25); });
+  $('#zoomOut').addEventListener('click', () => { const r = stage.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, view.k / 1.25); });
+  function fit() { if (anim) { cancelAnimationFrame(anim); anim = null; } const W = stage.clientWidth, H = stage.clientHeight;
+    if (isPhone()) { // fit to height, start at the left edge; the reader swipes sideways
+      const k = Math.min(1.1, (H - 44) / bounds.h); view = { k, x: Math.max(8, (W - bounds.w * k) / 2), y: (H - 36 - bounds.h * k) / 2 }; return applyView(); }
+    const k = Math.min(1, (W - 32) / bounds.w, (H - 56) / bounds.h);
+    view = { k, x: (W - bounds.w * k) / 2, y: (H - bounds.h * k) / 2 - 12 }; applyView(); }
+  let drag = null; const touches = new Map(); let pinch = null;
+  function zoomAt(px, py, k2) { k2 = Math.min(3, Math.max(.2, k2)); view.x = px - (px - view.x) * (k2 / view.k); view.y = py - (py - view.y) * (k2 / view.k); view.k = k2; applyView(); }
+  stage.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('#editor') || ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard')) return;
+    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; drag = null; return; }
+    if (ev.target.closest('.node')) return; // clicks on boxes stay clicks
+    drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y }; stage.classList.add('dragging'); stage.setPointerCapture(ev.pointerId);
+  });
+  stage.addEventListener('pointermove', (ev) => {
+    if (touches.has(ev.pointerId)) touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinch && touches.size === 2) { const [a, b] = [...touches.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); const r = stage.getBoundingClientRect();
+      zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, pinch.k * (d / pinch.d)); return; }
+    if (!drag) return; view.x = drag.vx + ev.clientX - drag.x; view.y = drag.vy + ev.clientY - drag.y; applyView();
+  });
+  const endPointer = (ev) => {
+    touches.delete(ev.pointerId); if (touches.size < 2) pinch = null;
+    if (ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard')) return;
+    if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 4 && !ev.target.closest('.node') && !ev.target.closest('.group') && !ev.target.closest('.grouplabel')) { selected = null; applySelection(); }
+    drag = null; stage.classList.remove('dragging');
+  };
+  stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);
+  stage.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(ev.clientX - r.left, ev.clientY - r.top, view.k * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
+  window.addEventListener('resize', () => { if (map) fit(); });
+  document.addEventListener('keydown', (ev) => {
+    if (story && !ev.target.closest('textarea')) { if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); $('#storyNext').click(); return; } if (ev.key === 'ArrowLeft') { ev.preventDefault(); $('#storyPrev').click(); return; } if (ev.key === 'Escape') { endStory(); return; } }
+    if (ev.key === 'Escape') { selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
+
+  // ---- controls ----
+  function setMode(m) { if (story) endStory(); mode = m; try { localStorage.setItem('playbook-mode', m); } catch (e) {} if (map) { render(); fit(); } }
+  $('#modeClient').addEventListener('click', () => setMode('client'));
+  $('#modeEng').addEventListener('click', () => setMode('engineer'));
+  $('#btnFit').addEventListener('click', fit);
+  $('#btnAttach').addEventListener('click', () => { showAttach = !showAttach; render(); fit(); });
+  $('#btnEdit').addEventListener('click', () => { $('#json').value = JSON.stringify(map, null, 2); $('#err').textContent = ''; $('#editor').hidden = false; });
+  $('#btnCancel').addEventListener('click', () => { $('#editor').hidden = true; });
+  $('#btnApply').addEventListener('click', () => {
+    try { const m = JSON.parse($('#json').value); const problems = validate(m); if (problems.length) { $('#err').textContent = problems.join(' · '); return; }
+      map = m; selected = null; render(); fit(); $('#editor').hidden = true; }
+    catch (e) { $('#err').textContent = 'Not valid JSON: ' + e.message; }
+  });
+  $('#btnCopy').addEventListener('click', async () => { const ta = $('#json');
+    try { await navigator.clipboard.writeText(ta.value); $('#btnCopy').textContent = 'Copied'; setTimeout(() => $('#btnCopy').textContent = 'Copy', 1200); } catch (e) { ta.focus(); ta.select(); } });
+
+  function validate(m) {
+    const out = [];
+    if (!m || !Array.isArray(m.nodes) || !Array.isArray(m.edges)) return ['needs nodes[] and edges[]'];
+    const ids = new Set(m.nodes.map((n) => n.id));
+    m.nodes.forEach((n) => { if (!n.id || !n.type || !n.label) out.push('node missing id/type/label'); });
+    m.edges.forEach((e) => { if (!ids.has(e.from)) out.push('unknown node ' + e.from); if (!ids.has(e.to)) out.push('unknown node ' + e.to); });
+    m.nodes.filter((n) => n.type === 'signal').forEach((n) => { if (!m.edges.some((e) => e.from === n.id && e.kind === 'answered_by')) out.push(`signal "${n.label}" has no method`); });
+    return out;
+  }
+
+  // ---- boot ----
+  const qs = new URLSearchParams(location.search);
+  const want = qs.get('playbook');
+  let saved = null; try { saved = localStorage.getItem('playbook-mode'); } catch (e) {}
+  mode = qs.get('mode') || (EMBEDDED ? DEFAULT_MODE : (saved || DEFAULT_MODE));
+  if (mode !== 'client') mode = 'engineer';
+  function start(m, file) { map = m; currentFile = file || null; $('#empty').hidden = true; render(); fit();
+    if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
+  function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
+  const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; }).catch(() => {});
+  lib.then(() => {
+    const embedded = EMBEDDED ? (Array.isArray(EMBEDDED) ? EMBEDDED : [EMBEDDED]) : [];
+    if (embedded.length && !want) { books = embedded.map((m) => ({ title: m.title, data: m })); return openBook(0); }
+    books = library.map((p) => ({ title: p.title, file: p.file }));
+    if (want && !books.some((b) => b.file === want)) books.unshift({ title: null, file: want });
+    if (!books.length) return embedded.length ? (books = embedded.map((m) => ({ title: m.title, data: m })), openBook(0)) : fail('No playbook to show. Add ?playbook=<file or url> to the address, or put one in playbooks/index.json.');
+    openBook(want ? books.findIndex((b) => b.file === want) : 0);
+  });
+})();
+</script>
