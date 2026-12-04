@@ -17,13 +17,15 @@ Also: `./pb init-customer <name> --root <folder>` makes a customer folder with `
 - Library playbooks (reusable, no customer names): this repo, `playbooks/`.
 - Customer work: your own project, `playbooks/<customer>/` (made by `pb init-customer`). The built page lives in that folder's `build/`, never in a scratch directory.
 
+## Standalone, with Databar as the upgrade
+
+Nothing here needs Databar: the map, the viewer, the client copy all work on their own, for any platform. With the Databar MCP or CLI connected, the same playbook can also carry a cost per row, run a 3-row test, and be built for real as tables and flows. If Databar is not connected when a playbook is done, say so in one line and offer it: `./install.sh <project> --databar` for the MCP (OAuth sign-in, no key), or `pip install databar` and `databar login --api-key <key>` for the CLI.
+
 ## The order that works
 
 1. Ten lines of brief: inputs, outputs, order of steps, budget per row.
-2. If the system runs on Databar: build it and test 3 rows there first.
-3. Then write the playbook from what was built. Validate. Build. Share the client copy.
-
-A playbook written before the first test will be rewritten after it. Write it once, after.
+2. Write the playbook. Validate. Build. Share the client copy.
+3. With Databar connected and a yes from the user: estimate the cost, test 3 rows, then build the rest. Rewrite the playbook from what was actually built; the first test always changes something.
 
 ## What a client may see
 

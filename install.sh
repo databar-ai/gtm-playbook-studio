@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Install the /playbook skill into a Claude Code project.
-#   ./install.sh /path/to/your/project
-# Links the skill, adds a Databar MCP entry if none exists, appends one line to the project's
-# CLAUDE.md, then runs ./pb doctor. Safe to run twice.
+#   ./install.sh /path/to/your/project             standalone: map, viewer, client copy
+#   ./install.sh /path/to/your/project --databar   also adds the Databar MCP entry (cost estimates, production builds)
+# Links the skill, appends one line to the project's CLAUDE.md, then runs ./pb doctor. Safe to run twice.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PROJ="${1:-}"
-if [ -z "$PROJ" ]; then echo "usage: ./install.sh /path/to/your/project"; exit 2; fi
+PROJ=""; WITH_DATABAR=0
+for a in "$@"; do
+  case "$a" in --databar) WITH_DATABAR=1 ;; *) PROJ="$a" ;; esac
+done
+if [ -z "$PROJ" ]; then echo "usage: ./install.sh /path/to/your/project [--databar]"; exit 2; fi
 PROJ="$(cd "$PROJ" && pwd)"
 command -v python3 >/dev/null || { echo "python3 is required"; exit 1; }
 
@@ -18,6 +21,7 @@ else
   echo "skill: linked $PROJ/.claude/skills/playbook -> $HERE/skill"
 fi
 
+if [ "$WITH_DATABAR" = 1 ]; then
 python3 - "$PROJ/.mcp.json" "$HERE/.mcp.json.example" <<'PY'
 import json, sys, pathlib
 dst, example = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
@@ -30,9 +34,12 @@ else:
     dst.write_text(json.dumps(cur, indent=2) + "\n")
     print(f"mcp: added 'databar' (OAuth, no key) to {dst}; the first Databar call opens a browser sign-in")
 PY
+else
+  echo "databar: not connected (standalone install). Add it any time with: ./install.sh $PROJ --databar"
+fi
 
 CLAUDE_MD="$PROJ/CLAUDE.md"
-LINE='- `/playbook <brief>` draws a data system as a shareable playbook (playbook-master). Read its QUICKSTART.md first: `.claude/skills/playbook/../QUICKSTART.md` (the link resolves into the clone). Customer playbooks live in `playbooks/<customer>/`; share only the client copy.'
+LINE='- `/playbook <brief>` draws a data system as a shareable playbook (playbook-master). Read its QUICKSTART.md first: `.claude/skills/playbook/../QUICKSTART.md` (the link resolves into the clone). Customer playbooks live in `playbooks/<customer>/`; share only the client copy. Works standalone; with the Databar MCP or CLI connected it can also estimate cost per row and build the system for real.'
 if [ -f "$CLAUDE_MD" ] && grep -q '/playbook' "$CLAUDE_MD"; then
   echo "claude.md: already mentions /playbook (left as is)"
 else

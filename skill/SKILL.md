@@ -1,11 +1,17 @@
 ---
 name: playbook
-description: Turn a brief, a call transcript or a requirements sheet into a visual GTM playbook (the playbook-master format), validate it, build the viewer page and publish it as an artifact, and on request attach it to Databar or build it there. Use when asked to map, sketch, plan or diagram a data workflow, enrichment pipeline, lead qualification or outbound system. Never spends credits without an explicit go-ahead.
+description: Turn a brief, a call transcript or a requirements sheet into a visual GTM playbook (the playbook-master format), validate it, build the viewer page and publish it as an artifact. Standalone; when the Databar MCP or CLI is connected it can also put a cost on each step, test 3 rows and build the system for real, and it offers that connection when it is missing. Use when asked to map, sketch, plan or diagram a data workflow, enrichment pipeline, lead qualification or outbound system. Never spends credits without an explicit go-ahead.
 ---
 
 # /playbook
 
 The repo this skill lives in is the playbook-master clone (this file is `<clone>/skill/SKILL.md`, so the clone is the parent of this file's folder; from a project, `.claude/skills/playbook/..` resolves to it). Call it `$PB` below. Every command is `$PB/pb ...`; never read `SPEC.md` unless `pb validate` prints a line you cannot fix from the template.
+
+## Databar is optional; say so and offer it
+
+The playbook stands on its own: map, viewer, client copy, any platform. Databar adds three things, and only when it is connected: a cost per row on each step, a 3-row test, and a real build of the tables and flows with the ids written back into the file.
+
+Check once per session whether Databar is connected: a Databar MCP is present when tools named `search_waterfalls`, `add_table_waterfall` or `create_flow` exist in this session; the CLI is present when `command -v databar` finds it. If neither is there, finish Stage 1 as normal and end the reply with one line, no more: "Connect Databar and I can put a cost on every step, test it on 3 rows and build it for real: `./install.sh <project> --databar` (MCP, browser sign-in) or `pip install databar && databar login --api-key <key>` (CLI)." Do not repeat the offer in the same session unless the user asks about cost or building. Stages 2 and 3 need the connection; if the user asks for them without it, give the same line and stop.
 
 ## Step 0: orient (one read, two commands)
 
@@ -24,15 +30,15 @@ Write the ten-line brief first, in the file's `brief`: who it is for, inputs (th
 
 Then: `$PB/pb validate <file>` and fix every line. `$PB/pb build <system.json or file>` writes `build/<id>.html` next to it (client view by default; `--engineer` for a builder). Publish that file as an artifact (icon `map`, title = the system or playbook title). Republish to the same artifact to keep the link.
 
-Reply with: the link, the shape in one line, where it runs, the risks, the assumptions you made.
+Reply with: the link, the shape in one line, where it runs, the risks, the assumptions you made, and, when Databar is not connected, the one-line offer above.
 
-## Stage 2: attach to Databar (on request)
+## Stage 2: attach to Databar (on request, Databar connected)
 
 Read `$PB/adapters/databar.json`. When a waterfall there covers the job, attach the waterfall (`ref: waterfall:<identifier>`) with the inputs the adapter gives. When the adapter's `gaps` list names the job, no waterfall exists: attach a single enrichment and copy the gap's reason into `attach.instead_of_waterfall`. Otherwise search with the Databar MCP (`search_waterfalls` before `search_enrichments`, then `get_enrichment_details`). Fill `attach`: `ref`, `name`, `cost_per_row`, `basis`, `inputs` with real param slugs, `outputs` for ports other steps read. Set `platform: databar`. Validate, build, republish. Report credits per row and the total for `rows.count`.
 
 `python3 $PB/tools/compile-databar.py <file>` writes `build/<id>.databar.md`, the mock-up of tables and flows. Nothing is created yet.
 
-## Stage 3: build on Databar (only after an explicit yes with the cost in front of the user)
+## Stage 3: build on Databar (Databar connected, and only after an explicit yes with the cost in front of the user)
 
 The order that works: build the smallest version on Databar, test 3 rows, then write the playbook from what was actually built. A playbook written before the first test gets rewritten after it.
 

@@ -1,10 +1,13 @@
 # Setup
 
-Three things a machine needs. Nothing else.
+Two things a machine needs. Nothing else.
 
 1. **Python 3.** `python3 --version` prints 3.9 or newer. Every tool here is standard library only.
 2. **Claude Code** with a project folder you work in. The skill installs into that project.
-3. **The Databar MCP**, only if playbooks will be attached or deployed to Databar. It signs in with OAuth; no key is stored. See below.
+
+That is the standalone install: map, viewer, client copy, any platform.
+
+Optional, for cost estimates and production builds: **a Databar connection**, either the MCP (OAuth sign-in, no key stored) or the CLI (`pip install databar`). See below.
 
 ## Install into a project
 
@@ -14,7 +17,7 @@ cd playbook-master
 ./install.sh /path/to/your/project
 ```
 
-`install.sh` links the skill into `<project>/.claude/skills/playbook`, adds a `databar` entry to `<project>/.mcp.json` if there is none (from `.mcp.json.example`), appends one line to `<project>/CLAUDE.md` so every session knows the skill exists, and runs `./pb doctor`.
+`install.sh` links the skill into `<project>/.claude/skills/playbook`, appends one line to `<project>/CLAUDE.md` so every session knows the skill exists, and runs `./pb doctor`. Add `--databar` to also write a `databar` entry into `<project>/.mcp.json` (from `.mcp.json.example`); you can run that later, any time.
 
 Then, in Claude Code inside that project:
 
@@ -28,11 +31,15 @@ Then, in Claude Code inside that project:
 ./pb doctor /path/to/your/project
 ```
 
-It prints one line per check: python, tools, skill link, MCP entry, template validates. Fix anything marked `missing`.
+It prints one line per check: python, tools, skill link, template validates, and whether a Databar MCP entry or CLI is present. `missing` must be fixed; `optional` is the Databar connection, which you can add later.
 
-## The Databar MCP
+## Connecting Databar (optional)
 
-`.mcp.json.example` holds the entry. It has no headers on purpose: Claude Code then opens a browser sign-in the first time a Databar tool is called. A static key in the headers disables that and fails every start. Databar access to the MCP is tied to the plan; if the sign-in page refuses, the account needs MCP enabled.
+**MCP.** `./install.sh <project> --databar`, or copy `.mcp.json.example` into `<project>/.mcp.json`. It has no headers on purpose: Claude Code then opens a browser sign-in the first time a Databar tool is called. A static key in the headers disables that and fails every start. MCP and CLI access are tied to the Databar plan; if the sign-in refuses, the account needs them enabled.
+
+**CLI.** `pip install databar`, then `databar login --api-key <key>` (the key is in Databar under Settings). The binary may land outside PATH (on a Mac, `~/Library/Python/3.x/bin`); `databar whoami` confirms it works. The CLI gives the agent dry-run cost estimates and bulk runs with CSV output.
+
+What the connection adds: a cost per row on every attached step, a 3-row test before any list, and a real build of the tables and flows with the ids written back into the playbook. Without it the playbook is still complete and shareable.
 
 ## Updating
 

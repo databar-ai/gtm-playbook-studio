@@ -216,6 +216,8 @@ def cmd_doctor(args):
     if proj:
         link = proj / ".claude" / "skills" / "playbook"
         line(f"skill linked at {link}", link.exists() and (link / "SKILL.md").exists(), "run ./install.sh <project>")
+        claude_md = proj / "CLAUDE.md"
+        line("CLAUDE.md mentions /playbook", claude_md.exists() and "/playbook" in claude_md.read_text(), "run ./install.sh <project>")
         mcp = proj / ".mcp.json"
         has = False
         if mcp.exists():
@@ -223,11 +225,13 @@ def cmd_doctor(args):
                 servers = json.load(open(mcp)).get("mcpServers", {})
                 has = any("databar" in k.lower() or "databar.ai" in json.dumps(v) for k, v in servers.items())
             except Exception: has = False
-        line("Databar MCP entry in .mcp.json", has, "copy .mcp.json.example or run ./install.sh (only needed for Databar work)")
-        claude_md = proj / "CLAUDE.md"
-        line("CLAUDE.md mentions /playbook", claude_md.exists() and "/playbook" in claude_md.read_text(), "run ./install.sh <project>")
+        cli = shutil.which("databar") is not None
+        print(f"  {'ok     ' if has else 'optional'}  Databar MCP entry in .mcp.json" + ("" if has else f"  (add with ./install.sh {proj} --databar)"))
+        print(f"  {'ok     ' if cli else 'optional'}  Databar CLI on PATH" + ("" if cli else "  (pip install databar; then databar login --api-key <key>)"))
+        if not (has or cli):
+            print("  without Databar: map, viewer, client copy. With it: cost per row, a 3-row test, a production build.")
     else:
-        print("  (pass a project path to check the skill link and MCP entry)")
+        print("  (pass a project path to check the skill link and the optional Databar connection)")
     print("all good" if ok else "fix the lines marked missing")
     sys.exit(0 if ok else 1)
 
