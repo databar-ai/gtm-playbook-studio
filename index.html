@@ -311,7 +311,9 @@
 <script>
 (function () {
   // The page as it was delivered, before anything rendered: saving writes a new copy of this with the embedded playbook replaced.
-  const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  // A host that wraps the page in its own skeleton (an artifact viewer) leaves our own <meta charset> inside <body>; then only the body is ours.
+  const WRAPPED = !!document.body.querySelector('meta[charset]');
+  const PRISTINE = '<!DOCTYPE html>\n' + (WRAPPED ? document.body.innerHTML.replace(/^\s+/, '') : document.documentElement.outerHTML);
   // A single-file build (tools/build-artifact.py) fills the markers below: the playbook object (or a list, one per tab),
   // the mode the file opens in, and whether Databar was connected on the machine that built it.
   const EMBEDDED = /*__EMBED__*/null;
