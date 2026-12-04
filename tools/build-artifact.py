@@ -61,5 +61,7 @@ if brand_name: brand["name"] = brand_name
 if brand: html = html.replace("/*__BRAND__*/null", json.dumps(brand), 1)
 if col_title or col_desc: system = {**(system or {}), **({"title": col_title} if col_title else {}), **({"description": col_desc} if col_desc else {})}
 if system: html = html.replace("/*__SYSTEM__*/null", json.dumps(system, ensure_ascii=False), 1)
+page_title = (system or {}).get("title") or (pbs[0].get("title") if len(pbs) == 1 else None)
+if page_title: html = html.replace("<title>Playbook Viewer</title>", "<title>" + page_title.replace("&", "&amp;").replace("<", "&lt;") + "</title>", 1)
 pathlib.Path(out).write_text(html)
 print(f"wrote {out} ({len(html)} bytes) with {len(pbs)} playbook(s): " + ", ".join(p.get("title", "?") for p in pbs) + f"; opens in {mode} view")

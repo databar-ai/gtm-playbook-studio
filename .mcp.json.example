@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "databar": {
+      "type": "http",
+      "url": "https://mcp.databar.ai/mcp"
+    }
+  }
+}

@@ -6,6 +6,8 @@ how-to.
 
 ## 1. Install and open the viewer
 
+Fastest: `./install.sh /path/to/your/project` does the skill link, the MCP entry and a check in one go (see SETUP.md). The rest of this recipe is the viewer alone.
+
 ```bash
 git clone https://github.com/databar-ai/playbook-master.git
 cd playbook-master

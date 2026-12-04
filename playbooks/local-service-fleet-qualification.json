@@ -245,14 +245,20 @@
         "name": "Job postings by company website (Leadmagic → Pubrio → PredictLeads → TheirStack)",
         "cost_per_row": 3,
         "unit": "credits",
-        "basis": "average across the cascade",
+        "basis": "Leadmagic 1.5 first when the provider order is passed explicitly; the default order ran PredictLeads at 7",
         "inputs": {
           "company_website": "{domain}"
         },
         "outputs": {
           "jobs": null,
           "job_links": null
-        }
+        },
+        "providers": [
+          396,
+          678,
+          1615,
+          676
+        ]
       },
       "plain": "We pull their open job postings."
     },
@@ -309,9 +315,9 @@
         "provider": "databar",
         "ref": "enrichment:1721",
         "name": "Explee · Find people by website and job title",
-        "cost_per_row": 2,
+        "cost_per_row": 20,
         "unit": "credits",
-        "basis": "10 people per company",
+        "basis": "2 credits per person found, up to 10 per company (billed per result, not per row)",
         "inputs": {
           "domains": "{domain}",
           "job_titles": "{contact_titles}",
@@ -341,7 +347,7 @@
         "provider": "databar",
         "ref": "enrichment:1937",
         "name": "Outscraper · Find leads & contacts from website",
-        "cost_per_row": 1.5,
+        "cost_per_row": 15,
         "unit": "credits",
         "inputs": {
           "query": "{domain}",
@@ -351,7 +357,8 @@
         "outputs": {
           "contacts": 26234,
           "emails": 26236
-        }
+        },
+        "basis": "1.5 credits per contact found, up to 10 per company (billed per result, not per row)"
       },
       "plain": "If nobody turns up, we read the company website for names and emails."
     },

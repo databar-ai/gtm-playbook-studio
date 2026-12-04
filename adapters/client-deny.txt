@@ -1,0 +1,52 @@
+# Words a client copy must not contain. One per line, case-insensitive substring.
+# Provider and vendor names seen in Databar's catalogue. Extend as the catalogue grows.
+Leadmagic
+Wiza
+Forager
+Datagma
+Surfe
+AI Ark
+DropLeads
+MoltSets
+Prospeo
+Limadata
+QuickEnrich
+LocalPipe
+Databar Labs
+Enrich.so
+People Data Labs
+PDL
+Aviato
+ContactOut
+SMARTe
+Findymail
+FullEnrich
+Pubrio
+Upcell
+Trestle
+Zerobounce
+ZeroBounce
+Muraena
+Diffbot
+RocketReach
+Outscraper
+Explee
+PredictLeads
+Icypeas
+Crustdata
+Apollo
+Hunter.io
+Snov
+Clearbit
+Clay.com
+Generect
+Waterfall.to
+CompanyEnrich
+OpenMart
+Firecrawl
+Anthropic
+OpenAI
+# mechanics
+instead_of_waterfall
+response_field_id
+enrichment_id

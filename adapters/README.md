@@ -16,6 +16,10 @@ to use in `attach.inputs`, its output ports, a typical cost per row, and the
 single-provider enrichment ids it replaces. `tools/validate.py` warns when a
 playbook attaches one of those ids instead of the waterfall.
 
+`gaps[]` lists the jobs no waterfall covers yet (LinkedIn by name, phone by name, phone by email, US-only filtering) with what to attach instead; the skill copies a gap's reason into `attach.instead_of_waterfall` so the validator accepts a single provider there.
+
+`client-deny.txt` is the word list `pb client-copy` checks a client copy against: provider names and mechanics that must never reach a customer. Add a line when a new provider joins the catalogue.
+
 Costs are typical, not quoted: a waterfall charges whatever the provider that
 answered charges. Run `estimate_flow_cost` or a three-row test for a real
 number.

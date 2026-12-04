@@ -45,7 +45,7 @@ def validate(m):
         if a and a.get("provider") == "databar" and str(a.get("ref", "")).startswith("enrichment:"):
             try: eid = int(str(a["ref"]).split(":")[1])
             except ValueError: eid = None
-            if eid in superseded: p.append(f"adapter: {nid} attaches enrichment {eid} but waterfall '{superseded[eid]}' covers this job; attach the waterfall unless a specific provider was asked for")
+            if eid in superseded and not a.get("instead_of_waterfall"): p.append(f"adapter: {nid} attaches enrichment {eid} but waterfall '{superseded[eid]}' covers this job; attach the waterfall, or say why not in attach.instead_of_waterfall")
     for e in m["edges"]:
         if e.get("from") not in ids: p.append(f"edge from unknown node: {e.get('from')}")
         if e.get("to") not in ids: p.append(f"edge to unknown node: {e.get('to')}")

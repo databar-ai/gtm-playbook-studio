@@ -92,6 +92,8 @@ step without guessing: `{"domains": "{domain}", "people_per_company": "10"}`.
 Values are strings. `{field}` is a column of the source row or a playbook
 parameter, `{node_id.port}` is another method's output, anything else is a
 literal, and a string mixing text and references is a template.
+`attach.instead_of_waterfall` is a one-line reason when a single provider is attached although a waterfall covers the job (for example "the waterfall needs a LinkedIn URL; this lead has none"); the validator asks for it.
+
 `attach.outputs` names the ports other steps may reference, mapped to the
 provider's response-field id (`{"jobtitle": 25294}`), so a compiler can
 declare them.

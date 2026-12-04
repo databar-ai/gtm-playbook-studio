@@ -1,2 +1,4 @@
 .DS_Store
 build/*.refs.json
+build/*.html
+playbooks/*.client.json

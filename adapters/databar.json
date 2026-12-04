@@ -2,16 +2,250 @@
   "platform": "databar",
   "rule": "When a Databar waterfall covers the job, attach the waterfall, never a single provider. A waterfall tries providers in order until one answers, charges only for the provider that answered, and keeps working when one provider goes down. Attach a single enrichment only when no waterfall covers the job or the user named a specific provider.",
   "waterfalls": [
-    {"identifier": "company_lookup", "job": "company data by website: employees, revenue, industry, LinkedIn page, locations", "inputs": {"company_website": "{domain}"}, "outputs": ["company_name", "number_of_employees", "est_revenue", "industries", "linkedin_link", "numb_locations", "address", "funding", "founded_date"], "cost_per_row": 3, "basis": "average across the cascade", "instead_of": [1720, 1742, 1300, 1707, 1608, 1648, 2028, 2070, 1306, 143, 28, 401, 659, 932, 398]},
-    {"identifier": "company_url_finder", "job": "company website from a company name", "inputs": {"company_name": "{name}"}, "outputs": ["company_url"], "cost_per_row": 1.5, "instead_of": [931, 85, 1904]},
-    {"identifier": "job_postings_getter", "job": "open job postings by website", "inputs": {"company_website": "{domain}"}, "outputs": ["jobs", "job_links", "job_descriptions", "job_locations"], "cost_per_row": 3, "instead_of": [678, 396, 676, 1615]},
-    {"identifier": "funding_getter", "job": "latest funding round and investors", "inputs": {"company_website": "{domain}"}, "outputs": ["funding"], "cost_per_row": 6, "instead_of": [527, 679, 1265, 913]},
-    {"identifier": "company_news_getter", "job": "company news by website", "inputs": {"company_website": "{domain}"}, "outputs": ["news", "title", "summary", "date", "link"], "cost_per_row": 5, "instead_of": [680, 697]},
-    {"identifier": "email_getter", "job": "work email from first name, last name and company", "inputs": {"first_name": "{first_name}", "last_name": "{last_name}", "company": "{domain}"}, "outputs": ["email"], "cost_per_row": 4, "verifies": true, "instead_of": [833, 612, 87, 613, 403, 380, 611, 966, 1108, 1833, 1645, 1722]},
-    {"identifier": "person_by_link", "job": "work email and name from a LinkedIn link", "inputs": {"link": "{linkedin_url}"}, "outputs": ["first_name", "last_name", "work_email", "personal_email"], "cost_per_row": 6, "verifies": true, "instead_of": [920, 383, 669, 421, 1838, 658, 1837, 1344, 1107, 135]},
-    {"identifier": "personal_email_getter", "job": "personal email from a LinkedIn link", "inputs": {"link": "{linkedin_url}"}, "outputs": ["personal_email"], "cost_per_row": 6, "verifies": true, "instead_of": [2039, 2040, 1644, 2074, 2111, 1262, 1970]},
-    {"identifier": "phone_getter", "job": "mobile or direct phone from a LinkedIn link", "inputs": {"linkedin": "{linkedin_url}"}, "outputs": ["phone"], "cost_per_row": 12, "basis": "cheap providers first; 5 to 40 credits per provider", "verifies": true, "instead_of": [1029, 1156, 969, 400, 667, 663, 1106, 1339, 1646, 1839, 1835, 2019, 2020, 2021]},
-    {"identifier": "person_getter", "job": "person details from an email address (name, title, LinkedIn, company)", "inputs": {"email": "{email}"}, "outputs": ["first_name", "last_name", "linkedin_url", "job_title", "location", "company_data"], "cost_per_row": 5, "instead_of": [39, 922, 665, 970, 918, 25, 1299, 1304, 1305, 1458, 1708, 1834]}
+    {
+      "identifier": "company_lookup",
+      "job": "company data by website: employees, revenue, industry, LinkedIn page, locations",
+      "inputs": {
+        "company_website": "{domain}"
+      },
+      "outputs": [
+        "company_name",
+        "number_of_employees",
+        "est_revenue",
+        "industries",
+        "linkedin_link",
+        "numb_locations",
+        "address",
+        "funding",
+        "founded_date"
+      ],
+      "cost_per_row": 3,
+      "basis": "average across the cascade",
+      "instead_of": [
+        1720,
+        1742,
+        1300,
+        1707,
+        1608,
+        1648,
+        2028,
+        2070,
+        1306,
+        143,
+        28,
+        401,
+        659,
+        932,
+        398
+      ]
+    },
+    {
+      "identifier": "company_url_finder",
+      "job": "company website from a company name",
+      "inputs": {
+        "company_name": "{name}"
+      },
+      "outputs": [
+        "company_url"
+      ],
+      "cost_per_row": 1.5,
+      "instead_of": [
+        931,
+        85,
+        1904
+      ]
+    },
+    {
+      "identifier": "job_postings_getter",
+      "job": "open job postings by website",
+      "inputs": {
+        "company_website": "{domain}"
+      },
+      "outputs": [
+        "jobs",
+        "job_links",
+        "job_descriptions",
+        "job_locations"
+      ],
+      "cost_per_row": 3,
+      "instead_of": [
+        678,
+        396,
+        676,
+        1615
+      ]
+    },
+    {
+      "identifier": "funding_getter",
+      "job": "latest funding round and investors",
+      "inputs": {
+        "company_website": "{domain}"
+      },
+      "outputs": [
+        "funding"
+      ],
+      "cost_per_row": 6,
+      "instead_of": [
+        527,
+        679,
+        1265,
+        913
+      ]
+    },
+    {
+      "identifier": "company_news_getter",
+      "job": "company news by website",
+      "inputs": {
+        "company_website": "{domain}"
+      },
+      "outputs": [
+        "news",
+        "title",
+        "summary",
+        "date",
+        "link"
+      ],
+      "cost_per_row": 5,
+      "instead_of": [
+        680,
+        697
+      ]
+    },
+    {
+      "identifier": "email_getter",
+      "job": "work email from first name, last name and company",
+      "inputs": {
+        "first_name": "{first_name}",
+        "last_name": "{last_name}",
+        "company": "{domain}"
+      },
+      "outputs": [
+        "email"
+      ],
+      "cost_per_row": 4,
+      "verifies": true,
+      "instead_of": [
+        833,
+        612,
+        87,
+        613,
+        403,
+        380,
+        611,
+        966,
+        1108,
+        1833,
+        1645,
+        1722
+      ]
+    },
+    {
+      "identifier": "person_by_link",
+      "job": "work email and name from a LinkedIn link",
+      "inputs": {
+        "link": "{linkedin_url}"
+      },
+      "outputs": [
+        "first_name",
+        "last_name",
+        "work_email",
+        "personal_email"
+      ],
+      "cost_per_row": 6,
+      "verifies": true,
+      "instead_of": [
+        920,
+        383,
+        669,
+        421,
+        1838,
+        658,
+        1837,
+        1344,
+        1107,
+        135
+      ]
+    },
+    {
+      "identifier": "personal_email_getter",
+      "job": "personal email from a LinkedIn link",
+      "inputs": {
+        "link": "{linkedin_url}"
+      },
+      "outputs": [
+        "personal_email"
+      ],
+      "cost_per_row": 6,
+      "verifies": true,
+      "instead_of": [
+        2039,
+        2040,
+        1644,
+        2074,
+        2111,
+        1262,
+        1970
+      ]
+    },
+    {
+      "identifier": "phone_getter",
+      "job": "mobile or direct phone from a LinkedIn link",
+      "inputs": {
+        "linkedin": "{linkedin_url}"
+      },
+      "outputs": [
+        "phone"
+      ],
+      "cost_per_row": 12,
+      "basis": "cheap providers first; 5 to 40 credits per provider",
+      "verifies": true,
+      "instead_of": [
+        1029,
+        1156,
+        969,
+        400,
+        667,
+        663,
+        1106,
+        1339,
+        1646,
+        1839,
+        1835,
+        2019,
+        2020,
+        2021
+      ]
+    },
+    {
+      "identifier": "person_getter",
+      "job": "person details from an email address (name, title, LinkedIn, company)",
+      "inputs": {
+        "email": "{email}"
+      },
+      "outputs": [
+        "first_name",
+        "last_name",
+        "linkedin_url",
+        "job_title",
+        "location",
+        "company_data"
+      ],
+      "cost_per_row": 5,
+      "instead_of": [
+        39,
+        922,
+        665,
+        970,
+        918,
+        25,
+        1299,
+        1304,
+        1305,
+        1458,
+        1708,
+        1834
+      ]
+    }
   ],
   "no_waterfall_yet": [
     "people search by company domain and title (use enrichment 1721 Explee or 1264 Leadmagic)",
@@ -19,5 +253,27 @@
     "contacts scraped from a website (1937 Outscraper)",
     "AI research (1129) and custom prompts (1024)",
     "email verification on its own (1220 ZeroBounce, 10 Emailable, 136 Bouncer)"
+  ],
+  "gaps": [
+    {
+      "job": "LinkedIn profile from first name, last name and company or website",
+      "why": "no waterfall; person_getter is keyed on email",
+      "do": "single enrichment (2034 by name + website, 1647 by name + company or email, 2093 by name + website also returns a mobile); put the reason in attach.instead_of_waterfall"
+    },
+    {
+      "job": "mobile phone from first name, last name and company",
+      "why": "phone_getter takes a LinkedIn URL only",
+      "do": "single enrichment that bills only on a match (929 People Data Labs, 2093 AI Ark); avoid providers that bill on an empty result (2019 Wiza, 2020 FullEnrich)"
+    },
+    {
+      "job": "mobile phone from an email address",
+      "why": "phone_getter takes a LinkedIn URL only",
+      "do": "single enrichment 1835 (Enrich.so, refunds a miss) or 2077 (Aviato)"
+    },
+    {
+      "job": "US-only phone results",
+      "why": "no waterfall or verifier filters by country; a verifier marks a foreign number valid",
+      "do": "a jq or formula step that keeps +1 numbers and flags the rest"
+    }
   ]
 }
