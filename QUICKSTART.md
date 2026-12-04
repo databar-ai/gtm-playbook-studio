@@ -19,7 +19,7 @@ Also: `./pb init-customer <name> --root <folder>` makes a customer folder with `
 
 ## Standalone, with Databar as the upgrade
 
-Nothing here needs Databar: the map, the viewer, the client copy all work on their own, for any platform. With the Databar MCP or CLI connected, the same playbook can also carry a cost per row, run a 3-row test, and be built for real as tables and flows. If Databar is not connected when a playbook is done, say so in one line and offer it: `./install.sh <project> --databar` for the MCP (OAuth sign-in, no key), or `pip install databar` and `databar login --api-key <key>` for the CLI.
+Nothing here needs Databar: the map, the viewer, the client copy all work on their own, for any platform. With the Databar MCP or CLI connected, the agent can also see what is actually available: search the sources, enrichments and waterfalls, and read the exact fields each step takes in and gives back. The same playbook can then carry a cost per row, run a 3-row test, and be built for real as tables and flows. If Databar is not connected when a playbook is done, say so in one line and offer it: `./install.sh <project> --databar` for the MCP (OAuth sign-in, no key), or `pip install databar` and `databar login --api-key <key>` for the CLI.
 
 ## The order that works
 

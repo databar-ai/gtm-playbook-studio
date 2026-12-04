@@ -40,7 +40,7 @@ containers, attach to Databar, compile, share, methods, canvas controls.
 git clone https://github.com/databar-ai/playbook-master.git
 cd playbook-master
 ./install.sh /path/to/your/project            # standalone: links the skill, checks the machine
-./install.sh /path/to/your/project --databar  # also connects the Databar MCP for cost estimates and real builds
+./install.sh /path/to/your/project --databar  # also connects the Databar MCP: live catalogue of data points, cost estimates, real builds
 ```
 
 Then `/playbook <brief>` in that project. The skill reads [QUICKSTART.md](QUICKSTART.md) (300 words) and copies `playbooks/_template.json`; it does not read the spec unless the validator complains. `./pb` is the helper: `new`, `init-customer`, `validate`, `build`, `client-copy`, `doctor`. [SETUP.md](SETUP.md) has the three prerequisites and how to update.

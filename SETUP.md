@@ -39,7 +39,7 @@ It prints one line per check: python, tools, skill link, template validates, and
 
 **CLI.** `pip install databar`, then `databar login --api-key <key>` (the key is in Databar under Settings). The binary may land outside PATH (on a Mac, `~/Library/Python/3.x/bin`); `databar whoami` confirms it works. The CLI gives the agent dry-run cost estimates and bulk runs with CSV output.
 
-What the connection adds: a cost per row on every attached step, a 3-row test before any list, and a real build of the tables and flows with the ids written back into the playbook. Without it the playbook is still complete and shareable.
+What the connection adds: a live catalogue (search the sources, enrichments and waterfalls, and see the fields each one takes in and gives back, so the map is drawn from what exists rather than from memory), a cost per row on every attached step, a 3-row test before any list, and a real build of the tables and flows with the ids written back into the playbook. Without it the playbook is still complete and shareable.
 
 ## Updating
 

@@ -229,7 +229,7 @@ def cmd_doctor(args):
         print(f"  {'ok     ' if has else 'optional'}  Databar MCP entry in .mcp.json" + ("" if has else f"  (add with ./install.sh {proj} --databar)"))
         print(f"  {'ok     ' if cli else 'optional'}  Databar CLI on PATH" + ("" if cli else "  (pip install databar; then databar login --api-key <key>)"))
         if not (has or cli):
-            print("  without Databar: map, viewer, client copy. With it: cost per row, a 3-row test, a production build.")
+            print("  without Databar: map, viewer, client copy. With it: the live catalogue of sources and enrichments with their fields in and out, cost per row, a 3-row test, a production build.")
     else:
         print("  (pass a project path to check the skill link and the optional Databar connection)")
     print("all good" if ok else "fix the lines marked missing")
