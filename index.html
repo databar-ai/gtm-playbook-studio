@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <meta charset="utf-8">
 <title>Playbook Viewer</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -201,6 +202,31 @@
   #editor .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   #err { color: var(--warn); font-size: 12px; }
 
+  .tools .icon { padding: 5px 9px; font-size: 15px; line-height: 1; }
+  #settings { position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 12px 14px 14px; z-index: 6; font-size: 13px; }
+  #settings h4 { margin: 14px 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  #settings h4:first-child { margin-top: 0; }
+  #settings .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  #settings label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 2px; }
+  #settings input[type=text], #settings textarea, .editform input, .editform textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 6px 8px; font-size: 13px; color: var(--fg); }
+  #settings textarea, .editform textarea { min-height: 54px; resize: vertical; }
+  #settings code { font-size: 11px; background: var(--bg); padding: 1px 4px; border-radius: 3px; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch { width: 30px; height: 30px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; padding: 0; background: var(--sw); box-shadow: var(--shadow); }
+  .swatch.on { border-color: var(--fg); }
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: middle; }
+  .status-dot.ok { background: var(--ok); } .status-dot.off { background: var(--warn); }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .node .label[contenteditable] { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; background: var(--surface); color: var(--fg); padding: 1px 3px; cursor: text; white-space: pre-wrap; }
+  .node.editing { cursor: text; }
+  #toast { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); background: var(--fg); color: var(--bg); border-radius: 4px; padding: 6px 12px; font-size: 12px; z-index: 7; box-shadow: var(--shadow-lg); display: flex; gap: 10px; align-items: center; max-width: calc(100% - 40px); }
+  #toast button { background: transparent; border: 1px solid currentColor; color: inherit; padding: 2px 8px; font-size: 12px; }
+  .editform { border: 1px solid var(--line); border-radius: 4px; padding: 10px; margin: 8px 0 12px; background: var(--bg); }
+  .editform label { display: block; font-size: 12px; color: var(--muted); margin: 6px 0 2px; }
+  .editform input, .editform textarea { background: var(--surface); }
+  .editform .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  body.story #settings, body.story #toast { display: none; }
+
   @media (max-width: 760px) {
     main { flex-direction: column; }
     #rail { width: auto; max-width: none; flex: 0 0 var(--sheet, 34%); max-height: 88%; border-left: none; border-top: 1px solid var(--line); flex-direction: column; }
@@ -229,6 +255,7 @@
   </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="View mode"><button id="modeClient">Client view</button><button id="modeEng">Engineer view</button></div>
+    <button id="btnSettings" class="icon" title="Settings: scrolling, colours, names, Databar, saving" aria-label="Settings" aria-expanded="false" aria-controls="settings">⚙</button>
   </div>
 </header>
 <nav id="tabs" hidden aria-label="Playbooks"></nav>
@@ -266,6 +293,8 @@
       <div class="storynav"><button id="storyPrev">Back</button><button id="storyNext" class="on">Next</button><span style="flex:1"></span><button id="storyExit">Exit walkthrough</button></div>
     </div>
     <div class="legend" id="legend" hidden></div>
+    <div id="settings" hidden></div>
+    <div id="toast" hidden></div>
     <div id="editor" hidden>
       <div class="row"><b>Playbook JSON</b> <span style="color:var(--muted)">Edit, then apply. The drawing is derived from this file.</span>
         <span style="flex:1"></span><button id="btnCopy">Copy</button><button id="btnApply" class="on">Apply</button><button id="btnCancel">Close</button></div>
@@ -281,10 +310,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
 <script>
 (function () {
-  // A single-file build (tools/build-artifact.py) replaces the null below with a playbook object,
-  // and the mode default with 'client' or 'engineer'.
+  // The page as it was delivered, before anything rendered: saving writes a new copy of this with the embedded playbook replaced.
+  const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  // A single-file build (tools/build-artifact.py) fills the markers below: the playbook object (or a list, one per tab),
+  // the mode the file opens in, and whether Databar was connected on the machine that built it.
   const EMBEDDED = /*__EMBED__*/null;
   const DEFAULT_MODE = /*__MODE__*/'engineer';
+  const DATABAR = /*__DATABAR__*/null;
   const BRAND = /*__BRAND__*/null; // {logo, name} set by the build, or loaded from brand.json next to the viewer
   const SYSTEM = /*__SYSTEM__*/null; // {title, description, logo} of the system this file holds, set by the build or loaded from ?system=
   let brand = BRAND, system = SYSTEM;
@@ -296,6 +328,17 @@
   let books = [], current = -1; // every playbook this page can show: {title, file?, data?}
   let story = null, focusSet = null, anim = null; // walkthrough state
   let view = { x: 0, y: 0, k: 1 }, bounds = { w: 800, h: 600 };
+  let dirty = false, artifactNS = null, downloadsNS = null, databarStatus = DATABAR, scrollMode = 'zoom';
+  try { scrollMode = localStorage.getItem('playbook-scroll') === 'pan' ? 'pan' : 'zoom'; } catch (e) {}
+  // ---- palettes a reader can pick in Settings; the choice is saved in the file as `palette` ----
+  const PALETTES = [
+    { id: 'violet', name: 'Violet (default)', swatch: '#4E2EEA', light: {}, dark: {} },
+    { id: 'slate', name: 'Slate', swatch: '#334155', light: { '--accent': '#334155', '--accent-soft': '#e2e8f0', '--src': '#334155', '--sig-line': '#334155', '--met-bg': '#f1f5f9', '--met-line': '#94a3b8' }, dark: { '--accent': '#94a3b8', '--accent-soft': '#1e293b', '--src': '#475569', '--sig-line': '#94a3b8', '--met-bg': '#1e293b', '--met-line': '#475569' } },
+    { id: 'forest', name: 'Forest', swatch: '#1f8a4c', light: { '--accent': '#1f8a4c', '--accent-soft': '#e3f3e8', '--src': '#1f6f43', '--sig-line': '#1f8a4c', '--met-bg': '#eef6f0', '--met-line': '#9fcfae' }, dark: { '--accent': '#4fc47f', '--accent-soft': '#12301b', '--src': '#2b8a4f', '--sig-line': '#4fc47f', '--met-bg': '#15291c', '--met-line': '#2f6b45' } },
+    { id: 'ocean', name: 'Ocean', swatch: '#0f6fb8', light: { '--accent': '#0f6fb8', '--accent-soft': '#e3f0fb', '--src': '#0f5c9a', '--sig-line': '#0f6fb8', '--met-bg': '#edf4fb', '--met-line': '#9cc3e6' }, dark: { '--accent': '#5aa9e6', '--accent-soft': '#122a40', '--src': '#1d6fa8', '--sig-line': '#5aa9e6', '--met-bg': '#142537', '--met-line': '#2f5a80' } },
+    { id: 'ember', name: 'Ember', swatch: '#d9480f', light: { '--accent': '#d9480f', '--accent-soft': '#fde8df', '--src': '#b53d0c', '--sig-line': '#d9480f', '--met-bg': '#fcf0ea', '--met-line': '#f0b299' }, dark: { '--accent': '#ff8a5b', '--accent-soft': '#3a1e12', '--src': '#c2531c', '--sig-line': '#ff8a5b', '--met-bg': '#2e1b12', '--met-line': '#7a3d22' } },
+    { id: 'mono', name: 'Mono', swatch: '#17132b', light: { '--accent': '#17132b', '--accent-soft': '#e9e8ef', '--src': '#17132b', '--sig-line': '#17132b', '--met-bg': '#f1f0f5', '--met-line': '#b5b2c4' }, dark: { '--accent': '#ece9f7', '--accent-soft': '#2d2846', '--on-accent': '#17132b', '--src': '#3b3560', '--sig-line': '#ece9f7', '--met-bg': '#221d3a', '--met-line': '#4a4470' } },
+  ];
 
   // ---- words ----
   const ROLE = { source: 'We start with', segment: 'Who', signal: 'We find out', method: 'How', message: 'What we say', decision: 'We sort', destination: 'Where it goes', outcome: 'You get', note: 'Note' };
@@ -477,7 +520,8 @@
       fo.setAttribute('x', r.x); fo.setAttribute('y', r.y); fo.setAttribute('width', r.w); fo.setAttribute('height', r.h);
       fo.innerHTML = nodeHTML(n); const div = fo.firstChild;
       div.addEventListener('click', (ev) => { ev.stopPropagation(); select(n.id); });
-      div.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(n.id); } });
+      div.addEventListener('dblclick', (ev) => { ev.stopPropagation(); ev.preventDefault(); startInlineEdit(n, div); });
+      div.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(n.id); } if (ev.key === 'F2') { ev.preventDefault(); startInlineEdit(n, div); } });
       gNodes.appendChild(fo);
     });
     renderLegend(); applySelection(); renderHeader();
@@ -526,7 +570,8 @@
     $('#storyEntry').hidden = !storySteps() || !!story;
     renderTabs();
     $('#modeClient').classList.toggle('on', isClient()); $('#modeEng').classList.toggle('on', !isClient());
-    document.title = (map.title ? map.title + ' · ' : '') + 'Playbook Viewer';
+    document.title = (system && system.title) || map.title || 'Playbook Viewer';
+    if (!$('#settings').hidden) renderSettings();
     const logo = map.logo || (system && system.logo) || (brand && brand.logo) || null;
     $('#logo').hidden = !logo; if (logo) { $('#logo').src = logo; $('#logo').alt = map.logo_alt || (brand && brand.name) || ''; }
   }
@@ -629,6 +674,7 @@
     panel.innerHTML = `
       <button class="close" id="btnClose" aria-label="Close details">×</button>
       <h2>${esc(c.label)}</h2>
+      <div class="row" style="display:flex;gap:8px;margin-bottom:6px"><button class="linkbtn" data-edit="container" style="font-size:12px">Edit text</button></div><div id="editform"></div>
       <p class="muted">${isClient() ? (c.grain ? 'one ' + esc(one(c.grain)) + ' at a time' : '') : `${esc(c.type)}${c.grain ? ' · one row = one ' + esc(one(c.grain)) : ''}${c.trigger ? ' · runs: ' + esc(c.trigger) : ''}${c.ref ? ' · deployed as ' + esc(c.ref) : ''}`}</p>
       ${(isClient() && c.plain) ? `<p>${esc(c.plain)}</p>` : (c.detail ? `<p>${esc(c.detail)}</p>` : '')}
       ${previewHTML(c)}
@@ -642,6 +688,7 @@
     panel.innerHTML = `
       <button class="close" id="btnClose" aria-label="Close details">×</button>
       <h2>${esc(text(n))}</h2>
+      <div class="row" style="display:flex;gap:8px;margin-bottom:6px"><button class="linkbtn" data-edit="node" style="font-size:12px">Edit text</button></div><div id="editform"></div>
       <p class="muted">${isClient() ? esc(ROLE[n.type]) : esc(n.type) + (n.kind ? ' · ' + esc(n.kind) : '')}${c ? ` · in ${go(c.id)}` : ''}</p>
       ${isClient() && n.plain && n.label !== n.plain ? `<p class="muted" style="font-size:12px">${esc(n.label)}</p>` : ''}
       ${n.detail ? `<p>${esc(n.detail)}</p>` : ''}
@@ -661,6 +708,139 @@
   function wire() {
     const close = $('#btnClose'); if (close) close.addEventListener('click', () => { selected = null; applySelection(); });
     panel.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { selected = b.dataset.go; applySelection(); }));
+    panel.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => showEditForm(b.dataset.edit)));
+  }
+
+  // ---- editing: double-click a box, or "Edit text" in the panel. Edits live in the file; Settings saves them ----
+  function fp(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return str.length + ':' + (h >>> 0).toString(36); }
+  function draftKey(m) { return 'playbook-draft-' + ((m && m.id) || 'untitled'); }
+  function baseFp() { const b = books[current]; return fp(JSON.stringify(b && b.base ? b.base : map)); }
+  function markDirty() { dirty = true; try { localStorage.setItem(draftKey(map), JSON.stringify({ base: baseFp(), data: map })); } catch (e) {} if (!$('#settings').hidden) renderSettings(); }
+  function clearDraft(m) { try { localStorage.removeItem(draftKey(m || map)); } catch (e) {} }
+  function restoreDraft(m) {
+    try { const raw = localStorage.getItem(draftKey(m)); if (!raw) return m; const d = JSON.parse(raw);
+      if (!d || !d.data || d.base !== fp(JSON.stringify(m))) { localStorage.removeItem(draftKey(m)); return m; }
+      if (JSON.stringify(d.data) === JSON.stringify(m)) { localStorage.removeItem(draftKey(m)); return m; }
+      dirty = true; toast('Restored edits you made earlier in this browser.', 'Discard', () => { clearDraft(m); dirty = false; const b = books[current]; if (b) b.data = m; start(m, currentFile); });
+      return d.data; } catch (e) { return m; }
+  }
+  let toastTimer = null;
+  function toast(msg, btnText, fn) {
+    const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>` + (btnText ? `<button id="toastBtn">${esc(btnText)}</button>` : '') + '<button id="toastX" aria-label="Dismiss">×</button>';
+    t.hidden = false; if (toastTimer) clearTimeout(toastTimer);
+    const hide = () => { t.hidden = true; };
+    $('#toastX').addEventListener('click', hide); if (btnText) $('#toastBtn').addEventListener('click', () => { hide(); fn && fn(); });
+    if (!btnText) toastTimer = setTimeout(hide, 6000);
+  }
+  function startInlineEdit(n, div) {
+    if (story) return;
+    const field = (isClient() && n.plain) ? 'plain' : 'label';
+    const lab = div.querySelector('.label'); if (!lab || lab.isContentEditable) return;
+    selected = n.id; applySelection();
+    div.classList.add('editing'); lab.setAttribute('contenteditable', 'plaintext-only'); if (!lab.isContentEditable) lab.setAttribute('contenteditable', 'true');
+    lab.textContent = n[field] || ''; lab.focus();
+    try { const sel = window.getSelection(), rg = document.createRange(); rg.selectNodeContents(lab); sel.removeAllRanges(); sel.addRange(rg); } catch (e) {}
+    let done = false;
+    const finish = (commit) => { if (done) return; done = true; const v = lab.textContent.replace(/\s+/g, ' ').trim();
+      lab.removeAttribute('contenteditable'); div.classList.remove('editing');
+      if (commit && v && v !== (n[field] || '')) { n[field] = v; markDirty(); }
+      render(); applySelection(); };
+    lab.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); finish(true); } else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); } });
+    lab.addEventListener('blur', () => finish(true));
+    lab.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    lab.addEventListener('click', (ev) => ev.stopPropagation());
+  }
+  function showEditForm(kind) {
+    const host = $('#editform'); if (!host) return;
+    const target = kind === 'container' ? containers().find((x) => x.id === selected) : nodeById(selected); if (!target) return;
+    const fields = kind === 'container' ? [['label', 'Name', 'input'], ['plain', 'In plain words (what clients read)', 'input'], ['detail', 'Detail', 'textarea']]
+      : [['label', 'Label', 'input'], ['plain', 'In plain words (what clients read)', 'input'], ['detail', 'Detail', 'textarea']].concat(target.type === 'signal' ? [['answer', 'A good answer looks like', 'input'], ['example', 'Example', 'input']] : []);
+    host.innerHTML = `<div class="editform">${fields.map(([k, lab, el]) => `<label for="ef_${k}">${lab}</label>` + (el === 'textarea' ? `<textarea id="ef_${k}">${esc(target[k] || '')}</textarea>` : `<input type="text" id="ef_${k}" value="${esc(target[k] || '')}">`)).join('')}
+      <div class="row"><button class="on" id="efSave">Apply</button><button id="efCancel">Cancel</button><span class="hint">Applies here; use Settings to save or download.</span></div></div>`;
+    $('#efCancel').addEventListener('click', () => { host.innerHTML = ''; });
+    $('#efSave').addEventListener('click', () => {
+      let changed = false;
+      fields.forEach(([k]) => { const v = $('#ef_' + k).value.trim(); if (v !== (target[k] || '')) { if (v) target[k] = v; else delete target[k]; changed = true; } });
+      if (!target.label) target.label = 'Untitled';
+      if (changed) markDirty(); render(); applySelection();
+    });
+    $('#ef_label').focus();
+  }
+
+  // ---- settings: scrolling, colours, names, Databar, saving ----
+  function fmtDate(iso) { try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+  function currentPayload() { return books.length > 1 ? books.map((b) => b.data).filter(Boolean) : map; }
+  function buildSelfHTML() {
+    const blob = JSON.stringify(currentPayload()).replace(/</g, '\\u003c');
+    const re = /(const EMBEDDED = \/\*__EMBED__\*\/)[\s\S]*?(;\n\s*const DEFAULT_MODE)/;
+    if (!re.test(PRISTINE)) throw new Error('This page carries no embedded playbook to update. Download the JSON instead.');
+    let html = PRISTINE.replace(re, (m, a, b) => a + blob + b);
+    const t = (system && system.title) || map.title; if (t) html = html.replace(/<title>[^<]*<\/title>/, () => '<title>' + esc(t) + '</title>');
+    return html;
+  }
+  async function saveToArtifact() {
+    if (!artifactNS) return;
+    const btn = $('#btnSave'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+    try { await artifactNS.publish(buildSelfHTML()); dirty = false; clearDraft(); toast('Saved. Everyone with the link sees this version.'); }
+    catch (e) { const code = (e && (e.code || e.message)) || ''; 
+      toast(/conflict/i.test(code) ? 'Someone else saved first; this page will reload to their version.' : /not_granted|not_writer/i.test(code) ? 'You can view this page but not save to it. Download the JSON instead.' : 'Could not save: ' + code); }
+    if (!$('#settings').hidden) renderSettings();
+  }
+  async function downloadJSON() {
+    const data = JSON.stringify(currentPayload(), null, 2); const name = ((books.length > 1 && system && system.title ? system.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : map.id) || 'playbook') + '.json';
+    if (downloadsNS) { try { await downloadsNS.save({ filename: name, data }); return; } catch (e) { /* fall through */ } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  }
+  function setScroll(m) { scrollMode = m === 'pan' ? 'pan' : 'zoom'; try { localStorage.setItem('playbook-scroll', scrollMode); } catch (e) {} renderSettings(); }
+  function setPalette(id) { if (!map) return; if (id === 'violet') delete map.palette; else map.palette = id; applyPalette(); markDirty(); renderSettings(); }
+  async function checkDatabar() {
+    const b = $('#dbCheck'); if (b) { b.disabled = true; b.textContent = 'Checking…'; }
+    try { const r = await fetch('databar-status.json', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); databarStatus = await r.json(); databarStatus.live = true; }
+    catch (e) { databarStatus = Object.assign({}, databarStatus || {}, { checkFailed: true }); }
+    renderSettings();
+  }
+  function renderSettings() {
+    const s = $('#settings'); if (s.hidden || !map) return;
+    const pal = map.palette || 'violet', theme = root.dataset.theme || 'system', db = databarStatus;
+    const dbLine = db && db.connected != null ? (db.connected ? `Connected${db.via ? ' via ' + esc(db.via) : ''}` : 'Not connected') : 'Unknown';
+    s.innerHTML = `
+      <h4>Trackpad and mouse wheel</h4>
+      <div class="seg" role="group" aria-label="Scroll behaviour"><button data-scroll="zoom" class="${scrollMode === 'zoom' ? 'on' : ''}">Zooms</button><button data-scroll="pan" class="${scrollMode === 'pan' ? 'on' : ''}">Moves the canvas</button></div>
+      <div class="hint" style="margin-top:4px">${scrollMode === 'pan' ? 'Pinch, or hold Ctrl / ⌘ while scrolling, to zoom.' : 'Drag the background to move around.'}</div>
+      <h4>Colours</h4>
+      <div class="swatches">${PALETTES.map((p) => `<button class="swatch ${p.id === pal ? 'on' : ''}" data-palette="${p.id}" title="${esc(p.name)}" aria-label="${esc(p.name)}" style="--sw:${p.swatch}"></button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Light or dark" style="margin-top:8px"><button data-theme="system" class="${theme === 'system' ? 'on' : ''}">System</button><button data-theme="light" class="${theme === 'light' ? 'on' : ''}">Light</button><button data-theme="dark" class="${theme === 'dark' ? 'on' : ''}">Dark</button></div>
+      <h4>This playbook</h4>
+      <label for="setTitle">Title</label><input type="text" id="setTitle" value="${esc(map.title || '')}">
+      <label for="setGoal">Description</label><textarea id="setGoal">${esc(map.goal || '')}</textarea>
+      <label for="setHeadline">Headline for clients</label><input type="text" id="setHeadline" value="${esc((map.client && map.client.headline) || '')}">
+      <label for="setSummary">Summary for clients</label><textarea id="setSummary">${esc((map.client && map.client.summary) || '')}</textarea>
+      <div class="row" style="margin-top:8px"><button id="setApply" class="on">Apply</button><span class="hint">Double-click any box in the picture to change its words.</span></div>
+      <h4>Databar</h4>
+      <div class="row"><span><span class="status-dot ${db && db.connected != null ? (db.connected ? 'ok' : 'off') : ''}"></span>${dbLine}${db && db.checked ? ` <span class="hint">· ${db.live ? 'checked' : 'as of'} ${esc(fmtDate(db.checked))}</span>` : ''}</span><span style="flex:1"></span><button id="dbCheck">Check</button></div>
+      <div class="hint">${db && db.checkFailed ? 'This page cannot check on its own. On the machine with the project, run <code>pb doctor &lt;project&gt;</code>, or rebuild the page with <code>pb build</code>, which stamps the status. ' : ''}${db && db.connected ? 'The agent can see the live catalogue of sources and enrichments, put a cost on each step, test 3 rows and build this for real.' : 'Connect Databar to see which data points exist for each step, put a cost on every step, test 3 rows and build it for real: <code>./install.sh &lt;project&gt; --databar</code> (MCP) or <code>pip install databar</code> (CLI).'}</div>
+      <h4>Changes</h4>
+      <div class="row">${artifactNS ? '<button id="btnSave" class="on">Save to this page</button>' : ''}<button id="btnDownload">Download JSON</button></div>
+      <div class="hint">${dirty ? 'Unsaved changes.' + (artifactNS ? ' Save writes a new version of this page for everyone with the link.' : ' They are kept in this browser; download the JSON to keep them for good.') : 'No unsaved changes.'} With the file in hand, <code>pb pull</code> brings edits back into the project.</div>`;
+    s.querySelectorAll('[data-scroll]').forEach((b) => b.addEventListener('click', () => setScroll(b.dataset.scroll)));
+    s.querySelectorAll('[data-palette]').forEach((b) => b.addEventListener('click', () => setPalette(b.dataset.palette)));
+    s.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => { const t = b.dataset.theme; applyTheme(t === 'system' ? '' : t); try { localStorage.setItem('playbook-theme', t); } catch (e) {} renderSettings(); }));
+    $('#setApply').addEventListener('click', () => {
+      const t = $('#setTitle').value.trim(), g = $('#setGoal').value.trim(), h = $('#setHeadline').value.trim(), su = $('#setSummary').value.trim(); let changed = false;
+      if (t && t !== (map.title || '')) { map.title = t; changed = true; } if (g !== (map.goal || '')) { map.goal = g; changed = true; }
+      if (h || su || map.client) { map.client = map.client || {}; if (h !== (map.client.headline || '')) { map.client.headline = h; changed = true; } if (su !== (map.client.summary || '')) { map.client.summary = su; changed = true; } }
+      const b = books[current]; if (b) b.title = map.title;
+      if (changed) markDirty(); renderHeader(); renderPanel(); renderSettings(); });
+    $('#dbCheck').addEventListener('click', checkDatabar);
+    const sv = $('#btnSave'); if (sv) sv.addEventListener('click', saveToArtifact);
+    $('#btnDownload').addEventListener('click', downloadJSON);
+  }
+  function toggleSettings(open) { const s = $('#settings'); const o = open == null ? s.hidden : open; s.hidden = !o; $('#btnSettings').setAttribute('aria-expanded', String(o)); $('#btnSettings').classList.toggle('on', o); if (o) renderSettings(); }
+  $('#btnSettings').addEventListener('click', () => toggleSettings());
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('artifact').then((ns) => { artifactNS = ns; if (!$('#settings').hidden) renderSettings(); }).catch(() => {});
+    window.claude.use('downloads').then((ns) => { downloadsNS = ns; }).catch(() => {});
   }
 
   // ---- the divider: on desktop drag it sideways to resize the text panel (tap to collapse);
@@ -741,7 +921,7 @@
   let drag = null; const touches = new Map(); let pinch = null;
   function zoomAt(px, py, k2) { k2 = Math.min(3, Math.max(.2, k2)); view.x = px - (px - view.x) * (k2 / view.k); view.y = py - (py - view.y) * (k2 / view.k); view.k = k2; applyView(); }
   stage.addEventListener('pointerdown', (ev) => {
-    if (ev.target.closest('#editor') || ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard')) return;
+    if (ev.target.closest('#editor') || ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard') || ev.target.closest('#settings') || ev.target.closest('#toast')) return;
     touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; drag = null; return; }
     if (ev.target.closest('.node')) return; // clicks on boxes stay clicks
@@ -755,30 +935,36 @@
   });
   const endPointer = (ev) => {
     touches.delete(ev.pointerId); if (touches.size < 2) pinch = null;
-    if (ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard')) return;
+    if (ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard') || ev.target.closest('#settings') || ev.target.closest('#toast')) return;
     if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 4 && !ev.target.closest('.node') && !ev.target.closest('.group') && !ev.target.closest('.grouplabel')) { selected = null; applySelection(); }
     drag = null; stage.classList.remove('dragging');
   };
   stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);
-  stage.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(ev.clientX - r.left, ev.clientY - r.top, view.k * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
+  stage.addEventListener('wheel', (ev) => { if (ev.target.closest('#settings') || ev.target.closest('.legend') || ev.target.closest('#editor')) return; ev.preventDefault(); const r = stage.getBoundingClientRect();
+    if (scrollMode === 'pan' && !ev.ctrlKey && !ev.metaKey) { view.x -= ev.deltaX; view.y -= ev.deltaY; applyView(); return; }
+    zoomAt(ev.clientX - r.left, ev.clientY - r.top, view.k * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
   window.addEventListener('resize', () => { if (map) fit(); });
   document.addEventListener('keydown', (ev) => {
     if (story && !ev.target.closest('textarea')) { if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); $('#storyNext').click(); return; } if (ev.key === 'ArrowLeft') { ev.preventDefault(); $('#storyPrev').click(); return; } if (ev.key === 'Escape') { endStory(); return; } }
-    if (ev.key === 'Escape') { selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
+    if (ev.target.closest && (ev.target.closest('#settings') || ev.target.closest('.editform'))) { if (ev.key === 'Escape') toggleSettings(false); return; }
+    if (ev.key === 'Escape') { if (!$('#settings').hidden) return toggleSettings(false); selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
 
   // ---- theme: set in code (brand.json "mode": auto | light | dark) plus palette overrides; no switch in the page ----
   const root = document.documentElement;
   function isDarkNow() { const t = root.dataset.theme; return t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+  function paletteTokens() { const p = PALETTES.find((x) => x.id === (map && map.palette)); return p ? (isDarkNow() ? p.dark : p.light) : {}; }
   function applyPalette() {
-    const keys = ['theme', 'theme_dark'].flatMap((k) => Object.keys((brand && brand[k]) || {}));
+    const keys = new Set(['theme', 'theme_dark'].flatMap((k) => Object.keys((brand && brand[k]) || {})));
+    PALETTES.forEach((p) => { Object.keys(p.light).forEach((k) => keys.add(k)); Object.keys(p.dark).forEach((k) => keys.add(k)); });
     keys.forEach((k) => root.style.removeProperty(k));
-    if (!brand) return;
-    Object.entries(brand.theme || {}).forEach(([k, v]) => root.style.setProperty(k, v));
-    if (isDarkNow()) Object.entries(brand.theme_dark || {}).forEach(([k, v]) => root.style.setProperty(k, v));
+    if (brand) { Object.entries(brand.theme || {}).forEach(([k, v]) => root.style.setProperty(k, v));
+      if (isDarkNow()) Object.entries(brand.theme_dark || {}).forEach(([k, v]) => root.style.setProperty(k, v)); }
+    Object.entries(paletteTokens()).forEach(([k, v]) => root.style.setProperty(k, v));
   }
   function applyTheme(mode) { if (mode === 'light' || mode === 'dark') root.dataset.theme = mode; else delete root.dataset.theme; applyPalette(); }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyPalette);
   if (BRAND) applyTheme(BRAND.mode || '');
+  try { const t = localStorage.getItem('playbook-theme'); if (t === 'light' || t === 'dark') applyTheme(t); } catch (e) {}
 
   // ---- controls ----
   function setMode(m) { if (story) endStory(); mode = m; try { localStorage.setItem('playbook-mode', m); } catch (e) {} if (map) { render(); fit(); } }
@@ -791,7 +977,7 @@
   $('#btnCancel').addEventListener('click', () => { $('#editor').hidden = true; });
   $('#btnApply').addEventListener('click', () => {
     try { const m = JSON.parse($('#json').value); const problems = validate(m); if (problems.length) { $('#err').textContent = problems.join(' · '); return; }
-      map = m; selected = null; render(); fit(); $('#editor').hidden = true; }
+      map = m; const b = books[current]; if (b) { b.data = m; b.title = m.title; } selected = null; markDirty(); render(); fit(); $('#editor').hidden = true; }
     catch (e) { $('#err').textContent = 'Not valid JSON: ' + e.message; }
   });
   $('#btnCopy').addEventListener('click', async () => { const ta = $('#json');
@@ -813,7 +999,8 @@
   let saved = null; try { saved = localStorage.getItem('playbook-mode'); } catch (e) {}
   mode = qs.get('mode') || (EMBEDDED ? DEFAULT_MODE : (saved || DEFAULT_MODE));
   if (mode !== 'client') mode = 'engineer';
-  function start(m, file) { map = m; currentFile = file || null; $('#empty').hidden = true; render(); fit();
+  function start(m, file) { const b = books[current]; if (b && !b.base) b.base = JSON.parse(JSON.stringify(m)); if (!(b && b.restored)) { const r = restoreDraft(m); if (r !== m) { m = r; if (b) b.data = r; } if (b) b.restored = true; }
+    map = m; currentFile = file || null; $('#empty').hidden = true; applyPalette(); render(); fit();
     if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
   function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
   const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!system && (j.title || j.description)) system = { title: j.title, description: j.description }; }).catch(() => {});

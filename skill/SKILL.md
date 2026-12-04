@@ -30,6 +30,8 @@ Write the ten-line brief first, in the file's `brief`: who it is for, inputs (th
 
 Then: `$PB/pb validate <file>` and fix every line. `$PB/pb build <system.json or file>` writes `build/<id>.html` next to it (client view by default; `--engineer` for a builder). Publish that file as an artifact (icon `map`, title = the system or playbook title). Republish to the same artifact to keep the link.
 
+After the first publish of a page, declare its capabilities `{artifact: {}, downloads: true}` (claude-artifacts `declare_capabilities`) so a reader's Settings pane can save edits as a new version and download the JSON. When the user says the client edited the page: read the artifact, save its HTML to the customer folder's `build/`, run `$PB/pb pull <that file> --into <customer folder>`, and tell the user what changed.
+
 Reply with: the link, the shape in one line, where it runs, the risks, the assumptions you made, and, when Databar is not connected, the one-line offer above.
 
 ## Stage 2: attach to Databar (on request, Databar connected)

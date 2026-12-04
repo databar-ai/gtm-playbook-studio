@@ -260,3 +260,7 @@ For a permanent change, edit the token block at the top of `index.html`'s
 
 The side panel ends with "Made with playbook-master · runs on Databar". Set
 `"credit": false` in `brand.json` to remove it from your own deployment.
+
+## Edit in the page and bring it back
+
+Double-click any box to change its words (Enter saves, Escape cancels); the panel's "Edit text" opens label, plain sentence and detail. The gear (Settings) has scroll behaviour, colour palettes, title and description, the Databar status and the save buttons. On a Claude artifact with the `artifact` capability declared, "Save to this page" writes a new version for everyone with the link; otherwise edits stay in the browser and "Download JSON" keeps them. Back in the project: `pb pull <page.html or file.json> --into playbooks/<customer>` rewrites the playbook files and lists what changed.

@@ -10,7 +10,9 @@ playbooks the page shows a tab per playbook. --mode sets the view the file opens
 (any playbook's own `logo` wins over it); --brand is the alt text. --system bundles a whole system
 (its system.json names it and lists its playbooks; one tab each). --title and --description
 override the system's name in the header. --brand-json embeds a brand file (logo, name, mode,
-theme, theme_dark, credit) so the file carries the palette.
+theme, theme_dark, credit) so the file carries the palette. --databar-status '{"connected": true, "via": "MCP",
+"checked": "<iso time>"}' stamps whether Databar was connected where the page was built (Settings shows it).
+The markers stay in the built file so the page can save a new copy of itself with edited content.
 """
 import json, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -19,8 +21,8 @@ def opt(name):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
 mode = opt("--mode") or "engineer"
 logo_path, brand_name = opt("--logo"), opt("--brand")
-col_title, col_desc, brand_json, system_path = opt("--title"), opt("--description"), opt("--brand-json"), opt("--system")
-skip = {sys.argv.index(n) + 1 for n in ("--mode", "--logo", "--brand", "--title", "--description", "--brand-json", "--system") if n in sys.argv}
+col_title, col_desc, brand_json, system_path, databar_status = opt("--title"), opt("--description"), opt("--brand-json"), opt("--system"), opt("--databar-status")
+skip = {sys.argv.index(n) + 1 for n in ("--mode", "--logo", "--brand", "--title", "--description", "--brand-json", "--system", "--databar-status") if n in sys.argv}
 args = [a for i, a in enumerate(sys.argv) if i > 0 and i not in skip and not a.startswith("--")]
 outs = [a for a in args if a.endswith(".html")]; srcs = [a for a in args if not a.endswith(".html")]
 system = None
@@ -42,7 +44,8 @@ pbs = [json.load(open(s)) for s in srcs]
 html = (root / "index.html").read_text()
 payload = pbs[0] if len(pbs) == 1 else pbs
 blob = json.dumps(payload, ensure_ascii=False).replace("</script", "<\\/script")
-html = html.replace("/*__EMBED__*/null", blob, 1).replace("/*__MODE__*/'engineer'", repr(mode), 1)
+html = html.replace("/*__EMBED__*/null", "/*__EMBED__*/" + blob, 1).replace("/*__MODE__*/'engineer'", "/*__MODE__*/" + repr(mode), 1)
+if databar_status: html = html.replace("/*__DATABAR__*/null", "/*__DATABAR__*/" + json.dumps(json.loads(databar_status)), 1)
 brand = {}
 if brand_json:
     brand = json.load(open(brand_json))

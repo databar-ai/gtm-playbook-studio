@@ -34,3 +34,5 @@ Plain sentences, the steps in order, their own numbers. Never provider names, co
 ## Publishing
 
 Open `build/<id>.html` in a browser, or publish it as a Claude artifact from Claude Code. Republishing to the same artifact keeps the link.
+
+Readers can edit: double-click a box to change its words, or use the gear (Settings) for colours, the title and description, scroll behaviour and the Databar status. Edits are kept in their browser until saved. On a Claude artifact, declare the `artifact` and `downloads` capabilities after publishing so the Settings pane can save a new version of the page and offer the JSON; then `pb pull <saved page or json> --into <customer folder>` copies the edits back into the project files.

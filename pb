@@ -5,13 +5,17 @@
   pb init-customer <name> [--root <folder>]       make <root>/<name>/{system.json, playbooks/, build/, README.md} (default root: ./playbooks)
   pb validate <file.json> [...]                    spec + critique rules; exit 1 on problems
   pb build <system.json | playbook.json> [--engineer] [--out <file.html>]
-                                                   bundle the viewer; default out: build/<id>.html next to the input
+                                                   bundle the viewer; default out: build/<id>.html next to the input;
+                                                   stamps whether Databar is connected here and writes databar-status.json beside it
+  pb pull <page.html | playbook.json> [--into <folder or playbook.json>]
+                                                   copy edits made in a saved page (or a downloaded JSON) back into the playbook files
+  pb status [<project>]                            print the Databar connection status as JSON
   pb client-copy <playbook.json> [--out <file>] [--deny <words.txt>]
                                                    strip attach, parameters, notes, cost text; report words a client must not see
   pb check-client <file.json> [--deny <words.txt>] only the word check
   pb doctor [<project>]                            check python, tools, skill link, MCP entry, template
 """
-import json, os, re, shutil, subprocess, sys, pathlib
+import json, os, re, shutil, subprocess, sys, pathlib, datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent
 TOOLS = ROOT / "tools"
@@ -96,10 +100,85 @@ def cmd_build(args):
         base = src.parent if is_system else (src.parent.parent if src.parent.name == "playbooks" else src.parent)
         (base / "build").mkdir(exist_ok=True)
         out = base / "build" / f"{data.get('id') or src.stem}.html"
-    argv = [str(out)] + (["--system", str(src)] if is_system else [str(src)]) + ["--mode", mode]
+    status = databar_status(src.parent)
+    stamp = {k: status[k] for k in ("connected", "via", "checked")}  # never the local project path: the page may be shared
+    argv = [str(out)] + (["--system", str(src)] if is_system else [str(src)]) + ["--mode", mode, "--databar-status", json.dumps(stamp)]
     rc = run_tool("build-artifact.py", argv)
-    if rc == 0: print(f"open it: file://{pathlib.Path(out).resolve()}")
+    if rc == 0:
+        (pathlib.Path(out).parent / "databar-status.json").write_text(json.dumps(stamp) + "\n")
+        print(f"databar: {'connected via ' + status['via'] if status['connected'] else 'not connected'} (stamped into the page)")
+        print(f"open it: file://{pathlib.Path(out).resolve()}")
     sys.exit(rc)
+
+
+def project_root(start):
+    p = pathlib.Path(start).resolve()
+    for d in [p] + list(p.parents):
+        if (d / ".mcp.json").exists() or (d / ".claude").exists() or (d / ".git").exists(): return d
+    return p
+
+
+def databar_status(start):
+    root = project_root(start)
+    has = False
+    mcp = root / ".mcp.json"
+    if mcp.exists():
+        try:
+            servers = json.load(open(mcp)).get("mcpServers", {})
+            has = any("databar" in k.lower() or "databar.ai" in json.dumps(v) for k, v in servers.items())
+        except Exception: has = False
+    cli = shutil.which("databar") is not None
+    return {"connected": bool(has or cli), "via": "MCP" if has else ("CLI" if cli else None), "project": str(root),
+            "checked": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()}
+
+
+def cmd_status(args):
+    print(json.dumps(databar_status(args[0] if args else "."), indent=2))
+
+
+EMBED_RE = re.compile(r"const EMBEDDED = /\*__EMBED__\*/(.*?);\n\s*const DEFAULT_MODE", re.S)
+TEXT_KEYS = ("title", "goal", "label", "plain", "detail", "answer", "example", "client", "palette", "brief")
+
+
+def cmd_pull(args):
+    if not args: die("pb pull <page.html | playbook.json> [--into <folder or playbook.json>]")
+    into = opt(args, "--into")
+    src = pathlib.Path(args[0])
+    text = src.read_text()
+    if src.suffix.lower() in (".html", ".htm"):
+        m = EMBED_RE.search(text)
+        if not m: die("no embedded playbook found in that page (it was built before saving existed, or it is not a playbook page)")
+        data = json.loads(m.group(1))
+    else:
+        data = json.loads(text)
+    pbs = data if isinstance(data, list) else [data]
+    dest = pathlib.Path(into) if into else pathlib.Path(".")
+    for pb in pbs:
+        pid = pb.get("id") or "playbook"
+        if dest.suffix == ".json" and len(pbs) == 1: target = dest
+        elif (dest / "playbooks").is_dir(): target = dest / "playbooks" / f"{pid}.json"
+        else: target = dest / f"{pid}.json"
+        before = json.load(open(target)) if target.exists() else None
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
+        if before is None: print(f"wrote {target} (new)"); continue
+        changes = []
+        for k in ("title", "goal", "palette"):
+            if before.get(k) != pb.get(k): changes.append(k)
+        if before.get("client") != pb.get("client"): changes.append("client")
+        bn = {n["id"]: n for n in before.get("nodes", [])}
+        for n in pb.get("nodes", []):
+            o = bn.get(n["id"])
+            if o is None: changes.append(f"+{n['id']}"); continue
+            for k in ("label", "plain", "detail", "answer", "example"):
+                if o.get(k) != n.get(k): changes.append(f"{n['id']}.{k}")
+        bc = {c["id"]: c for c in before.get("containers", [])}
+        for c in pb.get("containers", []):
+            o = bc.get(c["id"])
+            if o:
+                for k in ("label", "plain", "detail"):
+                    if o.get(k) != c.get(k): changes.append(f"{c['id']}.{k}")
+        print(f"wrote {target}: " + (f"{len(changes)} change(s): " + ", ".join(changes[:12]) + (" …" if len(changes) > 12 else "") if changes else "no text changes"))
 
 
 def load_deny(path):
@@ -237,7 +316,7 @@ def cmd_doctor(args):
 
 
 CMDS = {"new": cmd_new, "init-customer": cmd_init_customer, "validate": cmd_validate, "build": cmd_build,
-        "client-copy": cmd_client_copy, "check-client": cmd_check_client, "doctor": cmd_doctor}
+        "client-copy": cmd_client_copy, "check-client": cmd_check_client, "doctor": cmd_doctor, "pull": cmd_pull, "status": cmd_status}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"): print(__doc__); sys.exit(0)

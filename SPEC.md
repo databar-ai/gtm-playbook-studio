@@ -180,6 +180,8 @@ approver    name of the person who approved it, or null
 tags[]      a few words for the library
 logo        optional: URL or data URI shown left of the title (the agency's or
             client's mark); `logo_alt` is its alt text
+palette     optional: a colour set the viewer offers in Settings (violet, slate,
+            forest, ocean, ember, mono); a reader's pick is saved here
 goal        one sentence, the outcome in the user's words
 brief       Markdown: who it is for, when to use it, inputs, how to read the
             output, what to adjust per team (headings, bullets, bold only)
