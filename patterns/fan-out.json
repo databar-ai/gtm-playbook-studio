@@ -1,0 +1,68 @@
+{
+  "name": "fan-out",
+  "summary": "One row becomes many: find the people at a company, the locations of a brand, the pages of a site.",
+  "params": [
+    {
+      "id": "question",
+      "label": "The question",
+      "example": "Who runs the fleet?"
+    },
+    {
+      "id": "answer",
+      "label": "What a good answer looks like",
+      "example": "Up to 3 people with a title, or none"
+    },
+    {
+      "id": "how",
+      "label": "How we find them",
+      "example": "People database by website and title"
+    },
+    {
+      "id": "to",
+      "label": "Id of the card the many rows go to (a method or a destination)",
+      "example": "dst_people"
+    },
+    {
+      "id": "plain",
+      "label": "The question in a client's words",
+      "example": "The people in charge of the fleet."
+    }
+  ],
+  "defaults": {
+    "source": "src_list",
+    "kind": "database"
+  },
+  "nodes": [
+    {
+      "id": "sig_{id}",
+      "type": "signal",
+      "label": "{question}",
+      "answer": "{answer}",
+      "plain": "{plain}"
+    },
+    {
+      "id": "m_{id}",
+      "type": "method",
+      "kind": "{kind}",
+      "label": "{how}",
+      "plain": "We find them."
+    }
+  ],
+  "edges": [
+    {
+      "from": "{source}",
+      "to": "sig_{id}",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_{id}",
+      "to": "m_{id}",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_{id}",
+      "to": "{to}",
+      "kind": "fan_out"
+    }
+  ]
+}

@@ -10,6 +10,9 @@
   pb pull <page.html | playbook.json> [--into <folder or playbook.json>]
                                                    copy edits made in a saved page (or a downloaded JSON) back into the playbook files
   pb status [<project>]                            print the Databar connection status as JSON
+  pb patterns                                      list the patterns (several parts drawn at once)
+  pb pattern <name> <playbook.json> --id <prefix> [--set key=value ...] [--into <group id>]
+                                                   drop a pattern into a playbook with consistent ids
   pb client-copy <playbook.json> [--out <file>] [--deny <words.txt>]
                                                    strip attach, parameters, notes, cost text; report words a client must not see
   pb check-client <file.json> [--deny <words.txt>] only the word check
@@ -315,8 +318,75 @@ def cmd_doctor(args):
     sys.exit(0 if ok else 1)
 
 
+PATTERNS = ROOT / "patterns"
+
+
+def load_patterns():
+    out = {}
+    for f in sorted(PATTERNS.glob("*.json")):
+        try: out[f.stem] = json.load(open(f))
+        except Exception as e: print(f"warning: {f.name}: {e}", file=sys.stderr)
+    return out
+
+
+def cmd_patterns(args):
+    pats = load_patterns()
+    if not pats: die("no patterns found in patterns/")
+    for name, d in pats.items():
+        print(f"{name}: {d.get('summary', '')}")
+        for prm in d.get("params", []):
+            dflt = d.get("defaults", {}).get(prm["id"])
+            print(f"    --set {prm['id']}=...   {prm.get('label', '')}" + (f"  (default: {dflt})" if dflt is not None else "") + (f"  e.g. {prm['example']}" if prm.get("example") else ""))
+        for k, v in d.get("defaults", {}).items():
+            if not any(prm["id"] == k for prm in d.get("params", [])): print(f"    --set {k}=...   (default: {v})")
+
+
+def fill(value, ctx):
+    if isinstance(value, str):
+        return re.sub(r"\{([a-zA-Z0-9_]+)\}", lambda m: str(ctx.get(m.group(1), m.group(0))), value)
+    if isinstance(value, list): return [fill(v, ctx) for v in value]
+    if isinstance(value, dict): return {k: fill(v, ctx) for k, v in value.items()}
+    return value
+
+
+def cmd_pattern(args):
+    if len(args) < 2: die("pb pattern <name> <playbook.json> --id <prefix> [--set key=value ...] [--into <group id>]")
+    sets = {}
+    while "--set" in args:
+        i = args.index("--set"); kv = args[i + 1]; del args[i:i + 2]
+        if "=" not in kv: die(f"--set wants key=value, got {kv}")
+        k, v = kv.split("=", 1); sets[k] = v
+    prefix = opt(args, "--id"); into = opt(args, "--into")
+    name, path = args[0], pathlib.Path(args[1])
+    pats = load_patterns()
+    if name not in pats: die(f"unknown pattern {name}; ./pb patterns lists them")
+    if not prefix or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", prefix): die("--id <prefix> is required: lowercase letters, digits, - or _")
+    pat = pats[name]
+    ctx = dict(pat.get("defaults", {})); ctx.update(sets); ctx["id"] = prefix
+    missing = [prm["id"] for prm in pat.get("params", []) if prm["id"] not in ctx]
+    if missing:
+        die("missing: " + ", ".join(f"--set {m}=\"...\"" for m in missing) + "\n" + "\n".join(f"  {prm['id']}: {prm.get('label','')}  e.g. {prm.get('example','')}" for prm in pat.get("params", []) if prm["id"] in missing))
+    pb = json.load(open(path))
+    nodes = fill(pat.get("nodes", []), ctx); edges = fill(pat.get("edges", []), ctx)
+    have = {n["id"] for n in pb.get("nodes", [])}
+    clash = [n["id"] for n in nodes if n["id"] in have]
+    if clash: die(f"these ids already exist in {path.name}: {', '.join(clash)}; pick another --id")
+    pb.setdefault("nodes", []).extend(nodes); pb.setdefault("edges", []).extend(edges)
+    known = have | {n["id"] for n in nodes}
+    dangling = sorted({e[k] for e in edges for k in ("from", "to") if e[k] not in known})
+    if into:
+        c = next((c for c in pb.get("containers", []) if c.get("id") == into), None)
+        if not c: die(f"no group with id {into} in {path.name}")
+        c.setdefault("holds", []).extend([n["id"] for n in nodes if n["type"] not in ("outcome", "note")])
+    path.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
+    print(f"added to {path}: " + ", ".join(n["id"] for n in nodes) + (f" (into {into})" if into else ""))
+    if dangling: print("these arrows point at ids that do not exist yet, add those cards or fix the --set values: " + ", ".join(dangling))
+    print(f"next: ./pb validate {path}")
+
+
 CMDS = {"new": cmd_new, "init-customer": cmd_init_customer, "validate": cmd_validate, "build": cmd_build,
-        "client-copy": cmd_client_copy, "check-client": cmd_check_client, "doctor": cmd_doctor, "pull": cmd_pull, "status": cmd_status}
+        "client-copy": cmd_client_copy, "check-client": cmd_check_client, "doctor": cmd_doctor, "pull": cmd_pull, "status": cmd_status,
+        "patterns": cmd_patterns, "pattern": cmd_pattern}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"): print(__doc__); sys.exit(0)

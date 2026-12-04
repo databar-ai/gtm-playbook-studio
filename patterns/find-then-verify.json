@@ -1,0 +1,75 @@
+{
+  "name": "find-then-verify",
+  "summary": "One question, answered by a lookup and then checked by a verifier: email, phone, website.",
+  "params": [
+    {
+      "id": "question",
+      "label": "The question, as the card reads",
+      "example": "Work email?"
+    },
+    {
+      "id": "answer",
+      "label": "What a good answer looks like",
+      "example": "A verified work email, or Unknown"
+    },
+    {
+      "id": "find",
+      "label": "How we find it",
+      "example": "Email finders by name and website"
+    },
+    {
+      "id": "verify",
+      "label": "How we check it",
+      "example": "Email verifier"
+    },
+    {
+      "id": "plain",
+      "label": "The question in a client's words",
+      "example": "A work email for the person, checked."
+    }
+  ],
+  "defaults": {
+    "source": "src_list",
+    "kind": "database"
+  },
+  "nodes": [
+    {
+      "id": "sig_{id}",
+      "type": "signal",
+      "label": "{question}",
+      "answer": "{answer}",
+      "plain": "{plain}"
+    },
+    {
+      "id": "m_{id}_find",
+      "type": "method",
+      "kind": "{kind}",
+      "label": "{find}",
+      "plain": "We find it."
+    },
+    {
+      "id": "m_{id}_verify",
+      "type": "method",
+      "kind": "database",
+      "label": "{verify}",
+      "plain": "We check it is real."
+    }
+  ],
+  "edges": [
+    {
+      "from": "{source}",
+      "to": "sig_{id}",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_{id}",
+      "to": "m_{id}_find",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_{id}_find",
+      "to": "m_{id}_verify",
+      "kind": "then"
+    }
+  ]
+}

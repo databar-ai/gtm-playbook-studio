@@ -88,6 +88,8 @@ single-file build (`--logo path --brand "Your company"`). Empty by default.
 zooming the canvas to a part of the picture with a caption. Clients get a
 "Walk me through it" button; the operator switches it on or off in the file.
 
+**Parts and patterns.** [COMPONENTS.md](COMPONENTS.md) shows every card, shape (decisions are diamonds, a round card marks a start or end), arrow and group with when to use it; `playbooks/_parts.json` is the sheet drawn. `./pb patterns` lists the shapes that come up in every playbook and `./pb pattern` drops one in with consistent ids ([patterns/README.md](patterns/README.md)).
+
 **Editing in the page.** Double-click a box to change its words; the gear opens Settings: scroll zooms or pans, six colour palettes, title and description, the Databar connection status, and saving (a new version of the page when it is a Claude artifact, or a JSON download). `pb pull` copies edits back into the files.
 
 **Two views of the same file.** *Engineer view* shows everything: node types,

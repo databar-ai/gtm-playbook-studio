@@ -18,10 +18,11 @@ Check once per session whether Databar is connected: a Databar MCP is present wh
 1. Read `$PB/QUICKSTART.md`. That is all the format you need to start.
 2. Decide where the file lives. Customer work goes in the user's project under `playbooks/<customer>/`; make it with `$PB/pb init-customer <name> --root <project>/playbooks` if it does not exist. A reusable, customer-free playbook goes in `$PB/playbooks/`.
 3. `$PB/pb new <id> --dir <that folder> --title "..."` copies the template. Edit the copy; do not start from a blank file.
+4. Read `$PB/COMPONENTS.md` once: the cards, shapes, arrows and groups the viewer can draw. Then `$PB/pb patterns`.
 
 ## Stage 1: map
 
-Write the ten-line brief first, in the file's `brief`: who it is for, inputs (the columns each row arrives with), outputs, the order of steps, budget per row. Then the nodes:
+Write the ten-line brief first, in the file's `brief`: who it is for, inputs (the columns each row arrives with), outputs, the order of steps, budget per row. Then draw with patterns: `start-and-finish` for the frame, one `find-then-verify`, `waterfall` or `fan-out` per question, `decision-yes-no` or `decision-with-unknown` where the user forks (`$PB/pb pattern <name> <file> --id <prefix> --set … --into <group>`), and only then adjust words and add what no pattern covers. The rules for the cards:
 
 - `source` with `fields[]`; one `signal` per question, each with `answer` and `example`; one `method` per way of answering with `kind`; `decision` only where the user forks; `destination` and `outcome` for what the client gets; `segment` and `message` only for outbound.
 - `plain` on every source, segment, signal, message, decision, destination, outcome and container. Client view shows these.

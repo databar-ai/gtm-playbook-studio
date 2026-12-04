@@ -12,6 +12,10 @@ A playbook is one JSON file that draws a data system before it is built: where r
 
 Also: `./pb init-customer <name> --root <folder>` makes a customer folder with `system.json`, `playbooks/`, `build/`; `./pb client-copy <file.json>` writes `<id>.client.json` with providers, costs and mechanics stripped and tells you what still leaks; `./pb doctor` checks the machine.
 
+## Draw with parts and patterns
+
+`COMPONENTS.md` is the parts sheet: nine card types, three shapes (a decision is a diamond, a round card is a start or end), eleven arrow kinds, five group types. `./pb patterns` lists the shapes that come up in every playbook; `./pb pattern <name> <file> --id <prefix> --set key=value …` drops one in with consistent ids. Start from `start-and-finish`, add one pattern per question, then adjust words. Do not hand-write thirty cards.
+
 ## Where files go
 
 - Library playbooks (reusable, no customer names): this repo, `playbooks/`.

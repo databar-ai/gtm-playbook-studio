@@ -134,6 +134,17 @@
   .node.destination { background: var(--dst-bg); color: var(--dst-fg); border-color: var(--dst-bg); }
   .node.note { background: var(--note-bg); border-color: var(--note-line); }
   .node.note .label { font-weight: 400; font-size: 12px; }
+  /* shapes: rect (default), round (a pill), diamond (a decision) */
+  .node.shape-round { border-radius: 999px; align-items: center; justify-content: center; text-align: center; padding: 10px 22px; }
+  .node.shape-round .eyebrow { justify-content: center; }
+  .node.shape-diamond { position: relative; padding: 0; border: 0; box-shadow: none; background: var(--dec-line); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); display: block; border-radius: 0; }
+  .node.shape-diamond .dfill { position: absolute; inset: 2px; background: var(--dec-bg); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .node.shape-diamond .dtext { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px 44px; gap: 3px; }
+  .node.shape-diamond .dtext .eyebrow { justify-content: center; }
+  .node.shape-diamond.selected { outline: none; background: var(--accent); }
+  .node.shape-diamond.editing .label, .node.shape-diamond .label[contenteditable] { background: var(--surface); }
+  .legend i.diamond { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0; }
+  .legend i.round { border-radius: 999px; }
   .node.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
   .node.dim { opacity: .35; }
   .node.source .eyebrow, .node.destination .eyebrow, body.client .node.source .eyebrow, body.client .node.destination .eyebrow { color: inherit; opacity: .82; }
@@ -202,7 +213,7 @@
   #editor .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   #err { color: var(--warn); font-size: 12px; }
 
-  .tools .icon { padding: 5px 9px; font-size: 15px; line-height: 1; }
+  .tools .icon { padding: 5px 10px; font-size: 14px; line-height: 1.4; display: inline-grid; place-items: center; min-width: 38px; }
   #settings { position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 12px 14px 14px; z-index: 6; font-size: 13px; }
   #settings h4 { margin: 14px 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
   #settings h4:first-child { margin-top: 0; }
@@ -379,9 +390,18 @@
     const warn = !isClient() && risksFor(n.id).length ? '<span class="warnmark" title="has a listed risk">!</span>' : '';
     const eyebrowText = isClient() ? ROLE[n.type] : n.type + kind;
     const eyebrow = n.type === 'note' ? '' : `<div class="eyebrow"><span>${esc(eyebrowText)}</span><span>${badge}${warn}</span></div>`;
-    return `<div class="node ${n.type}" data-id="${esc(n.id)}" tabindex="0" role="button">${eyebrow}<div class="label">${esc(text(n))}</div></div>`;
+    const shape = shapeOf(n);
+    if (shape === 'diamond') return `<div class="node ${n.type} shape-diamond" data-id="${esc(n.id)}" tabindex="0" role="button"><div class="dfill"></div><div class="dtext">${eyebrow}<div class="label">${esc(text(n))}</div></div></div>`;
+    return `<div class="node ${n.type}${shape === 'round' ? ' shape-round' : ''}" data-id="${esc(n.id)}" tabindex="0" role="button">${eyebrow}<div class="label">${esc(text(n))}</div></div>`;
   }
-  function measure(n) { const m = $('#measure'); m.innerHTML = nodeHTML(n); return Math.max(44, m.firstChild.offsetHeight + 2); }
+  function shapeOf(n) { const s = n.shape; if (s === 'diamond' || s === 'round' || s === 'rect') return s; return n.type === 'decision' ? 'diamond' : 'rect'; }
+  function measure(n) {
+    const m = $('#measure');
+    if (shapeOf(n) === 'diamond') { // the text must fit inside the diamond, so measure it at the narrower inner width
+      m.innerHTML = `<div class="node ${n.type}" style="width:${NODE_W - 88}px;padding:0;border:0;box-shadow:none"><div class="eyebrow">x</div><div class="label">${esc(text(n))}</div></div>`;
+      const t = m.firstChild.offsetHeight; return Math.max(96, Math.round(t * 2.6)); }
+    m.innerHTML = nodeHTML(n); return Math.max(shapeOf(n) === 'round' ? 56 : 44, m.firstChild.offsetHeight + 2);
+  }
 
   // ---- layout: dagre for positions, then our own pass for group padding, overlap and edges ----
   function doLayout() {
@@ -530,7 +550,9 @@
   }
   function renderLegend() {
     const used = new Set(visibleNodes().map((n) => n.type));
-    const boxes = KEY.filter(([t]) => used.has(t)).map(([t, v, w]) => `<span><i style="background:var(--${v});border-color:var(--${t === 'source' ? 'src' : t === 'destination' ? 'dst-bg' : v.replace('-bg', '-line')})"></i>${isClient() ? w : t}</span>`).join('');
+    const shapeIcon = (t) => t === 'decision' && visibleNodes().some((n) => n.type === 'decision' && shapeOf(n) === 'diamond') ? ' class="diamond"' : '';
+    const boxes = KEY.filter(([t]) => used.has(t)).map(([t, v, w]) => `<span><i${shapeIcon(t)} style="background:var(--${t === 'decision' && shapeIcon(t) ? 'dec-line' : v});border-color:var(--${t === 'source' ? 'src' : t === 'destination' ? 'dst-bg' : v.replace('-bg', '-line')})"></i>${isClient() ? w : t}</span>`).join('')
+      + (visibleNodes().some((n) => shapeOf(n) === 'round') ? `<span><i class="round" style="background:var(--surface)"></i>${isClient() ? 'a start or end point' : 'round: start / end'}</span>` : '');
     const line = (dash, width, text) => `<span><svg viewBox="0 0 34 14"><path d="M1 7 H28" stroke-dasharray="${dash}" style="stroke-width:${width}"></path><path d="M26 3 L31 7 L26 11" style="stroke-width:1.5"></path></svg>${text}</span>`;
     const lines = [line('', 1.5, isClient() ? 'then' : 'flows to')]
       .concat(map.edges.some((e) => e.kind === 'fallback') ? [line('4 3', 1.5, 'only if nothing was found')] : [])

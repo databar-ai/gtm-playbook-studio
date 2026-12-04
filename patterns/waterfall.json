@@ -1,0 +1,76 @@
+{
+  "name": "waterfall",
+  "summary": "One question tried by a cheap method first and a dearer one only if the first finds nothing.",
+  "params": [
+    {
+      "id": "question",
+      "label": "The question",
+      "example": "Mobile number?"
+    },
+    {
+      "id": "answer",
+      "label": "What a good answer looks like",
+      "example": "A live mobile, or Unknown"
+    },
+    {
+      "id": "first",
+      "label": "The first, cheaper method",
+      "example": "Phone providers by LinkedIn, cheapest first"
+    },
+    {
+      "id": "second",
+      "label": "The fallback method",
+      "example": "People database by name and company"
+    },
+    {
+      "id": "plain",
+      "label": "The question in a client's words",
+      "example": "A mobile number, confirmed as live."
+    }
+  ],
+  "defaults": {
+    "source": "src_list",
+    "kind_first": "database",
+    "kind_second": "database"
+  },
+  "nodes": [
+    {
+      "id": "sig_{id}",
+      "type": "signal",
+      "label": "{question}",
+      "answer": "{answer}",
+      "plain": "{plain}"
+    },
+    {
+      "id": "m_{id}_1",
+      "type": "method",
+      "kind": "{kind_first}",
+      "label": "{first}",
+      "plain": "We try the cheapest way first."
+    },
+    {
+      "id": "m_{id}_2",
+      "type": "method",
+      "kind": "{kind_second}",
+      "label": "{second}",
+      "plain": "If that finds nothing, we try another way."
+    }
+  ],
+  "edges": [
+    {
+      "from": "{source}",
+      "to": "sig_{id}",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_{id}",
+      "to": "m_{id}_1",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_{id}_1",
+      "to": "m_{id}_2",
+      "kind": "fallback"
+    }
+  ]
+}

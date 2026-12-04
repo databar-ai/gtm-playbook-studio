@@ -1,0 +1,67 @@
+{
+  "name": "start-and-finish",
+  "summary": "The frame of every playbook: a source with its columns, a destination, and the outcome the client holds at the end.",
+  "params": [
+    {
+      "id": "source",
+      "label": "Where rows come from, as the card reads",
+      "example": "Leads as the CRM has them"
+    },
+    {
+      "id": "source_plain",
+      "label": "The source in a client's words",
+      "example": "Your list, one lead per row."
+    },
+    {
+      "id": "destination",
+      "label": "Where finished rows land",
+      "example": "Back to the CRM"
+    },
+    {
+      "id": "destination_plain",
+      "label": "The destination in a client's words",
+      "example": "Each lead goes back with the new fields."
+    },
+    {
+      "id": "outcome",
+      "label": "What the client gets",
+      "example": "Leads the reps can actually reach"
+    },
+    {
+      "id": "outcome_plain",
+      "label": "The outcome in a client's words",
+      "example": "Leads your reps can actually reach."
+    }
+  ],
+  "defaults": {},
+  "nodes": [
+    {
+      "id": "src_{id}",
+      "type": "source",
+      "label": "{source}",
+      "fields": [],
+      "plain": "{source_plain}"
+    },
+    {
+      "id": "dst_{id}",
+      "type": "destination",
+      "label": "{destination}",
+      "fields": [],
+      "plain": "{destination_plain}"
+    },
+    {
+      "id": "out_{id}",
+      "type": "outcome",
+      "shape": "round",
+      "label": "{outcome}",
+      "plain": "{outcome_plain}"
+    }
+  ],
+  "edges": [
+    {
+      "from": "dst_{id}",
+      "to": "out_{id}",
+      "kind": "yields"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "name": "decision-with-unknown",
+  "summary": "A diamond fork with three branches: yes, no, and unknown for a person to look at.",
+  "params": [
+    {
+      "id": "question",
+      "label": "The fork, as a question",
+      "example": "Fleet of 10 or more?"
+    },
+    {
+      "id": "from",
+      "label": "Id of the method whose output decides",
+      "example": "m_fleet"
+    },
+    {
+      "id": "yes_to",
+      "label": "Id of the card the Yes branch goes to",
+      "example": "dst_crm"
+    },
+    {
+      "id": "no_to",
+      "label": "Id of the card the No branch goes to",
+      "example": "dst_dropped"
+    },
+    {
+      "id": "unknown_to",
+      "label": "Id of the card the Unknown branch goes to",
+      "example": "dst_review"
+    },
+    {
+      "id": "plain",
+      "label": "The fork in a client's words",
+      "example": "Big enough, too small, or we could not tell."
+    }
+  ],
+  "defaults": {
+    "yes": "Yes",
+    "no": "No",
+    "unknown": "Unknown"
+  },
+  "nodes": [
+    {
+      "id": "dec_{id}",
+      "type": "decision",
+      "label": "{question}",
+      "branches": [
+        "{yes}",
+        "{no}",
+        "{unknown}"
+      ],
+      "plain": "{plain}"
+    }
+  ],
+  "edges": [
+    {
+      "from": "{from}",
+      "to": "dec_{id}",
+      "kind": "decides"
+    },
+    {
+      "from": "dec_{id}",
+      "to": "{yes_to}",
+      "kind": "routes",
+      "label": "{yes}"
+    },
+    {
+      "from": "dec_{id}",
+      "to": "{no_to}",
+      "kind": "routes",
+      "label": "{no}"
+    },
+    {
+      "from": "dec_{id}",
+      "to": "{unknown_to}",
+      "kind": "routes",
+      "label": "{unknown}"
+    }
+  ]
+}

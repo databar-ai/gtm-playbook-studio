@@ -9,6 +9,7 @@ import json, sys, os
 NODE_TYPES = {"source", "segment", "signal", "method", "message", "decision", "destination", "outcome", "note"}
 EDGE_KINDS = {"asks", "splits", "receives", "answered_by", "then", "fallback", "fan_out", "decides", "routes", "feeds", "yields"}
 METHOD_KINDS = {"database", "scraper", "ai", "formula", "human"}
+SHAPES = {"rect", "round", "diamond"}
 STATUSES = {"draft", "in_review", "approved", "building", "live"}
 
 def load_adapter(platform):
@@ -39,6 +40,7 @@ def validate(m):
         if n["type"] == "method" and n.get("kind") not in METHOD_KINDS: p.append(f"{nid}: method needs kind in {sorted(METHOD_KINDS)}")
         if n["type"] == "signal" and not n.get("answer"): p.append(f"{nid}: signal should say what a good answer looks like")
         if n["type"] == "decision" and not n.get("branches"): p.append(f"{nid}: decision needs branches[]")
+        if n.get("shape") and n["shape"] not in SHAPES: p.append(f"{nid}: shape must be one of {sorted(SHAPES)}")
         if n["type"] != "note" and len(n["label"]) > 90: p.append(f"{nid}: label over 90 characters")
         a = n.get("attach")
         if a and (not a.get("provider") or not a.get("ref")): p.append(f"{nid}: attach needs provider and ref")

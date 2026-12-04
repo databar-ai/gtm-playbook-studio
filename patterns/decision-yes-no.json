@@ -1,0 +1,68 @@
+{
+  "name": "decision-yes-no",
+  "summary": "A diamond fork with two branches, read from a method's output.",
+  "params": [
+    {
+      "id": "question",
+      "label": "The fork, as a question",
+      "example": "Is the email a work email?"
+    },
+    {
+      "id": "from",
+      "label": "Id of the method whose output decides",
+      "example": "m_email_find"
+    },
+    {
+      "id": "yes_to",
+      "label": "Id of the card the Yes branch goes to",
+      "example": "dst_crm"
+    },
+    {
+      "id": "no_to",
+      "label": "Id of the card the No branch goes to",
+      "example": "m_email_search"
+    },
+    {
+      "id": "plain",
+      "label": "The fork in a client's words",
+      "example": "A work email just gets checked; a Gmail address means we find the real one."
+    }
+  ],
+  "defaults": {
+    "why_no_unknown": "Two answers only: the check returns true or false"
+  },
+  "nodes": [
+    {
+      "id": "dec_{id}",
+      "type": "decision",
+      "label": "{question}",
+      "branches": [
+        "Yes",
+        "No"
+      ],
+      "notes": [
+        "{why_no_unknown}"
+      ],
+      "plain": "{plain}"
+    }
+  ],
+  "edges": [
+    {
+      "from": "{from}",
+      "to": "dec_{id}",
+      "kind": "decides"
+    },
+    {
+      "from": "dec_{id}",
+      "to": "{yes_to}",
+      "kind": "routes",
+      "label": "Yes"
+    },
+    {
+      "from": "dec_{id}",
+      "to": "{no_to}",
+      "kind": "routes",
+      "label": "No"
+    }
+  ]
+}
