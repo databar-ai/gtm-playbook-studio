@@ -16,6 +16,10 @@ Also: `./pb init-customer <name> --root <folder>` makes a customer folder with `
 
 `COMPONENTS.md` is the parts sheet: nine card types, three shapes (a decision is a diamond, a round card is a start or end), eleven arrow kinds, five group types. `./pb patterns` lists the shapes that come up in every playbook; `./pb pattern <name> <file> --id <prefix> --set key=value …` drops one in with consistent ids. Start from `start-and-finish`, add one pattern per question, then adjust words. Do not hand-write thirty cards.
 
+## The summary tab
+
+The first tab (the ≡ icon) is the summary: a written summary, then a generated list of the tables and flows the playbooks need with their costs, then references and a version log. Write the summary in `system.json` (`summary`, Markdown) in five to eight lines: what the system does in one sentence; one line per playbook; what the reader gives; what they get; the one thing to decide. No provider names. Put where it came from in `references` (the sheet, the call notes, the brief) and keep `changelog` honest: `./pb log system.json "what changed" --version 1.2` on every change, before you rebuild. A save from the page adds its own entry.
+
 ## Where files go
 
 - Library playbooks (reusable, no customer names): this repo, `playbooks/`.

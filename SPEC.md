@@ -26,6 +26,15 @@ customer, which a library playbook never does.
  "playbooks": ["../../playbooks/outbound-with-reply-handling.json", "qualification.json"]}
 ```
 
+A system may also carry `summary` (Markdown: what the system does, what each
+playbook is for, what the reader gives and gets; the viewer shows it on the
+first, icon-only tab above a generated list of the tables and flows the
+playbooks need and their costs), `references[]` (`{title, url, note}`: the
+sheet this came from, the call notes, the brief) and `changelog[]`
+(`{date, version?, summary}`: one line per change; `pb log` appends one and a
+save from the page adds one on its own). A single playbook with no system
+carries the same three fields itself.
+
 Paths are relative to `system.json`. The viewer opens a system with
 `?system=<path or url to system.json>`; the build tool bundles one with
 `--system`. The header shows the system's name, description and logo; each

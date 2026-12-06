@@ -12,6 +12,8 @@
                                                    field by field; a field changed on both sides is reported and kept from the file
                                                    unless --prefer page
   pb status [<project>]                            print the Databar connection status as JSON
+  pb log <system.json | playbook.json> "what changed" [--version 1.2]
+                                                   append a dated entry to the version log shown in the summary view
   pb patterns                                      list the patterns (several parts drawn at once)
   pb pattern <name> <playbook.json> --id <prefix> [--set key=value ...] [--into <group id>]
                                                    drop a pattern into a playbook with consistent ids
@@ -75,7 +77,8 @@ def cmd_init_customer(args):
         sysf.write_text(json.dumps({
             "spec": "system/0.1", "id": name, "title": name.replace("-", " ").title(),
             "description": "What this customer receives, one or two sentences.",
-            "logo": None, "status": "draft", "playbooks": []}, indent=2) + "\n")
+            "logo": None, "status": "draft", "playbooks": [],
+            "summary": "", "references": [], "changelog": []}, indent=2) + "\n")
     readme = d / "README.md"
     if not readme.exists():
         readme.write_text(f"# {name}\n\nCustomer playbooks. `system.json` lists the playbooks shown as tabs; `playbooks/` holds them; "
@@ -142,6 +145,8 @@ def cmd_status(args):
 
 
 EMBED_RE = re.compile(r"const EMBEDDED = /\*__EMBED__\*/(.*?);\n\s*const DEFAULT_MODE", re.S)
+SYSTEM_RE = re.compile(r"const SYSTEM = /\*__SYSTEM__\*/(\{.*?\});\s*// \{title", re.S)
+SYSTEM_KEYS = ("title", "description", "summary", "references", "changelog")
 TEXT_KEYS = ("title", "goal", "label", "plain", "detail", "answer", "example", "client", "palette", "brief")
 
 
@@ -199,15 +204,44 @@ def cmd_pull(args):
     if prefer not in ("page", "file"): die("--prefer takes page or file")
     src = pathlib.Path(args[0])
     text = src.read_text()
+    sysdata = None
     if src.suffix.lower() in (".html", ".htm"):
         m = EMBED_RE.search(text)
         if not m: die("no embedded playbook found in that page (it was built before saving existed, or it is not a playbook page)")
         data = json.loads(m.group(1))
+        sm = SYSTEM_RE.search(text)
+        if sm:
+            try: sysdata = json.loads(sm.group(1))
+            except Exception: sysdata = None
     else:
         data = json.loads(text)
+        if isinstance(data, dict) and "playbooks" in data and "system" in data:
+            sysdata = data["system"]; data = data["playbooks"]
     pbs = data if isinstance(data, list) else [data]
     dest = pathlib.Path(into) if into else pathlib.Path(".")
     any_conflict = False
+    # the system's own text (summary, references, versions) lives in system.json
+    if sysdata and isinstance(sysdata, dict):
+        sys_path = (dest if dest.is_dir() else dest.parent) / "system.json"
+        edits = sysdata.pop("_edits", None)
+        if sys_path.exists():
+            target = json.load(open(sys_path))
+            if edits and edits.get("fields"):
+                wrapped = {"system": target}
+                applied, skipped, conflicts, missing = merge_edits(wrapped, {"system": sysdata}, edits, prefer)
+                target = wrapped["system"]
+                # paths are system.<key>; merge_edits resolved them against {"system": ...}, so copy the result back
+                sys_path.write_text(json.dumps(target, indent=2, ensure_ascii=False) + "\n")
+                print(f"{sys_path}: merged {len(applied)} change(s)" + (f": {', '.join(a.replace('system.', '') for a in applied)}" if applied else ""))
+                for path, cur, want in conflicts:
+                    any_conflict = True
+                    print(f"  CONFLICT {path}: the file says {json.dumps(cur, ensure_ascii=False)[:80]} and the page says {json.dumps(want, ensure_ascii=False)[:80]}; kept the file. Re-run with --prefer page to take the page's.")
+            else:
+                changed = [k for k in SYSTEM_KEYS if k in sysdata and not same(target.get(k), sysdata.get(k))]
+                if changed:
+                    for k in changed: target[k] = sysdata[k]
+                    sys_path.write_text(json.dumps(target, indent=2, ensure_ascii=False) + "\n")
+                print(f"{sys_path}: " + (f"took {', '.join(changed)} from the page" if changed else "unchanged"))
     for pb in pbs:
         pid = pb.get("id") or "playbook"
         edits = pb.pop("_edits", None)
@@ -445,9 +479,21 @@ def cmd_pattern(args):
     print(f"next: ./pb validate {path}")
 
 
+def cmd_log(args):
+    if len(args) < 2: die("pb log <system.json | playbook.json> \"what changed\" [--version 1.2]")
+    version = opt(args, "--version")
+    path = pathlib.Path(args[0]); msg = " ".join(args[1:]).strip()
+    d = json.load(open(path))
+    entry = {"date": datetime.date.today().isoformat(), "summary": msg}
+    if version: entry["version"] = version
+    d.setdefault("changelog", []).append(entry)
+    path.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+    print(f"{path}: logged {entry['date']}" + (f" v{version}" if version else "") + f": {msg}")
+
+
 CMDS = {"new": cmd_new, "init-customer": cmd_init_customer, "validate": cmd_validate, "build": cmd_build,
         "client-copy": cmd_client_copy, "check-client": cmd_check_client, "doctor": cmd_doctor, "pull": cmd_pull, "status": cmd_status,
-        "patterns": cmd_patterns, "pattern": cmd_pattern}
+        "patterns": cmd_patterns, "pattern": cmd_pattern, "log": cmd_log}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"): print(__doc__); sys.exit(0)

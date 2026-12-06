@@ -80,6 +80,24 @@
   #tabs button { border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0; background: transparent; color: var(--muted); padding: 7px 12px; white-space: nowrap; font-size: 13px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
   #tabs button:hover { color: var(--fg); }
   #tabs button.on { background: var(--bg); color: var(--fg); border-color: var(--line); font-weight: 600; margin-bottom: -1px; }
+  #tabs button.icon-tab { padding: 7px 11px; font-size: 15px; line-height: 1; }
+  #summary { position: absolute; inset: 0; overflow: auto; background: var(--bg); z-index: 3; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+  #summary .doc { max-width: 820px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 28px 32px 32px; box-shadow: var(--shadow); }
+  #summary h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  #summary .lede { color: var(--muted); margin: 0 0 18px; }
+  #summary h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 24px 0 8px; font-weight: 600; }
+  #summary h4 { font-size: 14px; margin: 14px 0 4px; }
+  #summary p { margin: 0 0 8px; }
+  #summary ul, #summary ol { margin: 0 0 8px; padding-left: 20px; }
+  #summary table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 10px; }
+  #summary th, #summary td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  #summary th { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  #summary td .muted { color: var(--muted); font-size: 12px; }
+  #summary .editable { margin-left: -6px; }
+  #summary .refs li, #summary .log li { margin-bottom: 4px; }
+  #summary .log .when { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
+  #summary .credit { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+  body.summary-open #canvasTools, body.summary-open .canvas-tools, body.summary-open .zoomcluster, body.summary-open .legend, body.summary-open #storyEntry { display: none; }
   .canvas-tools { position: absolute; top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .canvas-tools.right { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); }
   .canvas-tools button { font-size: 12px; padding: 5px 9px; box-shadow: var(--shadow); }
@@ -345,6 +363,7 @@
       <div id="err"></div>
     </div>
   </div>
+  <div id="summary" hidden></div>
   <aside id="rail"><div id="handle" role="separator" aria-label="Drag to resize the details panel, tap to collapse it" tabindex="0"><span></span></div><div id="panel"></div></aside>
 </main>
 
@@ -363,7 +382,7 @@
   const DEFAULT_MODE = /*__MODE__*/'engineer';
   const DATABAR = /*__DATABAR__*/null;
   const BRAND = /*__BRAND__*/null; // {logo, name} set by the build, or loaded from brand.json next to the viewer
-  const SYSTEM = /*__SYSTEM__*/null; // {title, description, logo} of the system this file holds, set by the build or loaded from ?system=
+  const SYSTEM = /*__SYSTEM__*/null; // {title, description, logo, summary, references, changelog} of the system this file holds, set by the build or loaded from ?system=
   let brand = BRAND, system = SYSTEM;
   const CREDIT = { text: 'Made with', tool: { name: 'playbook-master', url: 'https://github.com/databar-ai/playbook-master' }, runs: { name: 'Databar', url: 'https://databar.ai/?utm_source=playbook-master&utm_medium=viewer&utm_campaign=credit' } };
   const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22;
@@ -373,7 +392,7 @@
   let books = [], current = -1; // every playbook this page can show: {title, file?, data?}
   let story = null, focusSet = null, anim = null; // walkthrough state
   let view = { x: 0, y: 0, k: 1 }, bounds = { w: 800, h: 600 };
-  let dirty = false, artifactNS = null, downloadsNS = null, databarStatus = DATABAR, scrollMode = 'zoom';
+  let dirty = false, artifactNS = null, downloadsNS = null, databarStatus = DATABAR, scrollMode = 'zoom', summaryOpen = false;
   try { scrollMode = localStorage.getItem('playbook-scroll') === 'pan' ? 'pan' : 'zoom'; } catch (e) {}
   // ---- palettes a reader can pick in Settings; the choice is saved in the file as `palette` ----
   const PALETTES = [
@@ -644,10 +663,49 @@
     $('#logo').hidden = !logo; if (logo) { $('#logo').src = logo; $('#logo').alt = map.logo_alt || (brand && brand.name) || ''; }
   }
   function renderTabs() {
-    const nav = $('#tabs'); nav.hidden = books.length < 2;
-    if (books.length < 2) return;
-    nav.innerHTML = books.map((b, i) => `<button class="${i === current ? 'on' : ''}" data-i="${i}" role="tab" aria-selected="${i === current}" title="${esc(b.title || ('Playbook ' + (i + 1)))}">${esc(b.title || ('Playbook ' + (i + 1)))}</button>`).join('');
-    nav.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openBook(+b.dataset.i)));
+    const nav = $('#tabs'); nav.hidden = !books.length;
+    if (!books.length) return;
+    nav.innerHTML = `<button class="icon-tab ${summaryOpen ? 'on' : ''}" data-summary role="tab" aria-selected="${summaryOpen}" title="Summary: what this system is, the tables and flows it needs, costs, references, versions">≡</button>`
+      + books.map((b, i) => `<button class="${!summaryOpen && i === current ? 'on' : ''}" data-i="${i}" role="tab" aria-selected="${!summaryOpen && i === current}" title="${esc(b.title || ('Playbook ' + (i + 1)))}">${esc(b.title || ('Playbook ' + (i + 1)))}</button>`).join('');
+    nav.querySelectorAll('button[data-i]').forEach((b) => b.addEventListener('click', () => { closeSummary(); openBook(+b.dataset.i); }));
+    nav.querySelector('[data-summary]').addEventListener('click', openSummary);
+  }
+  function meta() { return system || map; }           // where summary, references and changelog live: the system when there is one
+  function metaPath(k) { return (system ? 'system.' : '') + k; }
+  function openSummary() { if (story) endStory(); summaryOpen = true; document.body.classList.add('summary-open'); $('#summary').hidden = false; renderSummary(); renderTabs(); }
+  function closeSummary() { if (!summaryOpen) return; summaryOpen = false; document.body.classList.remove('summary-open'); $('#summary').hidden = true; renderTabs(); }
+  function containerCost(book, c) { const by = {}; (book.nodes || []).forEach((n) => { by[n.id] = n; }); return (c.holds || []).reduce((t, id) => t + ((by[id] && by[id].attach && by[id].attach.cost_per_row) || 0), 0); }
+  function renderSummary() {
+    const m = meta(); const el = $('#summary'); if (el.hidden) return;
+    const allBooks = books.map((b) => b.data).filter(Boolean);
+    const rows = []; const counts = {};
+    allBooks.forEach((bk) => (bk.containers || []).forEach((c) => { counts[c.type] = (counts[c.type] || 0) + 1;
+      const by = {}; (bk.nodes || []).forEach((n) => { by[n.id] = n; });
+      const held = (c.holds || []).map((id) => by[id]).filter(Boolean);
+      rows.push({ book: bk, c, steps: held.filter((n) => n.type === 'method').length, outs: held.filter((n) => n.type === 'destination').map((n) => n.plain || n.label), cost: containerCost(bk, c) }); }));
+    const words = { table: 'tables', flow: 'flows', sheet: 'sheets', agent: 'agents', tool: 'outside tools' };
+    const countLine = Object.entries(counts).map(([t, n]) => `${n} ${n === 1 ? (t === 'tool' ? 'outside tool' : t) : words[t]}`).join(', ');
+    const anyAttach = allBooks.some((bk) => (bk.nodes || []).some((n) => n.attach && n.attach.cost_per_row != null));
+    const costLines = allBooks.map((bk) => { const per = (bk.nodes || []).reduce((t, n) => t + ((n.attach && n.attach.cost_per_row) || 0), 0); const unit = ((bk.nodes || []).find((n) => n.attach && n.attach.unit) || { attach: {} }).attach.unit || 'credits';
+      return per ? `<li><b>${esc(bk.title)}</b>: about ${fmt(per)} ${esc(unit)} per row${bk.rows && bk.rows.count ? `, about ${fmt(per * bk.rows.count)} for ${bk.rows.count} ${esc(bk.rows.unit || 'rows')}` : ''}</li>` : ''; }).filter(Boolean).join('');
+    const refs = m.references || [], log = (m.changelog || []).slice().reverse();
+    el.innerHTML = `<div class="doc">
+      <h1>${esc((system && system.title) || map.title || 'Playbook')}</h1>
+      <p class="lede">${esc((system && system.description) || map.goal || '')}</p>
+      ${editable(metaPath('summary'), 'md', m.summary ? md(m.summary) : 'Click to write the summary: what this system does in one sentence, what each playbook is for, what the reader gives and gets.', !m.summary)}
+      ${allBooks.length > 1 ? `<h2>Playbooks</h2><ul>${books.map((b, i) => `<li><button class="linkbtn" data-open="${i}">${esc(b.title || 'Playbook ' + (i + 1))}</button>${b.data && b.data.goal ? ` <span class="muted" style="font-size:12px">${esc(b.data.goal)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      <h2>What the system needs</h2>
+      ${rows.length ? `<p>${esc(countLine)}.</p><table><tr><th>Kind</th><th>Name</th><th>One row is</th><th>Runs</th><th>Steps</th><th>Produces</th>${anyAttach ? '<th>Per row</th>' : ''}</tr>${rows.map((r) => `<tr><td>${esc(r.c.type)}</td><td><b>${esc(r.c.label)}</b>${allBooks.length > 1 ? `<div class="muted">${esc(r.book.title)}</div>` : ''}</td><td>${esc(r.c.grain ? 'one ' + one(r.c.grain) : '')}</td><td>${esc(r.c.trigger || '')}</td><td>${r.steps}</td><td>${r.outs.map(esc).join('<br>') || '<span class="muted">—</span>'}</td>${anyAttach ? `<td>${r.cost ? fmt(r.cost) : '<span class="muted">—</span>'}</td>` : ''}</tr>`).join('')}</table>` : '<p class="muted">No tables or flows are drawn yet: the playbooks have no groups.</p>'}
+      <h2>Costs</h2>
+      ${anyAttach ? `<ul>${costLines}</ul><p class="muted" style="font-size:12px">Per row is the sum of the attached steps; a run costs less when early steps answer and later ones are skipped.</p>` : `<p class="muted">No platform is attached yet, so there is no cost per row. ${databarStatus && databarStatus.connected ? 'Databar is connected: ask the agent to attach the steps and the costs appear here.' : 'Connect Databar and the agent can put a cost on every step.'}</p>`}
+      <h2>References</h2>
+      ${editable(metaPath('references'), 'refs', refs.length ? `<ul class="refs">${refs.map((r) => `<li>${r.url && /^https:\/\//.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a>` : esc(r.title || '')}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ''}</li>`).join('')}</ul>` : 'Click to add references: the sheet this came from, the call notes, the brief. One per line as title | https://link | note.', !refs.length)}
+      <h2>Versions</h2>
+      ${editable(metaPath('changelog'), 'log', log.length ? `<ul class="log">${log.map((e) => `<li><span class="when">${esc(e.date || '')}</span>${e.version ? `<b>v${esc(e.version)}</b> ` : ''}${mdi(e.summary || '')}</li>`).join('')}</ul>` : 'Click to add the first entry: one per line as date | what changed. Saving from this page adds an entry on its own.', !log.length)}
+      ${credit()}
+    </div>`;
+    el.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { closeSummary(); openBook(+b.dataset.open); }));
+    el.querySelectorAll('.editable').forEach((e) => e.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) return; startBlockEdit(e); }));
   }
   function openBook(i) {
     const b = books[i]; if (!b) return; if (story) endStory(); current = i; selected = null; showAttach = false;
@@ -782,11 +840,12 @@
   function fp(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return str.length + ':' + (h >>> 0).toString(36); }
   function draftKey(m) { return 'playbook-draft-' + ((m && m.id) || 'untitled'); }
   function baseFp() { const b = books[current]; return fp(JSON.stringify(b && b.base ? b.base : map)); }
-  function markDirty() { dirty = true; try { localStorage.setItem(draftKey(map), JSON.stringify({ base: baseFp(), data: map })); } catch (e) {} if (!$('#settings').hidden) renderSettings(); }
+  function markDirty() { dirty = true; try { localStorage.setItem(draftKey(map), JSON.stringify({ base: baseFp(), data: map, system: system ? { summary: system.summary, references: system.references, changelog: system.changelog, _edits: system._edits } : null })); } catch (e) {} if (!$('#settings').hidden) renderSettings(); }
   // Every edit is recorded by path (title, nodes.<id>.plain, risks …) with the value it replaced, so `pb pull` can merge
   // only those fields into the project file and spot a field that changed on both sides.
   function recordEdit(path, from, to) {
-    const log = map._edits = map._edits || { base: baseFp(), fields: {} };
+    const holder = path.startsWith('system.') && system ? system : map;
+    const log = holder._edits = holder._edits || { base: baseFp(), fields: {} };
     const prev = log.fields[path];
     log.fields[path] = { from: prev ? prev.from : (from === undefined ? null : JSON.parse(JSON.stringify(from))), to: JSON.parse(JSON.stringify(to === undefined ? null : to)) };
     log.saved_at = new Date().toISOString();
@@ -796,7 +855,8 @@
   function restoreDraft(m) {
     try { const raw = localStorage.getItem(draftKey(m)); if (!raw) return m; const d = JSON.parse(raw);
       if (!d || !d.data || d.base !== fp(JSON.stringify(m))) { localStorage.removeItem(draftKey(m)); return m; }
-      if (JSON.stringify(d.data) === JSON.stringify(m)) { localStorage.removeItem(draftKey(m)); return m; }
+      if (d.system && system) { ['summary', 'references', 'changelog', '_edits'].forEach((k) => { if (d.system[k] != null) system[k] = d.system[k]; }); }
+      if (JSON.stringify(d.data) === JSON.stringify(m)) { if (!(d.system && d.system._edits)) localStorage.removeItem(draftKey(m)); else dirty = true; return m; }
       dirty = true; toast('Restored edits you made earlier in this browser.', 'Discard', () => { clearDraft(m); dirty = false; const b = books[current]; if (b) b.data = m; start(m, currentFile); });
       return d.data; } catch (e) { return m; }
   }
@@ -842,6 +902,7 @@
     if ((parts[0] === 'nodes' || parts[0] === 'containers') && parts.length === 3) { const obj = (parts[0] === 'nodes' ? map.nodes : containers()).find((x) => x.id === parts[1]); return obj ? { obj, key: parts[2] } : null; }
     if (parts[0] === 'risks' && parts.length === 3) { const r = (map.risks || [])[+parts[1]]; return r ? { obj: r, key: parts[2], risk: true } : null; }
     if (parts[0] === 'client' && parts.length === 2) { map.client = map.client || {}; return { obj: map.client, key: parts[1] }; }
+    if (parts[0] === 'system' && parts.length === 2 && system) return { obj: system, key: parts[1], sys: true };
     return parts.length === 1 ? { obj: map, key: parts[0] } : null;
   }
   function editable(path, kind, html, empty, tag) { return `<${tag || 'div'} class="editable${empty ? ' empty' : ''}" data-field="${esc(path)}" data-kind="${kind}" title="Click to edit">${html}</${tag || 'div'}>`; }
@@ -851,11 +912,13 @@
     if (editingBlock || story) return;
     const path = el.dataset.field, kind = el.dataset.kind, r = resolve(path); if (!r) return;
     const cur = r.obj[r.key];
-    const raw = kind === 'lines' ? (cur || []).join('\n') : kind === 'ids' ? (cur || []).join(', ') : (cur || '');
+    const raw = kind === 'lines' ? (cur || []).join('\n') : kind === 'ids' ? (cur || []).join(', ')
+      : kind === 'refs' ? (cur || []).map((x) => [x.title || '', x.url || '', x.note || ''].join(' | ').replace(/( \| )+$/, '')).join('\n')
+      : kind === 'log' ? (cur || []).map((x) => [x.date || '', (x.version ? 'v' + x.version + ' ' : '') + (x.summary || '')].join(' | ')).join('\n') : (cur || '');
     const box = document.createElement('div'); box.className = 'editblock';
-    const multi = kind === 'md' || kind === 'lines';
+    const multi = kind === 'md' || kind === 'lines' || kind === 'refs' || kind === 'log';
     box.innerHTML = (kind === 'md' ? atomsBar('eb') : '') + (multi ? `<textarea id="eb" class="${kind === 'md' ? 'md' : ''}"></textarea>` : `<input id="eb" type="text"${kind === 'ids' ? ' list="ef_ids"' : ''}>`)
-      + `<div class="hint">${kind === 'md' ? 'Atoms: ## heading, - bullet, > quote, > [!NOTE] / [!WARNING] / [!TIP], **bold**, \`code\`, [text](https://link). ' : kind === 'lines' ? 'One per line. ' : kind === 'ids' ? 'Card ids, separated by commas. ' : ''}Click outside or press ${multi ? '⌘/Ctrl+Enter' : 'Enter'} to keep, Escape to cancel.</div>`;
+      + `<div class="hint">${kind === 'md' ? 'Atoms: ## heading, - bullet, > quote, > [!NOTE] / [!WARNING] / [!TIP], **bold**, \`code\`, [text](https://link). ' : kind === 'lines' ? 'One per line. ' : kind === 'ids' ? 'Card ids, separated by commas. ' : kind === 'refs' ? 'One per line: title | https://link | note. ' : kind === 'log' ? 'One per line: date | what changed (start with v1.2 to name a version). ' : ''}Click outside or press ${multi ? '⌘/Ctrl+Enter' : 'Enter'} to keep, Escape to cancel.</div>`;
     el.replaceWith(box); editingBlock = box;
     const inp = box.querySelector('#eb'); inp.value = raw; if (multi) autosize(inp);
     if (kind === 'ids') { if (!$('#ef_ids')) { const dl = document.createElement('datalist'); dl.id = 'ef_ids'; document.body.appendChild(dl); } $('#ef_ids').innerHTML = map.nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label)}</option>`).join(''); }
@@ -866,9 +929,11 @@
       if (commit) {
         let v = inp.value;
         if (kind === 'lines') v = v.split('\n').map((x) => x.trim()).filter(Boolean);
+        else if (kind === 'refs') v = v.split('\n').map((x) => x.trim()).filter(Boolean).map((line) => { const [title, url, note] = line.split('|').map((x) => x.trim()); const o = { title: title || url || '' }; if (url) o.url = url; if (note) o.note = note; return o; });
+        else if (kind === 'log') v = v.split('\n').map((x) => x.trim()).filter(Boolean).map((line) => { const i = line.indexOf('|'); const date = i >= 0 ? line.slice(0, i).trim() : ''; let summary = i >= 0 ? line.slice(i + 1).trim() : line; const o = { date: date || new Date().toISOString().slice(0, 10) }; const vm = summary.match(/^v(\S+)\s+(.*)$/); if (vm) { o.version = vm[1]; summary = vm[2]; } o.summary = summary; return o; });
         else if (kind === 'ids') { v = v.split(',').map((x) => x.trim()).filter(Boolean); const bad = v.filter((id) => !nodeById(id)); if (bad.length) { toast('Unknown card id: ' + bad.join(', ')); v = v.filter((id) => nodeById(id)); } }
         else v = kind === 'md' ? v.replace(/\s+$/, '') : v.trim();
-        const changed = JSON.stringify(v) !== JSON.stringify(cur === undefined ? (kind === 'lines' || kind === 'ids' ? [] : '') : cur);
+        const changed = JSON.stringify(v) !== JSON.stringify(cur === undefined ? (kind === 'lines' || kind === 'ids' || kind === 'refs' || kind === 'log' ? [] : '') : cur);
         if (changed) {
           if (r.risk) { const before = JSON.parse(JSON.stringify(map.risks)); if (v === '' || (Array.isArray(v) && !v.length)) delete r.obj[r.key]; else r.obj[r.key] = v; map.risks = map.risks.filter((x) => x.text); recordEdit('risks', before, map.risks); }
           else setField(r.obj, path, r.key, v);
@@ -877,7 +942,7 @@
           if (r.key === 'label' || r.key === 'plain' || path === 'title' || r.risk) { render(); if (path === 'title') { const b = books[current]; if (b) b.title = map.title; } }
         }
       }
-      renderPanel();
+      if (summaryOpen) renderSummary(); else renderPanel();
     };
     inp.addEventListener('keydown', (ev) => { ev.stopPropagation();
       if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
@@ -892,24 +957,27 @@
   // ---- settings: scrolling, colours, names, Databar, saving ----
   function fmtDate(iso) { try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
   function currentPayload() { return books.length > 1 ? books.map((b) => b.data).filter(Boolean) : map; }
+  function changedPaths() { const out = []; books.map((b) => b.data).filter(Boolean).forEach((bk) => { Object.keys((bk._edits && bk._edits.fields) || {}).forEach((k) => out.push((books.length > 1 ? bk.id + ': ' : '') + k)); }); if (system && system._edits) Object.keys(system._edits.fields || {}).forEach((k) => out.push('summary: ' + k.replace(/^system\./, ''))); return out; }
   function buildSelfHTML() {
     const blob = JSON.stringify(currentPayload()).replace(/</g, '\\u003c');
     const re = /(const EMBEDDED = \/\*__EMBED__\*\/)[\s\S]*?(;\n\s*const DEFAULT_MODE)/;
     if (!re.test(PRISTINE)) throw new Error('This page carries no embedded playbook to update. Download the JSON instead.');
     let html = PRISTINE.replace(re, (m, a, b) => a + blob + b);
+    if (system) { const sb = JSON.stringify(system).replace(/</g, '\\u003c'); const sre = /(const SYSTEM = \/\*__SYSTEM__\*\/)[\s\S]*?(;\s*\/\/ \{title)/; if (sre.test(html)) html = html.replace(sre, (m, a, b) => a + sb + b); }
     const t = (system && system.title) || map.title; if (t) html = html.replace(/<title>[^<]*<\/title>/, () => '<title>' + esc(t) + '</title>');
     return html;
   }
   async function saveToArtifact() {
     if (!artifactNS) return;
     const btn = $('#btnSave'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
-    try { await artifactNS.publish(buildSelfHTML()); dirty = false; clearDraft(); toast('Saved. Everyone with the link sees this version.'); }
+    try { const paths = changedPaths(); if (paths.length) { const m = meta(); m.changelog = (m.changelog || []).concat([{ date: new Date().toISOString().slice(0, 10), summary: 'Edited in the page: ' + paths.slice(0, 8).join(', ') + (paths.length > 8 ? ` and ${paths.length - 8} more` : '') }]); }
+      await artifactNS.publish(buildSelfHTML()); dirty = false; clearDraft(); toast('Saved. Everyone with the link sees this version.'); }
     catch (e) { const code = (e && (e.code || e.message)) || ''; 
       toast(/conflict/i.test(code) ? 'Someone else saved first; this page will reload to their version.' : /not_granted|not_writer/i.test(code) ? 'You can view this page but not save to it. Download the JSON instead.' : 'Could not save: ' + code); }
     if (!$('#settings').hidden) renderSettings();
   }
   async function downloadJSON() {
-    const data = JSON.stringify(currentPayload(), null, 2); const name = ((books.length > 1 && system && system.title ? system.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : map.id) || 'playbook') + '.json';
+    const data = JSON.stringify(system ? { system, playbooks: books.map((b) => b.data).filter(Boolean) } : currentPayload(), null, 2); const name = ((books.length > 1 && system && system.title ? system.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : map.id) || 'playbook') + '.json';
     if (downloadsNS) { try { await downloadsNS.save({ filename: name, data }); return; } catch (e) { /* fall through */ } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
@@ -1072,7 +1140,7 @@
     if (story && !ev.target.closest('textarea')) { if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); $('#storyNext').click(); return; } if (ev.key === 'ArrowLeft') { ev.preventDefault(); $('#storyPrev').click(); return; } if (ev.key === 'Escape') { endStory(); return; } }
     if (ev.target.closest && ev.target.closest('.editblock')) return;
     if (ev.target.closest && ev.target.closest('#settings')) { if (ev.key === 'Escape') toggleSettings(false); return; }
-    if (ev.key === 'Escape') { if (!$('#settings').hidden) return toggleSettings(false); selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
+    if (ev.key === 'Escape') { if (!$('#settings').hidden) return toggleSettings(false); if (summaryOpen) return closeSummary(); selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
 
   // ---- theme: set in code (brand.json "mode": auto | light | dark) plus palette overrides; no switch in the page ----
   const root = document.documentElement;
@@ -1135,7 +1203,7 @@
     const embedded = EMBEDDED ? (Array.isArray(EMBEDDED) ? EMBEDDED : [EMBEDDED]) : [];
     if (wantSystem) {
       return fetch(wantSystem).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((s) => {
-        system = { title: s.title, description: s.description, logo: s.logo || null };
+        system = { id: s.id, title: s.title, description: s.description, logo: s.logo || null, summary: s.summary || '', references: s.references || [], changelog: s.changelog || [] };
         const base = new URL(wantSystem, location.href);
         books = (s.playbooks || []).map((p) => typeof p === 'string' ? { title: null, file: new URL(p, base).href } : { title: p.title || null, file: new URL(p.file, base).href });
         if (!books.length) return fail('This system lists no playbooks.');
