@@ -60,7 +60,7 @@ A group has `id`, `type`, `label`, `grain`, `trigger` (manual, on new row, per c
 
 ## Icons
 
-The viewer carries a small set of [Lucide](https://lucide.dev) icons (MIT) inlined in `index.html`: file-text (the summary tab), settings, x, plus, minus, maximize, play, pencil (the hover-to-edit hint), chevron-left, chevron-right, link, info, triangle-alert, lightbulb. `icon('name')` returns the SVG at 16px in the current text colour. To add one, paste the inner paths of `lucide-static/icons/<name>.svg` into the `ICONS` map; no other library is loaded.
+The viewer carries a small set of [Lucide](https://lucide.dev) icons (MIT) inlined in `index.html`: box (the summary tab), settings, x, plus, minus, maximize, play, pencil (the hover-to-edit hint), chevron-left, chevron-right, link, info, triangle-alert, lightbulb. `icon('name')` returns the SVG at 16px in the current text colour. To add one, paste the inner paths of `lucide-static/icons/<name>.svg` into the `ICONS` map; no other library is loaded.
 
 ## Patterns: draw several parts at once
 
