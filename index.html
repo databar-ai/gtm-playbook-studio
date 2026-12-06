@@ -77,7 +77,7 @@
 
   #tabs { display: flex; gap: 4px; overflow-x: auto; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); background: var(--surface); border-bottom: 1px solid var(--line); scrollbar-width: none; }
   #tabs::-webkit-scrollbar { display: none; }
-  #tabs button { border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0; background: transparent; color: var(--muted); padding: 7px 12px; white-space: nowrap; font-size: 13px; }
+  #tabs button { border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0; background: transparent; color: var(--muted); padding: 7px 12px; white-space: nowrap; font-size: 13px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
   #tabs button:hover { color: var(--fg); }
   #tabs button.on { background: var(--bg); color: var(--fg); border-color: var(--line); font-weight: 600; margin-bottom: -1px; }
   .canvas-tools { position: absolute; top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -192,7 +192,6 @@
   aside .callout.tip { background: color-mix(in srgb, var(--ok) 12%, transparent); border-left-color: var(--ok); }
   aside .callout b:first-child { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
   aside code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--bg); padding: 1px 4px; border-radius: 3px; }
-  aside h3 .editlink { float: right; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11px; }
   .atoms { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
   .atoms button { padding: 3px 7px; font-size: 11px; }
   .editform .riskrow { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
@@ -229,6 +228,25 @@
 
   .tools .icon { padding: 5px 10px; font-size: 14px; line-height: 1.4; display: inline-grid; place-items: center; min-width: 38px; }
   #settings { position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 12px 14px 14px; z-index: 6; font-size: 13px; }
+  #settings .close { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; padding: 0; border-radius: 4px; font-size: 16px; line-height: 1; display: grid; place-items: center; }
+  .dbcard { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .dbcard .dbmain { flex: 1; min-width: 0; }
+  .dbcard .dbtitle { font-weight: 600; display: flex; align-items: center; }
+  .dbcard .dbsub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .dbcard button { flex: 0 0 auto; }
+  /* click-to-edit blocks in the panel */
+  .editable { border-radius: 4px; cursor: text; margin-left: -6px; padding: 2px 6px; transition: background .12s; position: relative; }
+  .editable:hover { background: var(--accent-soft); }
+  .editable.empty { color: var(--muted); font-style: italic; }
+  .editable p:last-child, .editable ul:last-child, .editable ol:last-child { margin-bottom: 0; }
+  h2.editable { margin-left: -6px; }
+  .editblock { margin-left: -6px; padding: 4px 6px; border-radius: 4px; background: var(--bg); border: 1px solid var(--accent); }
+  .editblock textarea, .editblock input { width: 100%; box-sizing: border-box; border: 0; background: transparent; padding: 2px 0; font-size: inherit; color: var(--fg); resize: none; outline: none; line-height: 1.4; }
+  .editblock textarea.md { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .editblock .atoms { margin-bottom: 4px; }
+  .editblock .hint { margin-top: 4px; }
+  aside .risk.editable { margin-left: -6px; padding-left: 12px; border-left-width: 2px; }
+  aside .pins { font-size: 12px; color: var(--muted); }
   #settings h4 { margin: 14px 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
   #settings h4:first-child { margin-top: 0; }
   #settings .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
@@ -628,7 +646,7 @@
   function renderTabs() {
     const nav = $('#tabs'); nav.hidden = books.length < 2;
     if (books.length < 2) return;
-    nav.innerHTML = books.map((b, i) => `<button class="${i === current ? 'on' : ''}" data-i="${i}" role="tab" aria-selected="${i === current}">${esc(b.title || ('Playbook ' + (i + 1)))}</button>`).join('');
+    nav.innerHTML = books.map((b, i) => `<button class="${i === current ? 'on' : ''}" data-i="${i}" role="tab" aria-selected="${i === current}" title="${esc(b.title || ('Playbook ' + (i + 1)))}">${esc(b.title || ('Playbook ' + (i + 1)))}</button>`).join('');
     nav.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openBook(+b.dataset.i)));
   }
   function openBook(i) {
@@ -685,14 +703,14 @@
       <h2>${esc(map.title)}</h2>
       <p class="muted">${esc(map.owner ? 'for ' + map.owner : '')}${map.rows ? (map.owner ? ' · ' : '') + map.rows.count + ' ' + esc(map.rows.unit || 'rows') : ''}${map.approver ? ' · approved by ' + esc(map.approver) : ''}</p>
       <p>${esc(map.goal)}</p>
-      <h3>Brief <button class="linkbtn editlink" data-edit="brief">Edit</button></h3><div id="ef_brief_host"></div>${map.brief ? `<div class="brief">${md(map.brief)}</div>` : '<p class="muted">No brief yet.</p>'}
+      <h3>Brief</h3>${editable('brief', 'md', map.brief ? `<div class="brief">${md(map.brief)}</div>` : 'Click to write the brief.', !map.brief)}
       ${containers().length ? `<h3>Where it runs</h3><ul>${containers().map((c) => `<li>${go(c.id)} <span class="muted">${esc(c.type)}${c.grain ? ' of ' + esc(c.grain) : ''}${c.trigger ? ' · ' + esc(c.trigger) : ''}</span></li>`).join('')}</ul>${map.platform ? `<p class="muted" style="font-size:12px">Bound to ${esc(map.platform)}. Attachments name the exact steps; a compiler turns this into tables and flows.</p>` : ''}` : ''}
       ${map.storyline ? `<h3>Storyline</h3><p class="muted">${map.storyline.enabled === false ? 'Off.' : `On, ${(storySteps() || []).length} steps${map.storyline.steps && map.storyline.steps.length ? '' : ' (built from the containers; add storyline.steps to write your own)'}. Clients get a "Walk me through it" button.`}</p>` : ''}
       ${map.parameters && map.parameters.length ? `<h3>Set before running</h3><ul>${map.parameters.map((p) => `<li><b>${esc(p.label)}</b>${p.example ? ` <span class="muted">e.g. ${esc(p.example)}</span>` : ''}</li>`).join('')}</ul>` : ''}
       <h3>Shape</h3>
       <p class="muted">${['source', 'segment', 'signal', 'method', 'message', 'decision', 'destination', 'outcome'].filter((x) => count(x)).map((x) => `${count(x)} ${x}${count(x) === 1 ? '' : 's'}`).join(' · ')}</p>
-      <h3>Assumptions <button class="linkbtn editlink" data-edit="assumptions">Edit</button></h3><div id="ef_assumptions_host"></div>${map.assumptions && map.assumptions.length ? `<ul>${map.assumptions.map((a) => `<li>${mdi(a)}</li>`).join('')}</ul>` : '<p class="muted">None listed.</p>'}
-      <h3>Risks <button class="linkbtn editlink" data-edit="risks">Edit</button></h3><div id="ef_risks_host"></div>${map.risks && map.risks.length ? map.risks.map((r) => `<div class="risk">${mdi(r.text)}${r.nodes && r.nodes.length ? `<div class="muted" style="font-size:12px">${r.nodes.map(go).join(', ')}</div>` : ''}</div>`).join('') : '<p class="muted">None listed.</p>'}
+      <h3>Assumptions</h3>${editable('assumptions', 'lines', map.assumptions && map.assumptions.length ? `<ul>${map.assumptions.map((a) => `<li>${mdi(a)}</li>`).join('')}</ul>` : 'Click to add assumptions, one per line.', !(map.assumptions && map.assumptions.length))}
+      <h3>Risks</h3>${(map.risks || []).map((r, i) => `<div class="risk">${editable('risks.' + i + '.text', 'md', mdi(r.text) || 'Click to describe the risk.', !r.text)}${editable('risks.' + i + '.nodes', 'ids', `<span class="pins">pinned to: ${r.nodes && r.nodes.length ? r.nodes.map(go).join(', ') : 'nothing yet'}</span>`, false)}</div>`).join('')}<p><button class="linkbtn" id="btnAddRisk" style="font-size:12px">+ Add a risk</button></p>
       ${showAttach && t.per ? `<h3>Attachments</h3><p>${esc(map.platform || 'platform')}: <b class="cost">${fmt(t.per)} ${esc(t.unit)} per row</b>${t.total ? `, about <b class="cost">${fmt(t.total)}</b> for ${t.rows} ${esc(map.rows.unit || 'rows')}` : ''}.</p>` : '<h3>Attachments</h3><p class="muted">Switched off. The playbook stands on its own; attachments only say what each method would cost on a given platform.</p>'}
       ${footnote(libraryHTML() + `<h3>How to read it</h3><p class="muted">Left to right: where rows come from, who we treat differently, what we need to know, how we find it out, what we say, what we decide, where it lands, what comes out. Click a node to see its details and the connected steps. Switch to Client view to see what a stakeholder sees.</p>`)}${nodesById()}`;
     wire();
@@ -714,7 +732,7 @@
       <h3>How it works</h3>
       ${steps.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.title)}</b><span class="muted">${esc(s.text)}</span> ${containers().length ? `<button class="linkbtn" data-go="${esc(s.id)}" style="font-size:12px">see steps</button>` : ''}</div></div>`).join('')}
       ${need.length ? `<h3>What we need from you</h3><ul>${need.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${(map.assumptions || []).length || (map.risks || []).length ? `<h3>Things to know</h3><ul>${(map.assumptions || []).map((a) => `<li>${mdi(a)}</li>`).join('')}${(map.risks || []).map((r) => `<li>${mdi(r.text)}</li>`).join('')}</ul>` : ''}
+      ${(map.assumptions || []).length || (map.risks || []).length ? `<h3>Things to know</h3>${editable('assumptions', 'lines', `<ul>${(map.assumptions || []).map((a) => `<li>${mdi(a)}</li>`).join('')}</ul>`, !(map.assumptions || []).length)}${(map.risks || []).map((r, i) => editable('risks.' + i + '.text', 'md', `<ul><li>${mdi(r.text)}</li></ul>`, false)).join('')}` : ''}
       ${footnote(libraryHTML() + `<h3>How to read it</h3><p class="muted">Click any box in the picture to read what it does. Press "Walk me through it" for a guided tour. Switch to Engineer view for the technical detail.</p>`)}`;
     wire();
   }
@@ -723,10 +741,9 @@
     const steps = held.filter((n) => ['segment', 'method', 'message', 'decision'].includes(n.type));
     panel.innerHTML = `
       <button class="close" id="btnClose" aria-label="Close details">×</button>
-      <h2>${esc(c.label)}</h2>
-      <div class="row" style="display:flex;gap:8px;margin-bottom:6px"><button class="linkbtn" data-edit="container" style="font-size:12px">Edit text</button></div><div id="editform"></div>
+      ${editable('containers.' + c.id + '.label', 'line', esc(c.label), false, 'h2')}
       <p class="muted">${isClient() ? (c.grain ? 'one ' + esc(one(c.grain)) + ' at a time' : '') : `${esc(c.type)}${c.grain ? ' · one row = one ' + esc(one(c.grain)) : ''}${c.trigger ? ' · runs: ' + esc(c.trigger) : ''}${c.ref ? ' · deployed as ' + esc(c.ref) : ''}`}</p>
-      ${(isClient() && c.plain) ? `<p>${esc(c.plain)}</p>` : (c.detail ? `<div>${md(c.detail)}</div>` : '')}
+      ${isClient() ? editable('containers.' + c.id + '.plain', 'line', c.plain ? `<p>${esc(c.plain)}</p>` : 'Click to say what this does, in plain words.', !c.plain) : editable('containers.' + c.id + '.detail', 'md', c.detail ? md(c.detail) : 'Click to add detail.', !c.detail)}
       ${previewHTML(c)}
       ${steps.length ? `<h3>Steps in order</h3><ol>${steps.map((n) => `<li>${go(n.id)}${!isClient() && n.attach && showAttach ? ` <span class="cost muted">${fmt(n.attach.cost_per_row || 0)} ${esc(n.attach.unit || '')}</span>` : ''}</li>`).join('')}</ol>` : ''}
       ${held.filter((n) => n.type === 'destination').length ? `<h3>${isClient() ? 'Where it ends up' : 'Goes to'}</h3><ul>${held.filter((n) => n.type === 'destination').map((d) => `<li>${go(d.id)}</li>`).join('')}</ul>` : ''}`;
@@ -737,18 +754,17 @@
     const c = containerOf(n.id);
     panel.innerHTML = `
       <button class="close" id="btnClose" aria-label="Close details">×</button>
-      <h2>${esc(text(n))}</h2>
-      <div class="row" style="display:flex;gap:8px;margin-bottom:6px"><button class="linkbtn" data-edit="node" style="font-size:12px">Edit text</button></div><div id="editform"></div>
+      ${editable('nodes.' + n.id + '.' + (isClient() && n.plain ? 'plain' : 'label'), 'line', esc(text(n)), false, 'h2')}
       <p class="muted">${isClient() ? esc(ROLE[n.type]) : esc(n.type) + (n.kind ? ' · ' + esc(n.kind) : '')}${c ? ` · in ${go(c.id)}` : ''}</p>
-      ${isClient() && n.plain && n.label !== n.plain ? `<p class="muted" style="font-size:12px">${esc(n.label)}</p>` : ''}
-      ${n.detail ? `<div>${md(n.detail)}</div>` : ''}
-      ${n.criteria ? `<h3>Who is in it</h3><p>${esc(n.criteria)}</p>` : ''}
+      ${isClient() && n.plain && n.label !== n.plain ? `<p class="muted" style="font-size:12px">${esc(n.label)}</p>` : (!isClient() ? editable('nodes.' + n.id + '.plain', 'line', n.plain ? `<p class="muted" style="font-size:12px">${esc(n.plain)}</p>` : 'Click to add the plain sentence clients read.', !n.plain) : '')}
+      ${editable('nodes.' + n.id + '.detail', 'md', n.detail ? md(n.detail) : 'Click to add detail.', !n.detail)}
+      ${n.type === 'segment' ? `<h3>Who is in it</h3>${editable('nodes.' + n.id + '.criteria', 'line', n.criteria ? `<p>${esc(n.criteria)}</p>` : 'Click to say who is in this segment.', !n.criteria)}` : ''}
       ${n.sequence && n.sequence.length ? `<h3>The touches, in order</h3><ol>${n.sequence.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
-      ${n.example ? `<p class="muted">Example: ${esc(n.example)}</p>` : ''}
+      ${n.type === 'signal' ? editable('nodes.' + n.id + '.example', 'line', n.example ? `<p class="muted">Example: ${esc(n.example)}</p>` : 'Click to add an example answer.', !n.example) : ''}
       ${n.fields && n.fields.length ? `<h3>${n.type === 'destination' ? 'Each row that lands here has' : 'Each row arrives with'}</h3><ul>${n.fields.map((f) => `<li>${esc(f.label || f.id)}${f.example ? ` <span class="muted">e.g. ${esc(f.example)}</span>` : ''}</li>`).join('')}</ul>` : ''}
-      ${n.answer ? `<h3>A good answer looks like</h3><p>${esc(n.answer)}</p>` : ''}
+      ${n.type === 'signal' ? `<h3>A good answer looks like</h3>${editable('nodes.' + n.id + '.answer', 'line', n.answer ? `<p>${esc(n.answer)}</p>` : 'Click to say what a good answer looks like.', !n.answer)}` : ''}
       ${n.branches ? `<h3>${isClient() ? 'Possible outcomes' : 'Branches'}</h3><ul>${n.branches.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
-      ${!isClient() && n.notes && n.notes.length ? `<h3>Notes</h3><ul>${n.notes.map((x) => `<li>${mdi(x)}</li>`).join('')}</ul>` : ''}
+      ${!isClient() ? `<h3>Notes</h3>${editable('nodes.' + n.id + '.notes', 'lines', n.notes && n.notes.length ? `<ul>${n.notes.map((x) => `<li>${mdi(x)}</li>`).join('')}</ul>` : 'Click to add notes, one per line.', !(n.notes && n.notes.length))}` : ''}
       ${rs.length ? `<h3>${isClient() ? 'Good to know' : 'Risks'}</h3>${rs.map((r) => `<div class="risk">${mdi(r.text)}</div>`).join('')}` : ''}
       ${!isClient() && n.attach ? `<h3>Attachment</h3><div class="attach"><b>${esc(n.attach.provider)}</b> · ${esc(n.attach.name || n.attach.ref)}<br><span class="muted">${esc(n.attach.ref)}</span>${n.attach.cost_per_row != null ? `<br><span class="cost">${fmt(n.attach.cost_per_row)} ${esc(n.attach.unit || '')}</span> per row${n.attach.basis ? ` <span class="muted">(${esc(n.attach.basis)})</span>` : ''}` : ''}${n.attach.inputs ? `<div style="margin-top:6px;font-size:12px">${Object.entries(n.attach.inputs).map(([k, v]) => `<div><b>${esc(k)}</b>: ${esc(v)}</div>`).join('')}</div>` : ''}</div>` : ''}
       ${ins.length ? `<h3>${isClient() ? 'Comes after' : 'Comes from'}</h3><ul>${ins.map((e) => `<li>${go(e.from)} <span class="muted">${esc(EDGE_WORDS[e.kind] || e.kind)}${e.label ? ' · ' + esc(e.label) : ''}</span></li>`).join('')}</ul>` : ''}
@@ -758,62 +774,11 @@
   function wire() {
     const close = $('#btnClose'); if (close) close.addEventListener('click', () => { selected = null; applySelection(); });
     panel.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { selected = b.dataset.go; applySelection(); }));
-    panel.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => {
-      const k = b.dataset.edit; if (k === 'brief' || k === 'assumptions' || k === 'risks') showSectionEditor(k); else showEditForm(k); }));
+    bindEditables();
+    const add = $('#btnAddRisk'); if (add) add.addEventListener('click', () => { const before = JSON.parse(JSON.stringify(map.risks || [])); map.risks = (map.risks || []).concat([{ text: '' }]); recordEdit('risks', before, map.risks); markDirty(); renderPanel(); const el = panel.querySelector(`[data-field="risks.${map.risks.length - 1}.text"]`); if (el) startBlockEdit(el); });
   }
 
-  // ---- the text editor for the sidebar: a text box with the atoms as buttons; the file keeps Markdown ----
-  const ATOMS = [['H', 'Heading', (ta) => atLineStart(ta, '## ')], ['•', 'Bullet', (ta) => atLineStart(ta, '- ')], ['❝', 'Quote', (ta) => atLineStart(ta, '> ')],
-    ['!', 'Callout', (ta) => atLineStart(ta, '> [!NOTE] ')], ['⚠', 'Warning', (ta) => atLineStart(ta, '> [!WARNING] ')], ['B', 'Bold', (ta) => wrapSel(ta, '**', '**')],
-    ['`', 'Code', (ta) => wrapSel(ta, '`', '`')], ['🔗', 'Link', (ta) => wrapSel(ta, '[', '](https://)')]];
-  function atLineStart(ta, prefix) { const v = ta.value, s0 = ta.selectionStart; const ls = v.lastIndexOf('\n', s0 - 1) + 1;
-    ta.value = v.slice(0, ls) + prefix + v.slice(ls); ta.selectionStart = ta.selectionEnd = s0 + prefix.length; ta.focus(); }
-  function wrapSel(ta, a, b) { const v = ta.value, s0 = ta.selectionStart, s1 = ta.selectionEnd; const mid = v.slice(s0, s1) || 'text';
-    ta.value = v.slice(0, s0) + a + mid + b + v.slice(s1); ta.selectionStart = s0 + a.length; ta.selectionEnd = s0 + a.length + mid.length; ta.focus(); }
-  function atomsBar(forId) { return `<div class="atoms" data-for="${forId}">${ATOMS.map(([t, title], i) => `<button type="button" data-atom="${i}" title="${title}">${t}</button>`).join('')}</div>`; }
-  function wireAtoms(host) { host.querySelectorAll('.atoms').forEach((bar) => { const ta = host.querySelector('#' + bar.dataset.for);
-    bar.querySelectorAll('[data-atom]').forEach((b) => b.addEventListener('click', () => ATOMS[+b.dataset.atom][2](ta))); }); }
-  function showSectionEditor(kind) {
-    const host = $('#ef_' + kind + '_host'); if (!host) return;
-    const ids = map.nodes.map((n) => n.id);
-    if (kind === 'brief') {
-      host.innerHTML = `<div class="editform">${atomsBar('ef_brief')}<textarea id="ef_brief" style="min-height:220px">${esc(map.brief || '')}</textarea>
-        <div class="hint">Atoms: ## heading, - bullet, &gt; quote, &gt; [!NOTE] / [!WARNING] / [!TIP] callout, **bold**, \`code\`, [text](https://link).</div>
-        <div class="row"><button class="on" id="efSave">Apply</button><button id="efCancel">Cancel</button></div></div>`;
-    } else if (kind === 'assumptions') {
-      host.innerHTML = `<div class="editform">${atomsBar('ef_assumptions')}<textarea id="ef_assumptions" style="min-height:120px">${esc((map.assumptions || []).join('\n'))}</textarea>
-        <div class="hint">One assumption per line. **bold**, \`code\` and links work inside a line.</div>
-        <div class="row"><button class="on" id="efSave">Apply</button><button id="efCancel">Cancel</button></div></div>`;
-    } else {
-      const rows = (map.risks || []).map((r, i) => riskRow(r, i)).join('');
-      host.innerHTML = `<div class="editform" id="ef_risks_form">${rows}<div class="row"><button id="efAdd">+ Add a risk</button></div>
-        <div class="hint">Each risk is a sentence; "pinned to" takes card ids separated by commas, so the risk shows on those cards.</div>
-        <div class="row"><button class="on" id="efSave">Apply</button><button id="efCancel">Cancel</button></div></div>`;
-      $('#efAdd').addEventListener('click', () => { const n = host.querySelectorAll('.riskrow').length; $('#efAdd').closest('.row').insertAdjacentHTML('beforebegin', riskRow({ text: '', nodes: [] }, n)); wireRiskRows(host); });
-      wireRiskRows(host);
-    }
-    wireAtoms(host);
-    $('#efCancel').addEventListener('click', () => { host.innerHTML = ''; });
-    $('#efSave').addEventListener('click', () => {
-      if (kind === 'brief') { const v = $('#ef_brief').value.trim(); if (v !== (map.brief || '')) { setField(map, 'brief', 'brief', v); markDirty(); } }
-      else if (kind === 'assumptions') { const v = $('#ef_assumptions').value.split('\n').map((x) => x.trim()).filter(Boolean); if (JSON.stringify(v) !== JSON.stringify(map.assumptions || [])) { setField(map, 'assumptions', 'assumptions', v); markDirty(); } }
-      else { const out = []; const bad = [];
-        host.querySelectorAll('.riskrow').forEach((row) => { const text = row.querySelector('textarea').value.trim(); if (!text) return;
-          const nodes = row.querySelector('input').value.split(',').map((x) => x.trim()).filter(Boolean); nodes.forEach((id) => { if (!ids.includes(id)) bad.push(id); });
-          out.push(nodes.length ? { text, nodes } : { text }); });
-        if (bad.length) { toast('Unknown card id: ' + bad.join(', ')); return; }
-        if (JSON.stringify(out) !== JSON.stringify(map.risks || [])) { setField(map, 'risks', 'risks', out); markDirty(); } }
-      render(); renderPanel();
-    });
-    const first = host.querySelector('textarea'); if (first) first.focus();
-  }
-  function riskRow(r, i) { return `<div class="riskrow"><textarea id="ef_risk_${i}" style="min-height:48px" placeholder="The weakest step, honestly">${esc(r.text || '')}</textarea>
-    <input type="text" list="ef_ids" placeholder="pinned to: card ids, comma separated" value="${esc((r.nodes || []).join(', '))}"><div class="row"><button class="linkbtn" data-remove="${i}" style="font-size:12px">Remove</button></div></div>`; }
-  function wireRiskRows(host) { host.querySelectorAll('[data-remove]').forEach((b) => { b.onclick = () => b.closest('.riskrow').remove(); });
-    if (!$('#ef_ids')) { const dl = document.createElement('datalist'); dl.id = 'ef_ids'; document.body.appendChild(dl); }
-    $('#ef_ids').innerHTML = map.nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label)}</option>`).join(''); }
-
-  // ---- editing: double-click a box, or "Edit text" in the panel. Edits live in the file; Settings saves them ----
+  // ---- drafts, the change list, toasts, and double-click editing of a box ----
   function fp(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return str.length + ':' + (h >>> 0).toString(36); }
   function draftKey(m) { return 'playbook-draft-' + ((m && m.id) || 'untitled'); }
   function baseFp() { const b = books[current]; return fp(JSON.stringify(b && b.base ? b.base : map)); }
@@ -861,26 +826,68 @@
     lab.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     lab.addEventListener('click', (ev) => ev.stopPropagation());
   }
-  function showEditForm(kind) {
-    const host = $('#editform'); if (!host) return;
-    const target = kind === 'container' ? containers().find((x) => x.id === selected) : nodeById(selected); if (!target) return;
-    const fields = kind === 'container' ? [['label', 'Name', 'input'], ['plain', 'In plain words (what clients read)', 'input'], ['detail', 'Detail', 'textarea']]
-      : [['label', 'Label', 'input'], ['plain', 'In plain words (what clients read)', 'input'], ['detail', 'Detail', 'textarea']].concat(target.type === 'signal' ? [['answer', 'A good answer looks like', 'input'], ['example', 'Example', 'input']] : []).concat(kind === 'node' ? [['notes', 'Notes, one per line', 'lines']] : []);
-    host.innerHTML = `<div class="editform">${fields.map(([k, lab, el]) => `<label for="ef_${k}">${lab}</label>` + (el === 'textarea' ? atomsBar('ef_' + k) + `<textarea id="ef_${k}">${esc(target[k] || '')}</textarea>` : el === 'lines' ? `<textarea id="ef_${k}" style="min-height:48px">${esc((target[k] || []).join('\n'))}</textarea>` : `<input type="text" id="ef_${k}" value="${esc(target[k] || '')}">`)).join('')}
-      <div class="row"><button class="on" id="efSave">Apply</button><button id="efCancel">Cancel</button><span class="hint">Applies here; use Settings to save or download.</span></div></div>`;
-    wireAtoms(host);
-    $('#efCancel').addEventListener('click', () => { host.innerHTML = ''; });
-    $('#efSave').addEventListener('click', () => {
-      let changed = false;
-      const base = (kind === 'container' ? 'containers.' : 'nodes.') + target.id + '.';
-      fields.forEach(([k, lab, el]) => { const raw = $('#ef_' + k).value;
-        if (el === 'lines') { const v = raw.split('\n').map((x) => x.trim()).filter(Boolean); if (JSON.stringify(v) !== JSON.stringify(target[k] || [])) { setField(target, base + k, k, v); changed = true; } return; }
-        const v = raw.trim(); if (v !== (target[k] || '')) { setField(target, base + k, k, v); changed = true; } });
-      if (!target.label) target.label = 'Untitled';
-      if (changed) markDirty(); render(); applySelection();
-    });
-    $('#ef_label').focus();
+
+  // ---- click-to-edit in the panel: a block swaps to a text box in place; blur or Cmd/Ctrl+Enter keeps it, Escape cancels ----
+  const ATOMS = [['H', 'Heading', (ta) => atLineStart(ta, '## ')], ['•', 'Bullet', (ta) => atLineStart(ta, '- ')], ['❝', 'Quote', (ta) => atLineStart(ta, '> ')],
+    ['!', 'Callout', (ta) => atLineStart(ta, '> [!NOTE] ')], ['⚠', 'Warning', (ta) => atLineStart(ta, '> [!WARNING] ')], ['B', 'Bold', (ta) => wrapSel(ta, '**', '**')],
+    ['`', 'Code', (ta) => wrapSel(ta, '`', '`')], ['🔗', 'Link', (ta) => wrapSel(ta, '[', '](https://)')]];
+  function atLineStart(ta, prefix) { const v = ta.value, s0 = ta.selectionStart; const ls = v.lastIndexOf('\n', s0 - 1) + 1;
+    ta.value = v.slice(0, ls) + prefix + v.slice(ls); ta.selectionStart = ta.selectionEnd = s0 + prefix.length; ta.focus(); autosize(ta); }
+  function wrapSel(ta, a, b) { const v = ta.value, s0 = ta.selectionStart, s1 = ta.selectionEnd; const mid = v.slice(s0, s1) || 'text';
+    ta.value = v.slice(0, s0) + a + mid + b + v.slice(s1); ta.selectionStart = s0 + a.length; ta.selectionEnd = s0 + a.length + mid.length; ta.focus(); autosize(ta); }
+  function autosize(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(28, ta.scrollHeight + 2) + 'px'; }
+  // path → the object that holds the field and the key, so one editor serves title, brief, risks.2.text, nodes.<id>.plain, containers.<id>.detail
+  function resolve(path) {
+    const parts = path.split('.');
+    if ((parts[0] === 'nodes' || parts[0] === 'containers') && parts.length === 3) { const obj = (parts[0] === 'nodes' ? map.nodes : containers()).find((x) => x.id === parts[1]); return obj ? { obj, key: parts[2] } : null; }
+    if (parts[0] === 'risks' && parts.length === 3) { const r = (map.risks || [])[+parts[1]]; return r ? { obj: r, key: parts[2], risk: true } : null; }
+    if (parts[0] === 'client' && parts.length === 2) { map.client = map.client || {}; return { obj: map.client, key: parts[1] }; }
+    return parts.length === 1 ? { obj: map, key: parts[0] } : null;
   }
+  function editable(path, kind, html, empty, tag) { return `<${tag || 'div'} class="editable${empty ? ' empty' : ''}" data-field="${esc(path)}" data-kind="${kind}" title="Click to edit">${html}</${tag || 'div'}>`; }
+  function bindEditables() { panel.querySelectorAll('.editable').forEach((el) => el.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) return; startBlockEdit(el); })); }
+  let editingBlock = null;
+  function startBlockEdit(el) {
+    if (editingBlock || story) return;
+    const path = el.dataset.field, kind = el.dataset.kind, r = resolve(path); if (!r) return;
+    const cur = r.obj[r.key];
+    const raw = kind === 'lines' ? (cur || []).join('\n') : kind === 'ids' ? (cur || []).join(', ') : (cur || '');
+    const box = document.createElement('div'); box.className = 'editblock';
+    const multi = kind === 'md' || kind === 'lines';
+    box.innerHTML = (kind === 'md' ? atomsBar('eb') : '') + (multi ? `<textarea id="eb" class="${kind === 'md' ? 'md' : ''}"></textarea>` : `<input id="eb" type="text"${kind === 'ids' ? ' list="ef_ids"' : ''}>`)
+      + `<div class="hint">${kind === 'md' ? 'Atoms: ## heading, - bullet, > quote, > [!NOTE] / [!WARNING] / [!TIP], **bold**, \`code\`, [text](https://link). ' : kind === 'lines' ? 'One per line. ' : kind === 'ids' ? 'Card ids, separated by commas. ' : ''}Click outside or press ${multi ? '⌘/Ctrl+Enter' : 'Enter'} to keep, Escape to cancel.</div>`;
+    el.replaceWith(box); editingBlock = box;
+    const inp = box.querySelector('#eb'); inp.value = raw; if (multi) autosize(inp);
+    if (kind === 'ids') { if (!$('#ef_ids')) { const dl = document.createElement('datalist'); dl.id = 'ef_ids'; document.body.appendChild(dl); } $('#ef_ids').innerHTML = map.nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label)}</option>`).join(''); }
+    wireAtoms(box); inp.focus(); if (!multi) inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length);
+    let done = false;
+    const finish = (commit) => {
+      if (done) return; done = true; editingBlock = null;
+      if (commit) {
+        let v = inp.value;
+        if (kind === 'lines') v = v.split('\n').map((x) => x.trim()).filter(Boolean);
+        else if (kind === 'ids') { v = v.split(',').map((x) => x.trim()).filter(Boolean); const bad = v.filter((id) => !nodeById(id)); if (bad.length) { toast('Unknown card id: ' + bad.join(', ')); v = v.filter((id) => nodeById(id)); } }
+        else v = kind === 'md' ? v.replace(/\s+$/, '') : v.trim();
+        const changed = JSON.stringify(v) !== JSON.stringify(cur === undefined ? (kind === 'lines' || kind === 'ids' ? [] : '') : cur);
+        if (changed) {
+          if (r.risk) { const before = JSON.parse(JSON.stringify(map.risks)); if (v === '' || (Array.isArray(v) && !v.length)) delete r.obj[r.key]; else r.obj[r.key] = v; map.risks = map.risks.filter((x) => x.text); recordEdit('risks', before, map.risks); }
+          else setField(r.obj, path, r.key, v);
+          if (r.key === 'label' && !r.obj.label) r.obj.label = 'Untitled';
+          markDirty();
+          if (r.key === 'label' || r.key === 'plain' || path === 'title' || r.risk) { render(); if (path === 'title') { const b = books[current]; if (b) b.title = map.title; } }
+        }
+      }
+      renderPanel();
+    };
+    inp.addEventListener('keydown', (ev) => { ev.stopPropagation();
+      if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+      else if (ev.key === 'Enter' && (!multi || ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); finish(true); } });
+    inp.addEventListener('input', () => { if (multi) autosize(inp); });
+    inp.addEventListener('blur', () => setTimeout(() => { if (!done && !box.contains(document.activeElement)) finish(true); }, 120));
+  }
+  function atomsBar(forId) { return `<div class="atoms" data-for="${forId}">${ATOMS.map(([t, title], i) => `<button type="button" data-atom="${i}" title="${title}" tabindex="-1">${t}</button>`).join('')}</div>`; }
+  function wireAtoms(host) { host.querySelectorAll('.atoms').forEach((bar) => { const ta = host.querySelector('#' + bar.dataset.for);
+    bar.querySelectorAll('[data-atom]').forEach((b) => { b.addEventListener('mousedown', (ev) => ev.preventDefault()); b.addEventListener('click', () => ATOMS[+b.dataset.atom][2](ta)); }); }); }
 
   // ---- settings: scrolling, colours, names, Databar, saving ----
   function fmtDate(iso) { try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
@@ -920,6 +927,7 @@
     const pal = map.palette || 'violet', theme = root.dataset.theme || 'system', db = databarStatus;
     const dbLine = db && db.connected != null ? (db.connected ? `Connected${db.via ? ' via ' + esc(db.via) : ''}` : 'Not connected') : 'Unknown';
     s.innerHTML = `
+      <button class="close" id="setClose" aria-label="Close settings">×</button>
       <h4>Trackpad and mouse wheel</h4>
       <div class="seg" role="group" aria-label="Scroll behaviour"><button data-scroll="zoom" class="${scrollMode === 'zoom' ? 'on' : ''}">Zooms</button><button data-scroll="pan" class="${scrollMode === 'pan' ? 'on' : ''}">Moves the canvas</button></div>
       <div class="hint" style="margin-top:4px">${scrollMode === 'pan' ? 'Pinch, or hold Ctrl / ⌘ while scrolling, to zoom.' : 'Drag the background to move around.'}</div>
@@ -931,10 +939,10 @@
       <label for="setGoal">Description</label><textarea id="setGoal">${esc(map.goal || '')}</textarea>
       <label for="setHeadline">Headline for clients</label><input type="text" id="setHeadline" value="${esc((map.client && map.client.headline) || '')}">
       <label for="setSummary">Summary for clients</label><textarea id="setSummary">${esc((map.client && map.client.summary) || '')}</textarea>
-      <div class="row" style="margin-top:8px"><button id="setApply" class="on">Apply</button><span class="hint">Double-click any box in the picture to change its words.</span></div>
+      <div class="row" style="margin-top:8px"><button id="setApply" class="on">Apply</button><span class="hint">Double-click a box in the picture, or click any text in the panel, to edit it in place.</span></div>
       <h4>Databar</h4>
-      <div class="row"><span><span class="status-dot ${db && db.connected != null ? (db.connected ? 'ok' : 'off') : ''}"></span>${dbLine}${db && db.checked ? ` <span class="hint">· ${db.live ? 'checked' : 'as of'} ${esc(fmtDate(db.checked))}</span>` : ''}</span><span style="flex:1"></span><button id="dbCheck">Check</button></div>
-      <div class="hint">${db && db.checkFailed ? 'This page cannot check on its own. On the machine with the project, run <code>pb doctor &lt;project&gt;</code>, or rebuild the page with <code>pb build</code>, which stamps the status. ' : ''}${db && db.connected ? 'The agent can see the live catalogue of sources and enrichments, put a cost on each step, test 3 rows and build this for real.' : 'Connect Databar to see which data points exist for each step, put a cost on every step, test 3 rows and build it for real: <code>./install.sh &lt;project&gt; --databar</code> (MCP) or <code>pip install databar</code> (CLI).'}</div>
+      <div class="dbcard"><div class="dbmain"><div class="dbtitle"><span class="status-dot ${db && db.connected != null ? (db.connected ? 'ok' : 'off') : ''}"></span>${dbLine}</div><div class="dbsub">${db && db.checked ? `${db.live ? 'Checked' : 'As of'} ${esc(fmtDate(db.checked))}` : 'Not checked yet'}${db && db.checkFailed ? ' · could not check from this page' : ''}</div></div><button id="dbCheck">Check</button></div>
+      <div class="hint" style="margin-top:6px">${db && db.checkFailed ? 'On the machine with the project, run <code>pb doctor &lt;project&gt;</code>, or rebuild the page with <code>pb build</code>, which stamps the status. ' : ''}${db && db.connected ? 'The agent can see the live catalogue of sources and enrichments, put a cost on each step, test 3 rows and build this for real.' : 'Connect Databar to see which data points exist for each step, put a cost on every step, test 3 rows and build it for real: <code>./install.sh &lt;project&gt; --databar</code> (MCP) or <code>pip install databar</code> (CLI).'}</div>
       <h4>Changes</h4>
       <div class="row">${artifactNS ? '<button id="btnSave" class="on">Save to this page</button>' : ''}<button id="btnDownload">Download JSON</button></div>
       <div class="hint">${dirty ? 'Unsaved changes.' + (artifactNS ? ' Save writes a new version of this page for everyone with the link.' : ' They are kept in this browser; download the JSON to keep them for good.') : 'No unsaved changes.'} Every change is recorded by field, so <code>pb pull</code> merges just those into the project file.</div>`;
@@ -948,6 +956,7 @@
       const b = books[current]; if (b) b.title = map.title;
       if (changed) markDirty(); renderHeader(); renderPanel(); renderSettings(); });
     $('#dbCheck').addEventListener('click', checkDatabar);
+    $('#setClose').addEventListener('click', () => toggleSettings(false));
     const sv = $('#btnSave'); if (sv) sv.addEventListener('click', saveToArtifact);
     $('#btnDownload').addEventListener('click', downloadJSON);
   }
@@ -1061,7 +1070,8 @@
   window.addEventListener('resize', () => { if (map) fit(); });
   document.addEventListener('keydown', (ev) => {
     if (story && !ev.target.closest('textarea')) { if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); $('#storyNext').click(); return; } if (ev.key === 'ArrowLeft') { ev.preventDefault(); $('#storyPrev').click(); return; } if (ev.key === 'Escape') { endStory(); return; } }
-    if (ev.target.closest && (ev.target.closest('#settings') || ev.target.closest('.editform'))) { if (ev.key === 'Escape') toggleSettings(false); return; }
+    if (ev.target.closest && ev.target.closest('.editblock')) return;
+    if (ev.target.closest && ev.target.closest('#settings')) { if (ev.key === 'Escape') toggleSettings(false); return; }
     if (ev.key === 'Escape') { if (!$('#settings').hidden) return toggleSettings(false); selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
 
   // ---- theme: set in code (brand.json "mode": auto | light | dark) plus palette overrides; no switch in the page ----
