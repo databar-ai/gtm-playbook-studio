@@ -65,7 +65,10 @@
   header .goal.open { display: block; -webkit-line-clamp: unset; }
   button.more { background: none; border: 0; padding: 0; color: var(--muted); font-size: 12px; white-space: nowrap; flex: 0 0 auto; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
   button.more:hover { color: var(--fg); text-decoration-color: var(--muted); }
-  header .goal { color: var(--muted); font-size: 13px; line-height: 1.35; max-width: 80ch; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  header button.more { opacity: 0; transition: opacity .15s; }
+  header .goalrow:hover button.more, header button.more:focus-visible, header .goal.open + button.more { opacity: 1; }
+  @media (hover: none) { header button.more { opacity: 1; } }
+  header .goal { color: var(--muted); font-size: 13px; line-height: 1.35; flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   header .tools { flex: 0 0 auto; }
   .chip { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .chip.approved, .chip.live { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
