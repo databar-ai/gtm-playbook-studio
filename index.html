@@ -114,7 +114,9 @@
   main { flex: 1; display: flex; min-height: 0; position: relative; }
   #stage { flex: 1; min-width: 0; position: relative; touch-action: none; cursor: grab; }
   #stage.dragging { cursor: grabbing; }
-  svg { width: 100%; height: 100%; display: block; }
+  #svg { width: 100%; height: 100%; display: block; }
+  .ic { display: inline-block; vertical-align: -2px; flex: 0 0 auto; }
+  button .ic { pointer-events: none; }
   .zoomcluster { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 14px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
   .zoomcluster button { border: 0; border-radius: 0; padding: 0; width: 40px; height: 34px; font-size: 13px; display: grid; place-items: center; }
   .zoomcluster button + button { border-top: 1px solid var(--line); }
