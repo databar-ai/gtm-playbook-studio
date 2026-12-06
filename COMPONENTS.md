@@ -58,6 +58,10 @@ Several arrows of one kind between the same two cards merge into one; different 
 
 A group has `id`, `type`, `label`, `grain`, `trigger` (manual, on new row, per company row, API, nightly), `holds[]` (card ids) and, after deployment, `ref`. A card sits in at most one group; outcomes and notes may float outside.
 
+## Icons
+
+The viewer carries a small set of [Lucide](https://lucide.dev) icons (MIT) inlined in `index.html`: file-text (the summary tab), settings, x, plus, minus, maximize, play, pencil (the hover-to-edit hint), chevron-left, chevron-right, link, info, triangle-alert, lightbulb. `icon('name')` returns the SVG at 16px in the current text colour. To add one, paste the inner paths of `lucide-static/icons/<name>.svg` into the `ICONS` map; no other library is loaded.
+
 ## Patterns: draw several parts at once
 
 `./pb patterns` lists them; `./pb pattern <name> <file> --id <prefix> --set key=value …` drops one into a playbook with consistent ids. See `patterns/README.md`. Write a playbook as a handful of patterns, then adjust words; do not hand-write thirty cards.
