@@ -7,8 +7,10 @@
   pb build <system.json | playbook.json> [--engineer] [--out <file.html>]
                                                    bundle the viewer; default out: build/<id>.html next to the input;
                                                    stamps whether Databar is connected here and writes databar-status.json beside it
-  pb pull <page.html | playbook.json> [--into <folder or playbook.json>]
-                                                   copy edits made in a saved page (or a downloaded JSON) back into the playbook files
+  pb pull <page.html | playbook.json> [--into <folder or playbook.json>] [--prefer page|file]
+                                                   merge the edits made in a saved page (or a downloaded JSON) into the playbook files,
+                                                   field by field; a field changed on both sides is reported and kept from the file
+                                                   unless --prefer page
   pb status [<project>]                            print the Databar connection status as JSON
   pb patterns                                      list the patterns (several parts drawn at once)
   pb pattern <name> <playbook.json> --id <prefix> [--set key=value ...] [--into <group id>]
@@ -143,9 +145,58 @@ EMBED_RE = re.compile(r"const EMBEDDED = /\*__EMBED__\*/(.*?);\n\s*const DEFAULT
 TEXT_KEYS = ("title", "goal", "label", "plain", "detail", "answer", "example", "client", "palette", "brief")
 
 
+def get_path(pb, path):
+    parts = path.split(".")
+    if parts[0] in ("nodes", "containers") and len(parts) == 3:
+        item = next((x for x in pb.get(parts[0], []) if x.get("id") == parts[1]), None)
+        return (item.get(parts[2]) if item else None), item is not None
+    cur = pb
+    for k in parts:
+        if not isinstance(cur, dict) or k not in cur: return None, True
+        cur = cur[k]
+    return cur, True
+
+
+def set_path(pb, path, value):
+    parts = path.split(".")
+    if parts[0] in ("nodes", "containers") and len(parts) == 3:
+        item = next((x for x in pb.get(parts[0], []) if x.get("id") == parts[1]), None)
+        if item is None: return False
+        if value in (None, "", []): item.pop(parts[2], None)
+        else: item[parts[2]] = value
+        return True
+    cur = pb
+    for k in parts[:-1]:
+        cur = cur.setdefault(k, {})
+    if value in (None, "", []): cur.pop(parts[-1], None)
+    else: cur[parts[-1]] = value
+    return True
+
+
+def same(a, b):
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def merge_edits(target, pb, edits, prefer):
+    """Apply the page's change list to the project file. Returns (applied, skipped, conflicts, missing)."""
+    applied, skipped, conflicts, missing = [], [], [], []
+    for path, ch in (edits.get("fields") or {}).items():
+        cur, exists = get_path(target, path)
+        if not exists: missing.append(path); continue
+        src, _ = get_path(pb, path)
+        want = ch.get("to") if "to" in ch else src
+        if same(cur, want): skipped.append(path); continue
+        if same(cur, ch.get("from")) or cur in (None, "", []):
+            set_path(target, path, want); applied.append(path); continue
+        if prefer == "page": set_path(target, path, want); applied.append(path + " (page won)")
+        else: conflicts.append((path, cur, want))
+    return applied, skipped, conflicts, missing
+
+
 def cmd_pull(args):
-    if not args: die("pb pull <page.html | playbook.json> [--into <folder or playbook.json>]")
-    into = opt(args, "--into")
+    if not args: die("pb pull <page.html | playbook.json> [--into <folder or playbook.json>] [--prefer page|file]")
+    into = opt(args, "--into"); prefer = opt(args, "--prefer", "file")
+    if prefer not in ("page", "file"): die("--prefer takes page or file")
     src = pathlib.Path(args[0])
     text = src.read_text()
     if src.suffix.lower() in (".html", ".htm"):
@@ -156,32 +207,42 @@ def cmd_pull(args):
         data = json.loads(text)
     pbs = data if isinstance(data, list) else [data]
     dest = pathlib.Path(into) if into else pathlib.Path(".")
+    any_conflict = False
     for pb in pbs:
         pid = pb.get("id") or "playbook"
-        if dest.suffix == ".json" and len(pbs) == 1: target = dest
-        elif (dest / "playbooks").is_dir(): target = dest / "playbooks" / f"{pid}.json"
-        else: target = dest / f"{pid}.json"
-        before = json.load(open(target)) if target.exists() else None
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
-        if before is None: print(f"wrote {target} (new)"); continue
-        changes = []
-        for k in ("title", "goal", "palette"):
-            if before.get(k) != pb.get(k): changes.append(k)
-        if before.get("client") != pb.get("client"): changes.append("client")
-        bn = {n["id"]: n for n in before.get("nodes", [])}
-        for n in pb.get("nodes", []):
-            o = bn.get(n["id"])
-            if o is None: changes.append(f"+{n['id']}"); continue
-            for k in ("label", "plain", "detail", "answer", "example"):
-                if o.get(k) != n.get(k): changes.append(f"{n['id']}.{k}")
-        bc = {c["id"]: c for c in before.get("containers", [])}
-        for c in pb.get("containers", []):
-            o = bc.get(c["id"])
-            if o:
-                for k in ("label", "plain", "detail"):
-                    if o.get(k) != c.get(k): changes.append(f"{c['id']}.{k}")
-        print(f"wrote {target}: " + (f"{len(changes)} change(s): " + ", ".join(changes[:12]) + (" …" if len(changes) > 12 else "") if changes else "no text changes"))
+        edits = pb.pop("_edits", None)
+        if dest.suffix == ".json" and len(pbs) == 1: target_path = dest
+        elif (dest / "playbooks").is_dir(): target_path = dest / "playbooks" / f"{pid}.json"
+        else: target_path = dest / f"{pid}.json"
+        if not target_path.exists():
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            target_path.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
+            print(f"wrote {target_path} (new file, taken whole from the page)"); continue
+        target = json.load(open(target_path))
+        if edits and edits.get("fields") and not edits.get("whole"):
+            applied, skipped, conflicts, missing = merge_edits(target, pb, edits, prefer)
+            target.pop("_edits", None)
+            target_path.write_text(json.dumps(target, indent=2, ensure_ascii=False) + "\n")
+            print(f"{target_path}: merged {len(applied)} change(s)" + (f": {', '.join(applied[:12])}" + (" …" if len(applied) > 12 else "") if applied else "") + (f"; {len(skipped)} already matched" if skipped else ""))
+            for path in missing: print(f"  skipped {path}: that card no longer exists in the file")
+            for path, cur, want in conflicts:
+                any_conflict = True
+                print(f"  CONFLICT {path}: the file says {json.dumps(cur, ensure_ascii=False)[:90]} and the page says {json.dumps(want, ensure_ascii=False)[:90]}; kept the file. Re-run with --prefer page to take the page's.")
+        else:
+            why = "the page replaced its whole playbook (Edit JSON)" if edits and edits.get("whole") else "the page carries no change list (built before merging existed)"
+            before = target
+            target_path.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
+            changes = []
+            for k in ("title", "goal", "palette", "brief", "assumptions", "risks", "client"):
+                if not same(before.get(k), pb.get(k)): changes.append(k)
+            bn = {n["id"]: n for n in before.get("nodes", [])}
+            for n in pb.get("nodes", []):
+                o = bn.get(n["id"])
+                if o is None: changes.append(f"+{n['id']}"); continue
+                for k in ("label", "plain", "detail", "answer", "example", "notes"):
+                    if not same(o.get(k), n.get(k)): changes.append(f"{n['id']}.{k}")
+            print(f"{target_path}: replaced whole file ({why}); " + (f"{len(changes)} difference(s): " + ", ".join(changes[:12]) + (" …" if len(changes) > 12 else "") if changes else "no differences"))
+    if any_conflict: sys.exit(1)
 
 
 def load_deny(path):
@@ -243,7 +304,7 @@ def cmd_client_copy(args):
     out = opt(args, "--out")
     src = pathlib.Path(args[0])
     pb = json.load(open(src))
-    pb.pop("parameters", None); pb.pop("assumptions", None); pb.pop("approver", None); pb.pop("owner", None)
+    pb.pop("parameters", None); pb.pop("assumptions", None); pb.pop("approver", None); pb.pop("owner", None); pb.pop("_edits", None)
     nodes = []
     for n in pb.get("nodes", []):
         n.pop("attach", None); n.pop("providers", None); n.pop("notes", None)

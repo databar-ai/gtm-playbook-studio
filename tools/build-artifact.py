@@ -41,6 +41,7 @@ if system_path:
 if len(outs) != 1 or not srcs: print(__doc__); sys.exit(2)
 out = outs[0]
 pbs = [json.load(open(s)) for s in srcs]
+for _pb in pbs: _pb.pop("_edits", None)  # the change list belongs to a saved page, never to a fresh build
 html = (root / "index.html").read_text()
 payload = pbs[0] if len(pbs) == 1 else pbs
 blob = json.dumps(payload, ensure_ascii=False).replace("</script", "<\\/script")
