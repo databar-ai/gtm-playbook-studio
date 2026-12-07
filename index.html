@@ -146,7 +146,7 @@
   .storycard p { margin: 0 0 12px; font-size: 14px; }
   .storycard .storynav { display: flex; gap: 8px; align-items: center; }
   body.story .zoomcluster, body.story .legend, body.story .canvas-tools, body.story #tabs { display: none; }
-  body.story .node.dim { opacity: .22; }
+  body.story #nodes foreignObject.dim { opacity: .22; }
   body.story .edge.dim { opacity: .08; }
   body.story .group:not(.selected) { opacity: .35; }
   .legend h4 { grid-column: 1 / -1; margin: 6px 0 2px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
@@ -176,17 +176,22 @@
   /* shapes: rect (default), round (a pill), diamond (a decision) */
   .node.shape-round { border-radius: 999px; align-items: center; justify-content: center; text-align: center; padding: 10px 22px; }
   .node.shape-round .eyebrow { justify-content: center; }
-  .node.shape-diamond { position: relative; padding: 0; border: 0; box-shadow: none; background: var(--dec-line); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); display: block; border-radius: 0; }
-  .node.shape-diamond .dfill { position: absolute; inset: 2px; background: var(--dec-bg); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-  .node.shape-diamond .dtext { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px 44px; gap: 3px; }
+  /* the diamond itself is an SVG polygon (.dshape) drawn under the card; the card only holds the words. WebKit cannot paint clip-path or positioned boxes inside a transformed foreignObject. */
+  .node.shape-diamond { padding: 8px 44px; border: 0; box-shadow: none; background: transparent; border-radius: 0; align-items: center; justify-content: center; text-align: center; }
+  .node.shape-diamond .dtext { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; }
+  .dshape { fill: var(--dec-bg); stroke: var(--dec-line); stroke-width: 2; stroke-linejoin: round; }
+  .dshape.selected { fill: var(--accent); stroke: var(--accent); }
+  .dshape.dim { opacity: .35; }
+  body.story .dshape.dim { opacity: .22; }
   .node.shape-diamond .dtext .eyebrow { justify-content: center; }
-  .node.shape-diamond.selected { outline: none; background: var(--accent); }
+  .node.shape-diamond.selected { outline: none; }
   .node.shape-diamond.editing .label, .node.shape-diamond .label[contenteditable] { background: var(--surface); }
   .legend i.diamond { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0; }
   .legend i.round { border-radius: 999px; }
   .node.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .node.dim { opacity: .35; }
-  .node.source .eyebrow, .node.destination .eyebrow, body.client .node.source .eyebrow, body.client .node.destination .eyebrow { color: inherit; opacity: .82; }
+  /* WebKit misplaces opacity layers inside a transformed foreignObject, so dimming lives on the foreignObject element itself. */
+  #nodes foreignObject.dim { opacity: .35; }
+  .node.source .eyebrow, .node.destination .eyebrow, body.client .node.source .eyebrow, body.client .node.destination .eyebrow { color: inherit; color: color-mix(in srgb, currentColor 82%, transparent); }
 
   .edge { fill: none; stroke: var(--muted); stroke-width: 1.3; opacity: .7; }
   .edge.fallback { stroke-dasharray: 5 4; }
@@ -208,13 +213,12 @@
   /* stacks: a folded card with two cards peeking under it; open, a tinted column */
   .node.stack { background: var(--met-bg); border-color: var(--met-line); }
   .node.stack .ways { font-size: 11px; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .node.stack .chev { display: inline-flex; transform: rotate(90deg); }
+  .node.stack .chev { display: inline-flex; }
   .stackpeek { fill: var(--met-bg); stroke: var(--met-line); stroke-width: 1; rx: 4; }
   .stackframe { fill: var(--met-bg); fill-opacity: .45; stroke: var(--met-line); stroke-width: 1.2; rx: 6; cursor: pointer; }
   .stackframe.selected { stroke: var(--accent); stroke-width: 2; }
   .stacklabel { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 9px 10px 4px; line-height: 1.35; box-sizing: border-box; }
   .stacklabel .fold { flex: none; display: inline-flex; align-items: center; gap: 3px; text-transform: none; letter-spacing: 0; font-weight: 500; margin-top: 1px; }
-  .stacklabel .fold .ic { transform: rotate(-90deg); }
   .node .text { font-size: 12px; font-weight: 400; color: var(--muted); line-height: 1.35; margin-top: 3px; }
   .node.titled .label { font-weight: 600; }
 
@@ -289,6 +293,7 @@
   #buildpop textarea#buildPrompt { min-height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.45; }
   header .build { display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 4px; font-weight: 500; white-space: nowrap; }
   header .build:hover, header .build.on { background: var(--accent); color: #fff; }
+  header .build .txts { display: none; }
   #settings .close, #buildpop .close { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; padding: 0; border-radius: 4px; font-size: 16px; line-height: 1; display: grid; place-items: center; }
   .dbcard { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
   .dbcard .dbmain { flex: 1; min-width: 0; }
@@ -338,8 +343,13 @@
   body.stacked #handle { flex: 0 0 26px; cursor: ns-resize; border-right: 0; border-bottom: 1px solid var(--line); }
   body.stacked #handle span { width: 44px; height: 5px; }
   @media (max-width: 760px) {
-    header { gap: 8px; padding-block: 8px; }
-    header .goal { display: none; }
+    header { gap: 6px 8px; padding-block: 8px; flex-wrap: wrap; }
+    .titleblock { flex: 1 1 100%; }
+    header .goalrow { display: none; }
+    header .tools { flex: 1 1 100%; justify-content: flex-end; }
+    header .build .txt { display: none; }
+    header .build .txts { display: inline; }
+    header .build { padding: 0 8px; }
     #logo { height: 28px; max-width: 90px; }
     header h1 { font-size: 14px; }
     .tools button { padding: 5px 8px; font-size: 12px; }
@@ -349,7 +359,7 @@
     .storycard { width: calc(100% - 24px); bottom: 10px; padding: 12px; }
     .storycard h3 { font-size: 15px; } .storycard p { font-size: 13px; }
   }
-  @media (prefers-reduced-motion: no-preference) { .node { transition: opacity .15s; } .edge { transition: opacity .15s, stroke .15s; } }
+  @media (prefers-reduced-motion: no-preference) { #nodes foreignObject, .dshape { transition: opacity .15s; } .edge { transition: opacity .15s, stroke .15s; } }
 </style>
 
 <header>
@@ -359,7 +369,7 @@
     <div class="goalrow"><div class="goal" id="goal"></div><button class="more" id="goalMore" hidden>Show more</button></div>
   </div>
   <div class="tools">
-    <button id="btnBuild" class="build" data-tip="A ready prompt that builds this playbook on Databar" aria-expanded="false" aria-controls="buildpop"></button>
+    <button id="btnBuild" class="build" aria-label="Build with Databar" data-tip="A ready prompt that builds this playbook on Databar" aria-expanded="false" aria-controls="buildpop"></button>
     <div class="seg" role="group" aria-label="View mode"><button id="modeClient">Client view</button><button id="modeEng">Engineer view</button></div>
     <button id="btnSettings" class="icon" data-tip="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settings"></button>
   </div>
@@ -4267,7 +4277,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
 
   // ---- icons: a small set from Lucide (MIT, lucide.dev), inlined so the page needs no network for them.
   //      icon('settings') gives an <svg>; add a name by pasting the inner paths of lucide-static/icons/<name>.svg ----
-  const ICONS = {"chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 16v-4\" /><path d=\"M12 8h.01\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" /><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" /><path d=\"M3 16v3a2 2 0 0 0 2 2h3\" /><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />", "minus": "<path d=\"M5 12h14\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />"};
+  const ICONS = {"chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "chevron-up": "<path d=\"m18 15-6-6-6 6\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 16v-4\" /><path d=\"M12 8h.01\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" /><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" /><path d=\"M3 16v3a2 2 0 0 0 2 2h3\" /><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />", "minus": "<path d=\"M5 12h14\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />"};
   // The Databar mark (a trademark of Databar, not part of the Apache grant): the Build button only.
   const DATABAR_MARK = "M30.317 7.99C33.535 6.173 36.753 6.173 39.972 7.99L59.731 19.151C62.953 20.97 64.564 23.7 64.564 27.34L64.564 49.66C64.564 53.3 62.953 56.03 59.731 57.849L39.972 69.01C36.753 70.827 33.535 70.827 30.317 69.01L10.557 57.849C7.336 56.03 5.725 53.3 5.725 49.66L5.725 27.34C5.725 23.7 7.336 20.97 10.557 19.151ZM32.058 63.304C32.281 51.651 35.227 42.391 40.896 35.525C41.279 35.06 41.678 34.602 42.093 34.151C31.14 35.508 20.989 34.207 11.638 30.247L11.638 49.66C11.638 51.067 12.261 52.123 13.508 52.828ZM37.02 13.012C35.769 12.306 34.519 12.306 33.269 13.012L13.508 24.172C13.454 24.203 13.4 24.235 13.347 24.268C22.621 28.421 32.834 29.563 43.987 27.692C47.645 27.079 51.182 26.173 54.598 24.975C55.355 24.709 56.077 24.438 56.764 24.163ZM38.478 63.164L56.78 52.828C58.027 52.123 58.651 51.067 58.651 49.66L58.651 30.092C53.116 32.674 48.878 35.745 45.938 39.306C41.196 45.05 38.709 53.003 38.478 63.164Z";
   function databarMark(size) { const h = size || 16; const w = Math.round(h * 0.926); return `<svg class="ic" xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="4.72 5.63 60.84 65.74" fill="currentColor" aria-hidden="true"><path d="${DATABAR_MARK}"/></svg>`; }
@@ -4330,21 +4340,21 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   // ---- nodes ----
   function nodeHTML(n) {
     if (n.type === 'stack') { const st = n._stack, kids = (st.holds || []).map(nodeById).filter(Boolean);
-      return `<div class="node stack titled" data-id="${esc(st.id)}" tabindex="0" role="button" aria-expanded="false"><div class="eyebrow"><span>${kids.length} ways, in order</span><span class="chev">${icon('chevron-right', 12)}</span></div><div class="label">${esc(st.label)}</div>${st.plain ? `<div class="text">${esc(st.plain)}</div>` : ''}${kids.length ? `<div class="ways">${kids.map((k) => esc(k.label)).join(' · ')}</div>` : ''}</div>`; }
+      return `<div class="node stack titled" data-id="${esc(st.id)}" tabindex="0" role="button" aria-expanded="false"><div class="eyebrow"><span>${kids.length} ways, in order</span><span class="chev">${icon('chevron-down', 12)}</span></div><div class="label">${esc(st.label)}</div>${st.plain ? `<div class="text">${esc(st.plain)}</div>` : ''}${kids.length ? `<div class="ways">${kids.map((k) => esc(k.label)).join(' · ')}</div>` : ''}</div>`; }
     const kind = !isClient() && n.type === 'method' && n.kind ? ' · ' + n.kind : '';
     const badge = !isClient() && showAttach && n.attach && n.attach.cost_per_row != null ? `<span class="badge">${fmt(n.attach.cost_per_row)} ${esc(n.attach.unit || '')}</span>` : '';
     const warn = !isClient() && risksFor(n.id).length ? '<span class="warnmark" title="has a listed risk">!</span>' : '';
     const eyebrowText = isClient() ? ROLE[n.type] : n.type + kind;
     const eyebrow = n.type === 'note' ? '' : `<div class="eyebrow"><span>${esc(eyebrowText)}</span><span>${badge}${warn}</span></div>`;
     const shape = shapeOf(n);
-    if (shape === 'diamond') return `<div class="node ${n.type} shape-diamond" data-id="${esc(n.id)}" tabindex="0" role="button"><div class="dfill"></div><div class="dtext">${eyebrow}<div class="label">${esc(text(n))}</div></div></div>`;
+    if (shape === 'diamond') return `<div class="node ${n.type} shape-diamond" data-id="${esc(n.id)}" tabindex="0" role="button"><div class="dtext">${eyebrow}<div class="label">${esc(text(n))}</div></div></div>`;
     const body = titledText(n);
     if (body) return `<div class="node ${n.type} titled${shape === 'round' ? ' shape-round' : ''}" data-id="${esc(n.id)}" tabindex="0" role="button">${eyebrow}<div class="label">${esc(n.label)}</div><div class="text">${esc(body)}</div></div>`;
     return `<div class="node ${n.type}${shape === 'round' ? ' shape-round' : ''}" data-id="${esc(n.id)}" tabindex="0" role="button">${eyebrow}<div class="label">${esc(text(n))}</div></div>`;
   }
   // card: "titled" draws the short label as a title and the plain sentence (or the detail) under it in secondary type
   function titledText(n) { if (n.card !== 'titled' || shapeOf(n) === 'diamond') return ''; return n.plain || (n.detail || '').split(/\n\s*\n/)[0] || ''; }
-  function stackHeadHTML(st) { return `<div class="stacklabel" data-id="${esc(st.id)}"><span>${esc(st.label)} · ${(st.holds || []).length} ways</span><span class="fold">${icon('chevron-right', 12)}fold</span></div>`; }
+  function stackHeadHTML(st) { return `<div class="stacklabel" data-id="${esc(st.id)}"><span>${esc(st.label)} · ${(st.holds || []).length} ways</span><span class="fold">${icon('chevron-up', 12)}fold</span></div>`; }
   function measureStackHead(st) { const m = $('#measure'); m.innerHTML = `<div style="width:${NODE_W + STACK_SIDE * 2}px">${stackHeadHTML(st)}</div>`; return Math.max(STACK_TOP, m.firstChild.firstChild.offsetHeight + 2); }
   function shapeOf(n) { const s = n.shape; if (s === 'diamond' || s === 'round' || s === 'rect') return s; return n.type === 'decision' ? 'diamond' : 'rect'; }
   function measure(n) {
@@ -4509,6 +4519,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       const r = pos[n.id]; if (!r) return; const fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
       const folded = n.type === 'stack';
       if (folded) [[8, 10], [4, 5]].forEach(([dx, dy]) => { const pk = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); pk.setAttribute('x', r.x + dx); pk.setAttribute('y', r.y + dy); pk.setAttribute('width', r.w - 2 * dx); pk.setAttribute('height', r.h - 10); pk.setAttribute('class', 'stackpeek'); gNodes.appendChild(pk); });
+      if (shapeOf(n) === 'diamond') { const pg = document.createElementNS('http://www.w3.org/2000/svg', 'polygon'); pg.setAttribute('points', `${r.x + r.w / 2},${r.y} ${r.x + r.w},${r.y + r.h / 2} ${r.x + r.w / 2},${r.y + r.h} ${r.x},${r.y + r.h / 2}`); pg.setAttribute('class', 'dshape'); pg.dataset.id = n.id; gNodes.appendChild(pg); }
       fo.setAttribute('x', r.x); fo.setAttribute('y', r.y); fo.setAttribute('width', r.w); fo.setAttribute('height', folded ? r.h - 10 : r.h);
       fo.innerHTML = nodeHTML(n); const div = fo.firstChild;
       if (folded) {
@@ -4641,7 +4652,8 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const active = !!(selected || focusSet);
     gGroups.querySelectorAll('.group').forEach((r) => r.classList.toggle('selected', focusSet ? focusSet.has(r.dataset.id) : r.dataset.id === selected));
     gGroups.querySelectorAll('.stackframe').forEach((r) => r.classList.toggle('selected', r.dataset.id === selected));
-    gNodes.querySelectorAll('.node').forEach((d) => { d.classList.toggle('selected', !focusSet && d.dataset.id === selected); d.classList.toggle('dim', active && !hot.has(d.dataset.id)); });
+    gNodes.querySelectorAll('.node').forEach((d) => { d.classList.toggle('selected', !focusSet && d.dataset.id === selected); const dm = active && !hot.has(d.dataset.id); d.classList.toggle('dim', dm); const fo = d.closest('foreignObject'); if (fo) fo.classList.toggle('dim', dm); });
+    gNodes.querySelectorAll('.dshape').forEach((p) => { p.classList.toggle('selected', !focusSet && p.dataset.id === selected); p.classList.toggle('dim', active && !hot.has(p.dataset.id)); });
     gEdges.querySelectorAll('.edge').forEach((p) => { const on = active && ((selC || (selS && stackIsOpen(selS)) || focusSet) ? (hot.has(p.dataset.from) && hot.has(p.dataset.to)) : (p.dataset.from === selected || p.dataset.to === selected));
       p.classList.toggle('hot', !!on); p.classList.toggle('dim', active && !on); p.setAttribute('marker-end', on ? 'url(#arrowhot)' : 'url(#arrow)'); });
     if (!focusSet) renderPanel();
@@ -5087,9 +5099,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   $('#zoomIn').addEventListener('click', () => { const r = stage.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, view.k * 1.25); });
   $('#zoomOut').addEventListener('click', () => { const r = stage.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, view.k / 1.25); });
   function fit() { if (anim) { cancelAnimationFrame(anim); anim = null; } const W = stage.clientWidth, H = stage.clientHeight;
-    if (isPhone()) { // fit to height, start at the left edge; the reader swipes sideways
-      const k = Math.min(1.1, (H - 44) / bounds.h); view = { k, x: Math.max(8, (W - bounds.w * k) / 2), y: (H - 36 - bounds.h * k) / 2 }; return applyView(); }
-    const k = Math.min(1, (W - 32) / bounds.w, (H - 56) / bounds.h);
+    const ph = isPhone(); const k = Math.min(1, (W - (ph ? 16 : 32)) / bounds.w, (H - (ph ? 44 : 56)) / bounds.h);
     view = { k, x: (W - bounds.w * k) / 2, y: (H - bounds.h * k) / 2 - 12 }; applyView(); }
   let drag = null; const touches = new Map(); let pinch = null;
   function zoomAt(px, py, k2) { k2 = Math.min(3, Math.max(.2, k2)); view.x = px - (px - view.x) * (k2 / view.k); view.y = py - (py - view.y) * (k2 / view.k); view.k = k2; applyView(); }
@@ -5148,13 +5158,13 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
 
   $('#btnSettings').innerHTML = icon('settings'); $('#zoomIn').innerHTML = icon('plus'); $('#zoomOut').innerHTML = icon('minus');
   $('#btnStory').innerHTML = icon('play', 14) + ' Walk me through it';
-  $('#btnBuild').innerHTML = databarMark(16) + ' Build with Databar';
+  $('#btnBuild').innerHTML = databarMark(16) + '<span class="txt"> Build with Databar</span><span class="txts"> Build</span>';
   // ---- tooltips: data-tip on any element shows the text below it; tabs use it for their full title ----
   let tipTimer = null;
   function showTip(el) { const text = el.dataset.tip; if (!text) return; let t = $('#tip'); if (!t) { t = document.createElement('div'); t.id = 'tip'; document.body.appendChild(t); }
     t.textContent = text; t.hidden = false; const r = el.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(window.innerWidth - t.offsetWidth - 8, r.left + r.width / 2 - t.offsetWidth / 2)) + 'px'; t.style.top = (r.bottom + 6) + 'px'; }
   function hideTip() { const t = $('#tip'); if (t) t.hidden = true; if (tipTimer) { clearTimeout(tipTimer); tipTimer = null; } }
-  document.addEventListener('mouseover', (ev) => { const el = ev.target.closest && ev.target.closest('[data-tip]'); if (!el) return; if (tipTimer) clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(el), 150); });
+  document.addEventListener('mouseover', (ev) => { if (!window.matchMedia('(hover: hover)').matches) return; const el = ev.target.closest && ev.target.closest('[data-tip]'); if (!el) return; if (tipTimer) clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(el), 150); });
   document.addEventListener('mouseout', (ev) => { const el = ev.target.closest && ev.target.closest('[data-tip]'); if (el) hideTip(); });
   document.addEventListener('mousedown', hideTip); window.addEventListener('scroll', hideTip, true);
   // ---- controls ----
