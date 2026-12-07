@@ -118,8 +118,8 @@
   .canvas-tools { position: absolute; top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .canvas-tools.right { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); }
   .canvas-tools button { font-size: 12px; padding: 5px 9px; box-shadow: var(--shadow); }
-  .canvas-tools button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-  .canvas-tools button:disabled:hover { border-color: var(--line); }
+  .canvas-tools button:disabled, .canvas-tools button.off { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .canvas-tools button:disabled:hover, .canvas-tools button.off:hover { border-color: var(--line); }
   .costpill { font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 5px 9px; font-weight: 600; font-variant-numeric: tabular-nums; }
   body.client #canvasTools { display: none; }
   main { flex: 1; display: flex; min-height: 0; position: relative; }
@@ -377,7 +377,7 @@
     </svg>
     <div id="empty" hidden>Loading playbook…</div>
     <div class="canvas-tools" id="canvasTools">
-      <button id="btnAttach" aria-pressed="false" title="Show which platform step runs each box and what it costs per row">Show platform steps &amp; cost</button>
+      <button id="btnAttach" aria-pressed="false" data-tip="Show which platform step runs each box and what it costs per row">Show platform steps &amp; cost</button>
       <span class="costpill" id="costPill" hidden></span>
     </div>
     <div class="canvas-tools right">
@@ -4561,8 +4561,9 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const hasAttach = map.nodes.some((n) => n.attach);
     $('#btnAttach').classList.toggle('on', showAttach); $('#btnAttach').setAttribute('aria-pressed', String(showAttach));
     $('#btnAttach').textContent = (showAttach ? 'Hide ' : 'Show ') + (plat ? plat + ' steps & cost' : 'platform steps & cost');
-    $('#btnAttach').disabled = !hasAttach;
-    $('#btnAttach').title = hasAttach ? 'Show which platform step runs each box and what it costs per row' : 'Nothing in this playbook is attached to a platform yet';
+    // not the disabled attribute: a disabled button gets no hover, so its reason would never show
+    $('#btnAttach').classList.toggle('off', !hasAttach); $('#btnAttach').setAttribute('aria-disabled', String(!hasAttach));
+    $('#btnAttach').dataset.tip = hasAttach ? 'Show which platform step runs each box and what it costs per row' : 'Nothing in this playbook is attached to a platform yet. Build with Databar attaches each step and puts a cost on it.';
     $('#costPill').hidden = !(showAttach && t.per);
     if (showAttach && t.per) $('#costPill').textContent = `${fmt(t.per)} ${t.unit}/row` + (t.total ? ` · about ${fmt(t.total)} for ${t.rows} ${map.rows.unit || 'rows'}` : '');
     $('#btnEdit').hidden = isClient();
@@ -5162,7 +5163,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   $('#modeEng').addEventListener('click', () => setMode('engineer'));
   $('#btnFit').addEventListener('click', fit);
   $('#goalMore').addEventListener('click', () => { const g = $('#goal'); const open = g.classList.toggle('open'); $('#goalMore').textContent = open ? 'Show less' : 'Show more'; });
-  $('#btnAttach').addEventListener('click', () => { showAttach = !showAttach; render(); fit(); });
+  $('#btnAttach').addEventListener('click', () => { if ($('#btnAttach').classList.contains('off')) { toast('Nothing in this playbook is attached to a platform yet. Build with Databar attaches each step and puts a cost on it.'); return; } showAttach = !showAttach; render(); fit(); });
   $('#btnEdit').addEventListener('click', () => { $('#json').value = JSON.stringify(map, null, 2); $('#err').textContent = ''; $('#editor').hidden = false; });
   $('#btnCancel').addEventListener('click', () => { $('#editor').hidden = true; });
   $('#btnApply').addEventListener('click', () => {
