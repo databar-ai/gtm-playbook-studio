@@ -14,7 +14,7 @@ Also: `./pb fetch <url> --out <folder>/brief` saves a Google Doc, Sheet (one CSV
 
 ## Draw with parts and patterns
 
-`COMPONENTS.md` is the parts sheet: nine card types, three shapes (a decision is a diamond, a round card is a start or end), eleven arrow kinds, five group types. `./pb patterns` lists the shapes that come up in every playbook; `./pb pattern <name> <file> --id <prefix> --set key=value …` drops one in with consistent ids. Start from `start-and-finish`, add one pattern per question, then adjust words. Do not hand-write thirty cards.
+`COMPONENTS.md` is the parts sheet: nine card types, three shapes (a decision is a diamond, a round card is a start or end), eleven arrow kinds, five group types. `./pb patterns` lists the shapes that come up in every playbook; `./pb pattern <name> <file> --id <prefix> --set key=value …` drops one in with consistent ids. Start from `start-and-finish`, add one pattern per question, then adjust words. Do not hand-write thirty cards. Three or more ways of answering one question (a waterfall of providers) go in a `stack`: one folded card that opens into a column on a click; the `waterfall` pattern makes one, add the extra ways to its `holds`.
 
 ## The summary tab
 

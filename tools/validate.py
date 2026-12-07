@@ -66,10 +66,24 @@ def validate(m):
             if n["type"] in ("source", "segment", "method", "message", "decision", "destination") and nid not in seen:
                 p.append(f"rule 6: {n['type']} '{n['label']}' is in no container")
     cids = {c.get("id") for c in m.get("containers", [])}
+    sids, stacked = set(), {}
+    for s in m.get("stacks", []) or []:
+        sid = s.get("id")
+        if not sid or not s.get("label"): p.append(f"stack missing id/label: {s}"); continue
+        if sid in ids or sid in cids or sid in sids: p.append(f"stack id clashes with another id: {sid}")
+        sids.add(sid)
+        holds = s.get("holds") or []
+        if len(holds) < 2: p.append(f"stack {sid}: holds fewer than two cards")
+        for nid in holds:
+            if nid not in ids: p.append(f"stack {sid} holds unknown node {nid}")
+            elif nid in stacked: p.append(f"node {nid} is in two stacks ({stacked[nid]}, {sid})")
+            stacked[nid] = sid
+        homes = {seen.get(nid) for nid in holds if nid in ids}
+        if len(homes) > 1: p.append(f"stack {sid}: its cards sit in different containers; a stack lives inside one")
     for i, st in enumerate((m.get("storyline") or {}).get("steps", [])):
         if not st.get("title") or not st.get("focus"): p.append(f"storyline step {i+1}: needs title and focus[]")
         for f in st.get("focus", []):
-            if f not in ids and f not in cids: p.append(f"storyline step {i+1}: unknown id {f}")
+            if f not in ids and f not in cids and f not in sids: p.append(f"storyline step {i+1}: unknown id {f}")
     risky = {nid for r in m.get("risks", []) for nid in r.get("nodes", [])}
     # critique rules
     for nid, n in ids.items():

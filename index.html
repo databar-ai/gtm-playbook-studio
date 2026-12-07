@@ -203,6 +203,14 @@
   .group.selected { stroke: var(--accent); stroke-width: 2; opacity: 1; }
   .grouplabel { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; fill: var(--muted); cursor: pointer; }
   .grouplabel tspan.kind { font-weight: 500; letter-spacing: 0; text-transform: none; }
+  /* stacks: a folded card with two cards peeking under it; open, a tinted column */
+  .node.stack { background: var(--met-bg); border-color: var(--met-line); }
+  .node.stack .ways { font-size: 11px; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .node.stack .chev { display: inline-flex; transform: rotate(90deg); }
+  .stackpeek { fill: var(--met-bg); stroke: var(--met-line); stroke-width: 1; rx: 4; }
+  .stackframe { fill: var(--met-bg); fill-opacity: .45; stroke: var(--met-line); stroke-width: 1.2; rx: 6; cursor: pointer; }
+  .stackframe.selected { stroke: var(--accent); stroke-width: 2; }
+  .stacklabel { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; fill: var(--muted); cursor: pointer; }
 
   #rail { width: var(--railw, 360px); flex: 0 0 var(--railw, 360px); max-width: 70%; border-left: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: row; min-height: 0; min-width: 12px; }
   #panel { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding-block: 14px; padding-left: 16px; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -413,9 +421,10 @@
   const SYSTEM = /*__SYSTEM__*/null; // {title, description, logo, summary, references, changelog} of the system this file holds, set by the build or loaded from ?system=
   let brand = BRAND, system = SYSTEM;
   const CREDIT = { text: 'Made with', tool: { name: 'playbook-master', url: 'https://github.com/databar-ai/playbook-master' }, runs: { name: 'Databar', url: 'https://databar.ai/?utm_source=playbook-master&utm_medium=viewer&utm_campaign=credit' } };
-  const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22;
+  const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22, STACK_TOP = 30, STACK_GAP = 10, STACK_PAD = 10;
   const $ = (s) => document.querySelector(s);
   const vp = $('#viewport'), gEdges = $('#edges'), gNodes = $('#nodes'), gGroups = $('#groups'), gLabels = $('#labels'), stage = $('#stage'), panel = $('#panel');
+  let stackState = {}, stackSlots = {}; // stacks: id -> open?; id -> {kids, hs, h} for the open ones
   let map = null, pos = {}, groups = {}, selected = null, showAttach = false, library = [], currentFile = null, mode = 'engineer';
   let books = [], current = -1; // every playbook this page can show: {title, file?, data?}
   let story = null, focusSet = null, anim = null; // walkthrough state
@@ -451,6 +460,17 @@
   function containers() { return map.containers || []; }
   function containerOf(nid) { return containers().find((c) => (c.holds || []).includes(nid)); }
   function isContainer(id) { return containers().some((c) => c.id === id); }
+  // stacks: several cards that do one job (a waterfall of providers), folded into one card until clicked
+  function stacks() { return map.stacks || []; }
+  function stackOf(nid) { return stacks().find((s) => (s.holds || []).includes(nid)); }
+  function isStack(id) { return stacks().some((s) => s.id === id); }
+  function stackIsOpen(s) { return s.id in stackState ? stackState[s.id] : !!s.open; }
+  function drawId(id) { const s = stackOf(id); return s && !stackIsOpen(s) ? s.id : id; }
+  function stackNode(s) { return { id: s.id, type: 'stack', label: s.label, plain: s.plain, _stack: s }; }
+  function drawNodes() { const out = visibleNodes().filter((n) => { const s = stackOf(n.id); return !s || stackIsOpen(s); }); stacks().forEach((s) => { if (!stackIsOpen(s) && (s.holds || []).some(nodeById)) out.push(stackNode(s)); }); return out; }
+  function drawEdges() { const seen = new Set(), out = []; map.edges.forEach((e) => { const f = drawId(e.from), t = drawId(e.to); if (f === t) return; const k = f + '|' + t + '|' + e.kind; if (seen.has(k)) return; seen.add(k); out.push(f === e.from && t === e.to ? e : { ...e, from: f, to: t }); }); return out; }
+  function setStackOpen(s, open) { stackState[s.id] = open; selected = s.id; render(); }
+  function openStacksFor(set) { let changed = false; stacks().forEach((s) => { if (!stackIsOpen(s) && (set.has(s.id) || (s.holds || []).some((id) => set.has(id)))) { stackState[s.id] = true; changed = true; } }); if (changed) render(); }
   function one(g) { g = (g || 'record').trim(); if (g === 'people') return 'person'; if (g.endsWith('ies')) return g.slice(0, -3) + 'y'; if (/(ch|sh|ss|x|z)es$/.test(g)) return g.slice(0, -2); return g.endsWith('s') ? g.slice(0, -1) : g; }
   function nodeById(id) { return map.nodes.find((x) => x.id === id); }
   function nameOf(id) { const n = nodeById(id); return n ? text(n) : id; }
@@ -482,6 +502,8 @@
 
   // ---- nodes ----
   function nodeHTML(n) {
+    if (n.type === 'stack') { const st = n._stack, kids = (st.holds || []).map(nodeById).filter(Boolean);
+      return `<div class="node stack" data-id="${esc(st.id)}" tabindex="0" role="button" aria-expanded="false"><div class="eyebrow"><span>${kids.length} ways, in order</span><span class="chev">${icon('chevron-right', 12)}</span></div><div class="label">${esc(text(n))}</div>${kids.length ? `<div class="ways">${kids.map((k) => esc(text(k))).join(' · ')}</div>` : ''}</div>`; }
     const kind = !isClient() && n.type === 'method' && n.kind ? ' · ' + n.kind : '';
     const badge = !isClient() && showAttach && n.attach && n.attach.cost_per_row != null ? `<span class="badge">${fmt(n.attach.cost_per_row)} ${esc(n.attach.unit || '')}</span>` : '';
     const warn = !isClient() && risksFor(n.id).length ? '<span class="warnmark" title="has a listed risk">!</span>' : '';
@@ -497,33 +519,46 @@
     if (shapeOf(n) === 'diamond') { // the text must fit inside the diamond, so measure it at the narrower inner width
       m.innerHTML = `<div class="node ${n.type}" style="width:${NODE_W - 88}px;padding:0;border:0;box-shadow:none"><div class="eyebrow">x</div><div class="label">${esc(text(n))}</div></div>`;
       const t = m.firstChild.offsetHeight; return Math.max(96, Math.round(t * 2.6)); }
-    m.innerHTML = nodeHTML(n); return Math.max(shapeOf(n) === 'round' ? 56 : 44, m.firstChild.offsetHeight + 2);
+    m.innerHTML = nodeHTML(n); const h = Math.max(shapeOf(n) === 'round' ? 56 : 44, m.firstChild.offsetHeight + 2); return n.type === 'stack' ? h + 10 : h; // +10: the cards peeking under a folded stack
   }
 
   // ---- layout: dagre for positions, then our own pass for group padding, overlap and edges ----
   function doLayout() {
-    const nodes = visibleNodes(); const ids = new Set(nodes.map((n) => n.id));
+    const nodes = drawNodes(); const ids = new Set(nodes.map((n) => n.id));
     const g = new dagre.graphlib.Graph({ multigraph: true, compound: true });
     g.setGraph({ rankdir: 'LR', nodesep: 30, ranksep: 110, marginx: 20, marginy: 20 });
     g.setDefaultEdgeLabel(() => ({}));
     containers().forEach((c) => g.setNode(c.id, {}));
-    nodes.forEach((n) => g.setNode(n.id, { width: NODE_W, height: measure(n) }));
-    nodes.forEach((n) => { const c = containerOf(n.id); if (c) g.setParent(n.id, c.id); });
-    map.edges.forEach((e, i) => { if (ids.has(e.from) && ids.has(e.to)) g.setEdge(e.from, e.to, {}, 'e' + i); });
+    // a stack is one slot in the layout: folded, it is a single card; open, its cards sit in a column inside the slot
+    const slots = {};
+    stacks().forEach((s) => { if (!stackIsOpen(s)) return; const kids = (s.holds || []).filter((id) => ids.has(id)); if (!kids.length) return;
+      const hs = kids.map((id) => measure(nodeById(id))); slots[s.id] = { kids, hs, h: STACK_TOP + hs.reduce((x, y) => x + y, 0) + STACK_GAP * (hs.length - 1) + STACK_PAD }; });
+    const inSlot = new Set(Object.values(slots).flatMap((x) => x.kids));
+    nodes.forEach((n) => { if (!inSlot.has(n.id)) g.setNode(n.id, { width: NODE_W, height: measure(n) }); });
+    Object.entries(slots).forEach(([id, x]) => g.setNode(id, { width: NODE_W, height: x.h }));
+    const parentOf = (id) => { const st = stacks().find((x) => x.id === id); const c = containerOf(st ? (st.holds || [])[0] : id); return c ? c.id : null; };
+    g.nodes().forEach((id) => { if (isContainer(id)) return; const p = parentOf(id); if (p) g.setParent(id, p); });
+    const slotId = (id) => (inSlot.has(id) ? stackOf(id).id : id);
+    drawEdges().forEach((e, i) => { const f = slotId(e.from), t = slotId(e.to); if (f !== t && g.hasNode(f) && g.hasNode(t)) g.setEdge(f, t, {}, 'e' + i); });
     dagre.layout(g);
-    pos = {}; nodes.forEach((n) => { const l = g.node(n.id); pos[n.id] = { x: l.x - l.width / 2, y: l.y - l.height / 2, w: l.width, h: l.height }; });
+    pos = {}; g.nodes().forEach((id) => { if (isContainer(id)) return; const l = g.node(id); pos[id] = { x: l.x - l.width / 2, y: l.y - l.height / 2, w: l.width, h: l.height }; });
+    Object.entries(slots).forEach(([id, x]) => { let y = pos[id].y + STACK_TOP; x.kids.forEach((k, i) => { pos[k] = { x: pos[id].x, y, w: NODE_W, h: x.hs[i] }; y += x.hs[i] + STACK_GAP; }); });
+    stackSlots = slots;
+    const withKids = (id) => (slots[id] ? [id].concat(slots[id].kids) : [id]);
+    const boundId = (id) => { const st = stackOf(id); return st ? st.id : id; };
     // group boxes from children, with room for the title band
     groups = {};
     containers().forEach((c) => {
-      const kids = (c.holds || []).filter((id) => pos[id]); if (!kids.length) return;
+      const kids = [...new Set((c.holds || []).map(boundId))].filter((id) => pos[id]); if (!kids.length) return;
       const x0 = Math.min(...kids.map((id) => pos[id].x)) - PAD_X, y0 = Math.min(...kids.map((id) => pos[id].y)) - PAD_TOP;
       const x1 = Math.max(...kids.map((id) => pos[id].x + pos[id].w)) + PAD_X, y1 = Math.max(...kids.map((id) => pos[id].y + pos[id].h)) + PAD_BOTTOM;
-      groups[c.id] = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, kids };
+      groups[c.id] = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, kids: kids.flatMap(withKids) };
     });
-    // push items down until nothing overlaps vertically (items = groups + free nodes), top to bottom
+    // push items down until nothing overlaps vertically (items = groups + free slots and nodes), top to bottom
     const items = [];
     Object.entries(groups).forEach(([id, r]) => items.push({ id, r, nodes: r.kids }));
-    nodes.filter((n) => !containerOf(n.id)).forEach((n) => items.push({ id: n.id, r: pos[n.id], nodes: [n.id] }));
+    const covered = new Set(items.flatMap((it) => it.nodes));
+    Object.keys(pos).forEach((id) => { if (covered.has(id) || inSlot.has(id)) return; items.push({ id, r: { ...pos[id] }, nodes: withKids(id) }); });
     items.sort((a, b) => a.r.y - b.r.y);
     const placed = [];
     for (const it of items) {
@@ -533,7 +568,6 @@
       if (d > 0) { it.r.y += d; it.nodes.forEach((id) => { pos[id].y += d; }); }
       placed.push(it);
     }
-    // ensure group box frames still match children after shifts (children moved with the group; free nodes moved themselves)
     const allX = Object.values(pos).map((p) => p.x + p.w).concat(Object.values(groups).map((r) => r.x + r.w));
     const allY = Object.values(pos).map((p) => p.y + p.h).concat(Object.values(groups).map((r) => r.y + r.h));
     bounds = { w: Math.max(...allX) + 20, h: Math.max(...allY) + 20 };
@@ -561,18 +595,22 @@
       const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       rect.setAttribute('x', r.x); rect.setAttribute('y', r.y); rect.setAttribute('width', r.w); rect.setAttribute('height', r.h);
       rect.setAttribute('class', 'group ' + c.type); rect.dataset.id = c.id;
-      rect.addEventListener('click', (ev) => { ev.stopPropagation(); select(c.id); });
       const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       t.setAttribute('x', r.x + 12); t.setAttribute('y', r.y + 22); t.setAttribute('class', 'grouplabel');
       const kind = isClient() ? (c.grain ? `one ${esc(one(c.grain))} at a time` : '') : `${esc(c.type)}${c.grain ? ' of ' + esc(c.grain) : ''}${c.trigger ? ' · ' + esc(c.trigger) : ''}`;
-      t.innerHTML = `${esc(c.label)}${kind ? ` <tspan class="kind">· ${kind}</tspan>` : ''}`;
-      t.addEventListener('click', (ev) => { ev.stopPropagation(); select(c.id); });
+      t.innerHTML = `${esc(c.label)}${kind ? ` <tspan class="kind">· ${kind}</tspan>` : ''}`; t.dataset.id = c.id;
       gGroups.appendChild(rect); gGroups.appendChild(t);
     });
+    stacks().forEach((st) => { const r = stackSlots[st.id] && pos[st.id]; if (!r) return;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', r.x - 6); rect.setAttribute('y', r.y); rect.setAttribute('width', r.w + 12); rect.setAttribute('height', r.h); rect.setAttribute('class', 'stackframe'); rect.dataset.id = st.id;
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('x', r.x + 4); t.setAttribute('y', r.y + 19); t.setAttribute('class', 'stacklabel'); t.dataset.id = st.id;
+      t.textContent = `${st.label} · ${(st.holds || []).length} ways · fold`;
+      gGroups.appendChild(rect); gGroups.appendChild(t); });
     // edges: several edges of the same kind between one pair of boxes merge into one arrow with a joined label;
     // different kinds between the same pair are spread apart with staggered labels
     const byPair = {};
-    map.edges.forEach((e) => { if (!pos[e.from] || !pos[e.to]) return; (byPair[e.from + '>' + e.to] = byPair[e.from + '>' + e.to] || []).push(e); });
+    drawEdges().forEach((e) => { if (!pos[e.from] || !pos[e.to]) return; (byPair[e.from + '>' + e.to] = byPair[e.from + '>' + e.to] || []).push(e); });
     const drawList = [];
     Object.values(byPair).forEach((list) => {
       const kinds = new Set(list.map((e) => e.kind));
@@ -593,7 +631,7 @@
     };
     spread((d) => d.e.from + '|' + (d.an.p0.x > d.a.x ? 'R' : 'L'), 'p0', 'p1', 'from');
     spread((d) => d.e.to + '|' + (d.an.p1.x > d.b.x ? 'R' : 'L'), 'p1', 'p0', 'to');
-    const allRects = visibleNodes().map((n) => ({ id: n.id, ...pos[n.id] }));
+    const allRects = drawNodes().filter((n) => pos[n.id]).map((n) => ({ id: n.id, ...pos[n.id] }));
     function obstacle(d) {
       const { p0, p1 } = d.an; if (!d.an.h) return null;
       const lo = Math.min(p0.x, p1.x), hi = Math.max(p0.x, p1.x);
@@ -634,13 +672,20 @@
         gLabels.appendChild(bg); gLabels.appendChild(tx);
       }
     });
-    visibleNodes().forEach((n) => {
-      const r = pos[n.id]; const fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
-      fo.setAttribute('x', r.x); fo.setAttribute('y', r.y); fo.setAttribute('width', r.w); fo.setAttribute('height', r.h);
+    drawNodes().forEach((n) => {
+      const r = pos[n.id]; if (!r) return; const fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+      const folded = n.type === 'stack';
+      if (folded) [[8, 10], [4, 5]].forEach(([dx, dy]) => { const pk = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); pk.setAttribute('x', r.x + dx); pk.setAttribute('y', r.y + dy); pk.setAttribute('width', r.w - 2 * dx); pk.setAttribute('height', r.h - 10); pk.setAttribute('class', 'stackpeek'); gNodes.appendChild(pk); });
+      fo.setAttribute('x', r.x); fo.setAttribute('y', r.y); fo.setAttribute('width', r.w); fo.setAttribute('height', folded ? r.h - 10 : r.h);
       fo.innerHTML = nodeHTML(n); const div = fo.firstChild;
-      div.addEventListener('click', (ev) => { ev.stopPropagation(); select(n.id); });
-      div.addEventListener('dblclick', (ev) => { ev.stopPropagation(); ev.preventDefault(); startInlineEdit(n, div); });
-      div.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(n.id); } if (ev.key === 'F2') { ev.preventDefault(); startInlineEdit(n, div); } });
+      if (folded) {
+        div.addEventListener('click', (ev) => { ev.stopPropagation(); setStackOpen(n._stack, true); });
+        div.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setStackOpen(n._stack, true); } });
+      } else {
+        div.addEventListener('click', (ev) => { ev.stopPropagation(); select(n.id); });
+        div.addEventListener('dblclick', (ev) => { ev.stopPropagation(); ev.preventDefault(); startInlineEdit(n, div); });
+        div.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(n.id); } if (ev.key === 'F2') { ev.preventDefault(); startInlineEdit(n, div); } });
+      }
       gNodes.appendChild(fo);
     });
     renderLegend(); applySelection(); renderHeader();
@@ -656,7 +701,7 @@
       .concat(map.edges.some((e) => e.kind === 'fan_out') ? [line('', 3, 'one row becomes many')] : []).join('');
     const area = (dash, text) => `<span class="area"><svg viewBox="0 0 34 14"><rect x="1" y="1" width="32" height="12" rx="2" stroke-dasharray="${dash}"></rect></svg>${text}</span>`;
     const kinds = new Set(containers().map((c) => c.type));
-    const areas = [].concat(kinds.has('table') ? [area('', 'a table')] : []).concat(kinds.has('flow') ? [area('5 3', 'a flow, one record at a time')] : []).concat(kinds.has('tool') ? [area('2 2', 'an outside tool')] : []).concat(kinds.has('sheet') ? [area('', 'a spreadsheet')] : []).concat(kinds.has('agent') ? [area('6 2 2 2', 'an agent')] : []).join('');
+    const areas = [].concat(kinds.has('table') ? [area('', 'a table')] : []).concat(kinds.has('flow') ? [area('5 3', 'a flow, one record at a time')] : []).concat(kinds.has('tool') ? [area('2 2', 'an outside tool')] : []).concat(kinds.has('sheet') ? [area('', 'a spreadsheet')] : []).concat(kinds.has('agent') ? [area('6 2 2 2', 'an agent')] : []).concat(stacks().length ? [area('', 'a stack: several ways of one job, click to open')] : []).join('');
     $('#legend').innerHTML = `<h4>Boxes</h4>${boxes}<h4>Arrows</h4>${lines}${areas ? `<h4>Areas</h4>${areas}` : ''}`;
   }
   let keyOpen = null;
@@ -754,13 +799,16 @@
   function applySelection() {
     const hot = new Set();
     const selC = selected && isContainer(selected) ? containers().find((c) => c.id === selected) : null;
+    const selS = selected && isStack(selected) ? stacks().find((x) => x.id === selected) : null;
     if (focusSet) { focusSet.forEach((id) => hot.add(id)); }
     else if (selC) { (selC.holds || []).forEach((id) => hot.add(id)); }
+    else if (selS) { if (stackIsOpen(selS)) (selS.holds || []).forEach((id) => hot.add(id)); else hot.add(selS.id); }
     else if (selected) { hot.add(selected); map.edges.forEach((e) => { if (e.from === selected) hot.add(e.to); if (e.to === selected) hot.add(e.from); }); }
     const active = !!(selected || focusSet);
     gGroups.querySelectorAll('.group').forEach((r) => r.classList.toggle('selected', focusSet ? focusSet.has(r.dataset.id) : r.dataset.id === selected));
+    gGroups.querySelectorAll('.stackframe').forEach((r) => r.classList.toggle('selected', r.dataset.id === selected));
     gNodes.querySelectorAll('.node').forEach((d) => { d.classList.toggle('selected', !focusSet && d.dataset.id === selected); d.classList.toggle('dim', active && !hot.has(d.dataset.id)); });
-    gEdges.querySelectorAll('.edge').forEach((p) => { const on = active && ((selC || focusSet) ? (hot.has(p.dataset.from) && hot.has(p.dataset.to)) : (p.dataset.from === selected || p.dataset.to === selected));
+    gEdges.querySelectorAll('.edge').forEach((p) => { const on = active && ((selC || (selS && stackIsOpen(selS)) || focusSet) ? (hot.has(p.dataset.from) && hot.has(p.dataset.to)) : (p.dataset.from === selected || p.dataset.to === selected));
       p.classList.toggle('hot', !!on); p.classList.toggle('dim', active && !on); p.setAttribute('marker-end', on ? 'url(#arrowhot)' : 'url(#arrow)'); });
     if (!focusSet) renderPanel();
   }
@@ -788,6 +836,7 @@
   function renderPanel() {
     $('#panel').scrollTop = 0;
     if (!selected) return isClient() ? renderClientOverview() : renderEngineerOverview();
+    if (isStack(selected)) return renderStack(stacks().find((x) => x.id === selected));
     if (isContainer(selected)) return renderContainer(containers().find((x) => x.id === selected));
     return renderNode(nodeById(selected));
   }
@@ -829,6 +878,17 @@
       ${(map.assumptions || []).length || (map.risks || []).length ? `<h3>Things to know</h3>${editable('assumptions', 'lines', `<ul>${(map.assumptions || []).map((a) => `<li>${mdi(a)}</li>`).join('')}</ul>`, !(map.assumptions || []).length)}${(map.risks || []).map((r, i) => editable('risks.' + i + '.text', 'md', `<ul><li>${mdi(r.text)}</li></ul>`, false)).join('')}` : ''}
       ${footnote(libraryHTML() + `<h3>How to read it</h3><p class="muted">Click any box in the picture to read what it does. Press "Walk me through it" for a guided tour. Switch to Engineer view for the technical detail.</p>`)}`;
     wire();
+  }
+  function renderStack(st) {
+    const kids = (st.holds || []).map(nodeById).filter(Boolean), open = stackIsOpen(st);
+    panel.innerHTML = `
+      <button class="close" id="btnClose" aria-label="Close details">${icon('x', 14)}</button>
+      <h2>${esc(st.label)}</h2>
+      <p class="muted">${kids.length} ways, tried in order${isClient() ? '' : ' · stack'}</p>
+      ${isClient() ? (st.plain ? `<p>${esc(st.plain)}</p>` : '') : (st.detail ? md(st.detail) : (st.plain ? `<p>${esc(st.plain)}</p>` : ''))}
+      <ol>${kids.map((n) => `<li>${go(n.id)}${!isClient() && n.kind ? ` <span class="muted">${esc(n.kind)}</span>` : ''}</li>`).join('')}</ol>
+      <p><button id="btnStack">${open ? 'Fold the stack' : 'Open the stack'}</button></p>`;
+    wire(); $('#btnStack').addEventListener('click', () => setStackOpen(st, !open));
   }
   function renderContainer(c) {
     const held = (c.holds || []).map(nodeById).filter(Boolean);
@@ -1166,10 +1226,10 @@
     if (outs.length) steps.push({ title: 'What you get', text: outs.map((o) => o.plain || o.label).join(' '), focus: outs.map((o) => o.id) });
     return steps.length ? steps : null;
   }
-  function expandFocus(ids) { const out = new Set(); (ids || []).forEach((id) => { out.add(id); const c = containers().find((x) => x.id === id); if (c) (c.holds || []).forEach((n) => out.add(n)); }); return out; }
+  function expandFocus(ids) { const out = new Set(); (ids || []).forEach((id) => { out.add(id); const c = containers().find((x) => x.id === id); if (c) (c.holds || []).forEach((n) => out.add(n)); const st = stacks().find((x) => x.id === id); if (st) (st.holds || []).forEach((n) => out.add(n)); }); return out; }
   function startStory() { const steps = storySteps(); if (!steps) return; story = { steps, i: 0 }; selected = null; document.body.classList.add('story'); $('#storyCard').hidden = false; $('#storyEntry').hidden = true; if (isPhone()) setSheet(26); showStep(); }
   function showStep() {
-    const st = story.steps[story.i]; focusSet = expandFocus(st.focus); applySelection();
+    const st = story.steps[story.i]; focusSet = expandFocus(st.focus); openStacksFor(focusSet); applySelection();
     $('#storyCount').textContent = `Step ${story.i + 1} of ${story.steps.length}`; $('#storyTitle').textContent = st.title; $('#storyText').textContent = st.text || '';
     $('#storyPrev').disabled = story.i === 0; $('#storyNext').textContent = story.i === story.steps.length - 1 ? 'Finish' : 'Next';
     fitTo(st.focus, { bottom: $('#storyCard').getBoundingClientRect().height + 30 });
@@ -1193,7 +1253,7 @@
     touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; drag = null; return; }
     if (ev.target.closest('.node')) return; // clicks on boxes stay clicks
-    drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y }; stage.classList.add('dragging'); stage.setPointerCapture(ev.pointerId);
+    drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, target: ev.target }; stage.classList.add('dragging'); stage.setPointerCapture(ev.pointerId);
   });
   stage.addEventListener('pointermove', (ev) => {
     if (touches.has(ev.pointerId)) touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -1204,7 +1264,12 @@
   const endPointer = (ev) => {
     touches.delete(ev.pointerId); if (touches.size < 2) pinch = null;
     if (ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard') || ev.target.closest('#settings') || ev.target.closest('#buildpop') || ev.target.closest('#toast')) return;
-    if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 4 && !ev.target.closest('.node') && !ev.target.closest('.group') && !ev.target.closest('.grouplabel')) { selected = null; applySelection(); }
+    if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 4) {
+      const t = drag.target; const sf = t.closest && t.closest('.stackframe, .stacklabel'); const gf = t.closest && t.closest('.group, .grouplabel');
+      if (sf) { const st = stacks().find((s) => s.id === sf.dataset.id); if (st) setStackOpen(st, false); }
+      else if (gf && gf.dataset.id) select(gf.dataset.id);
+      else if (!(t.closest && t.closest('.node'))) { selected = null; applySelection(); }
+    }
     drag = null; stage.classList.remove('dragging');
   };
   stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);

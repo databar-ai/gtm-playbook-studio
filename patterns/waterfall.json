@@ -31,7 +31,8 @@
   "defaults": {
     "source": "src_list",
     "kind_first": "database",
-    "kind_second": "database"
+    "kind_second": "database",
+    "ways": "Tried in order, cheapest first"
   },
   "nodes": [
     {
@@ -71,6 +72,17 @@
       "from": "m_{id}_1",
       "to": "m_{id}_2",
       "kind": "fallback"
+    }
+  ],
+  "stacks": [
+    {
+      "id": "stack_{id}",
+      "label": "{ways}",
+      "plain": "We try the cheaper way first and only pay for the next when it finds nothing.",
+      "holds": [
+        "m_{id}_1",
+        "m_{id}_2"
+      ]
     }
   ]
 }

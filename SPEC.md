@@ -179,6 +179,25 @@ Table and flow are generic words. Databar, Clay, n8n and Make all have both.
 Set `platform` at the top level when the attachments are bound to one of
 them; leave it out for a generic playbook.
 
+## Stacks (optional): several ways of one job, folded
+
+A waterfall of five providers is five method cards and four `fallback`
+arrows. A stack folds them into one card until the reader clicks it:
+
+```json
+{"id": "stack_mobile", "label": "Mobile: three ways, tried in order",
+ "plain": "We try the cheaper way first and only pay for the next when it finds nothing.",
+ "holds": ["m_phone", "m_phone_by_email", "m_pdl"], "open": false}
+```
+
+Folded, the card shows the label, how many ways there are and the ways in
+one line, with two cards peeking under it; arrows in and out attach to the
+card. Open, the cards sit in a column under the label and the arrows attach
+to each card; the label folds it again. `open: true` starts it open. The
+cards keep their place in their container (all in the same one); the stack
+is only how they are drawn. `stacks[]` sits at the top level next to
+`containers[]`; the `waterfall` pattern makes one.
+
 ## Parameters (optional)
 
 `parameters[]` are the knobs a team sets before running: a metro area, a list

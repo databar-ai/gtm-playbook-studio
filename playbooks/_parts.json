@@ -366,6 +366,17 @@
       "detail": "A solid frame: a spreadsheet someone owns."
     }
   ],
+  "stacks": [
+    {
+      "id": "stack_research",
+      "label": "Two ways to research",
+      "plain": "An AI researcher first; a person only when it cannot say.",
+      "holds": [
+        "m_ai",
+        "m_human"
+      ]
+    }
+  ],
   "storyline": {
     "enabled": false,
     "steps": []

@@ -360,8 +360,13 @@ def cmd_client_copy(args):
         c.pop("ref", None)
         c["holds"] = [h for h in c.get("holds", []) if h in ids]
         if c.get("plain"): c["detail"] = c["plain"]
+    for sk in pb.get("stacks", []) or []:
+        sk["holds"] = [h for h in sk.get("holds", []) if h in ids]
+        if sk.get("plain"): sk["detail"] = sk["plain"]
+    if "stacks" in pb: pb["stacks"] = [sk for sk in pb["stacks"] if len(sk.get("holds", [])) >= 2]
+    keep_ids = ids | {c.get("id") for c in pb.get("containers", [])} | {sk.get("id") for sk in pb.get("stacks", []) or []}
     for st in (pb.get("storyline") or {}).get("steps", []):
-        st["focus"] = [f for f in st.get("focus", []) if f in ids or f in {c.get("id") for c in pb.get("containers", [])}]
+        st["focus"] = [f for f in st.get("focus", []) if f in keep_ids]
     pb["risks"] = [r for r in pb.get("risks", []) if not any(w in r.get("text", "").lower() for w in MECHANIC_WORDS)]
     pb.pop("platform", None)
     out = pathlib.Path(out) if out else src.with_name(src.stem + ".client.json")
@@ -471,6 +476,8 @@ def cmd_pattern(args):
     clash = [n["id"] for n in nodes if n["id"] in have]
     if clash: die(f"these ids already exist in {path.name}: {', '.join(clash)}; pick another --id")
     pb.setdefault("nodes", []).extend(nodes); pb.setdefault("edges", []).extend(edges)
+    stks = fill(pat.get("stacks", []), ctx)
+    if stks: pb.setdefault("stacks", []).extend(stks)
     known = have | {n["id"] for n in nodes}
     dangling = sorted({e[k] for e in edges for k in ("from", "to") if e[k] not in known})
     if into:
