@@ -283,10 +283,10 @@
   header .tools button { font-size: 13px; }
   header .tools .seg button { height: 100%; padding: 0 9px; display: inline-flex; align-items: center; }
   .tools .icon { padding: 0 7px; font-size: 13px; line-height: 1; display: inline-grid; place-items: center; min-width: 28px; }
-  #settings, #buildpop { position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 12px 14px 14px; z-index: 6; font-size: 13px; }
-  #buildpop { width: min(720px, calc(100% - 32px)); z-index: 31; }
+  #settings, #buildpop { box-sizing: border-box; position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 12px 14px 14px; z-index: 6; font-size: 13px; }
+  #buildpop { width: min(505px, calc(100% - 32px)); z-index: 31; }
   #buildpop p.hint { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 6px 0 8px; }
-  #buildpop textarea#buildPrompt { min-height: min(400px, 50vh); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; }
+  #buildpop textarea#buildPrompt { min-height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.45; }
   header .build { display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 4px; font-weight: 500; white-space: nowrap; }
   header .build:hover, header .build.on { background: var(--accent); color: #fff; }
   #settings .close, #buildpop .close { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; padding: 0; border-radius: 4px; font-size: 16px; line-height: 1; display: grid; place-items: center; }
