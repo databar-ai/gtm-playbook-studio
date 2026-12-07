@@ -43,7 +43,7 @@ cd playbook-master
 ./install.sh /path/to/your/project --databar  # also connects the Databar MCP: live catalogue of data points, cost estimates, real builds
 ```
 
-Then `/playbook <brief>` in that project. The skill reads [QUICKSTART.md](QUICKSTART.md) (300 words) and copies `playbooks/_template.json`; it does not read the spec unless the validator complains. `./pb` is the helper: `new`, `init-customer`, `validate`, `build`, `client-copy`, `doctor`. [SETUP.md](SETUP.md) has the three prerequisites and how to update.
+Then `/playbook <brief>` in that project, or `/playbook-from-link <url>` with a Google Doc, Sheet or web page shared by link. Every built page has a **Build it with Databar** button that hands you a ready prompt for the agent. The skill reads [QUICKSTART.md](QUICKSTART.md) (300 words) and copies `playbooks/_template.json`; it does not read the spec unless the validator complains. `./pb` is the helper: `new`, `init-customer`, `validate`, `build`, `client-copy`, `doctor`. [SETUP.md](SETUP.md) has the three prerequisites and how to update.
 
 ## Install (by hand)
 

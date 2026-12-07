@@ -20,6 +20,12 @@ else
   ln -s "$HERE/skill" "$PROJ/.claude/skills/playbook"
   echo "skill: linked $PROJ/.claude/skills/playbook -> $HERE/skill"
 fi
+if [ -L "$PROJ/.claude/skills/playbook-from-link" ] || [ -e "$PROJ/.claude/skills/playbook-from-link" ]; then
+  echo "skill: already present at $PROJ/.claude/skills/playbook-from-link (left as is)"
+else
+  ln -s "$HERE/skills/playbook-from-link" "$PROJ/.claude/skills/playbook-from-link"
+  echo "skill: linked $PROJ/.claude/skills/playbook-from-link -> $HERE/skills/playbook-from-link"
+fi
 
 if [ "$WITH_DATABAR" = 1 ]; then
 python3 - "$PROJ/.mcp.json" "$HERE/.mcp.json.example" <<'PY'
@@ -39,7 +45,7 @@ else
 fi
 
 CLAUDE_MD="$PROJ/CLAUDE.md"
-LINE='- `/playbook <brief>` draws a data system as a shareable playbook (playbook-master). Read its QUICKSTART.md first: `.claude/skills/playbook/../QUICKSTART.md` (the link resolves into the clone). Customer playbooks live in `playbooks/<customer>/`; share only the client copy. Works standalone; with the Databar MCP or CLI connected it can also estimate cost per row and build the system for real.'
+LINE='- `/playbook <brief>` draws a data system as a shareable playbook (playbook-master). Read its QUICKSTART.md first: `.claude/skills/playbook/../QUICKSTART.md` (the link resolves into the clone). Customer playbooks live in `playbooks/<customer>/`; share only the client copy. `/playbook-from-link <url>` does the same from a Google Doc, Sheet, Slides or web page. Works standalone; with the Databar MCP or CLI connected it can also estimate cost per row and build the system for real.'
 if [ -f "$CLAUDE_MD" ] && grep -q '/playbook' "$CLAUDE_MD"; then
   echo "claude.md: already mentions /playbook (left as is)"
 else
@@ -50,4 +56,4 @@ fi
 echo
 "$HERE/pb" doctor "$PROJ"
 echo
-echo "next: open Claude Code in $PROJ and type  /playbook <your brief>"
+echo "next: open Claude Code in $PROJ and type  /playbook <your brief>   or   /playbook-from-link <google doc or sheet url>"

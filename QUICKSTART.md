@@ -10,7 +10,7 @@ A playbook is one JSON file that draws a data system before it is built: where r
 ./pb build <system.json|file.json>    # writes build/<id>.html next to it; add --engineer for the full view
 ```
 
-Also: `./pb init-customer <name> --root <folder>` makes a customer folder with `system.json`, `playbooks/`, `build/`; `./pb client-copy <file.json>` writes `<id>.client.json` with providers, costs and mechanics stripped and tells you what still leaks; `./pb doctor` checks the machine.
+Also: `./pb fetch <url> --out <folder>/brief` saves a Google Doc, Sheet (one CSV per tab), Slides or web page as files to read (Google files must be shared "Anyone with the link"); `/playbook-from-link <url>` is that plus the draw. `./pb init-customer <name> --root <folder>` makes a customer folder with `system.json`, `playbooks/`, `build/`; `./pb client-copy <file.json>` writes `<id>.client.json` with providers, costs and mechanics stripped and tells you what still leaks; `./pb doctor` checks the machine.
 
 ## Draw with parts and patterns
 
@@ -38,6 +38,10 @@ Nothing here needs Databar: the map, the viewer, the client copy all work on the
 ## What a client may see
 
 Plain sentences, the steps in order, their own numbers. Never provider names, cost per step, hit rates per provider or waterfall order. `pb client-copy` strips the structure and checks the words; fix what it reports by hand.
+
+## Building it for real
+
+Every page has a **Build it with Databar** button in the header. The page cannot reach an agent, so the button hands over a ready prompt that carries the whole playbook: paste it into Claude Code in the project that holds the playbook and the agent attaches each step, shows the cost per row, tests 3 rows and builds the tables and flows on a yes. It also shows whether Databar was connected where the page was built, and how to connect it.
 
 ## Publishing
 

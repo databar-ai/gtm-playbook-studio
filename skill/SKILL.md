@@ -15,6 +15,8 @@ Check once per session whether Databar is connected: a Databar MCP is present wh
 
 ## Step 0: orient (one read, two commands)
 
+If the input is a link (Google Doc, Sheet, Slides, a web page), fetch it first with `$PB/pb fetch <url> --out <customer folder>/brief` and read what it saved; `/playbook-from-link` is that step plus this skill. Never guess what a linked file contains.
+
 1. Read `$PB/QUICKSTART.md`. That is all the format you need to start.
 2. Decide where the file lives. Customer work goes in the user's project under `playbooks/<customer>/`; make it with `$PB/pb init-customer <name> --root <project>/playbooks` if it does not exist. A reusable, customer-free playbook goes in `$PB/playbooks/`.
 3. `$PB/pb new <id> --dir <that folder> --title "..."` copies the template. Edit the copy; do not start from a blank file.

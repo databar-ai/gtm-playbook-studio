@@ -21,6 +21,8 @@
                                                    strip attach, parameters, notes, cost text; report words a client must not see
   pb check-client <file.json> [--deny <words.txt>] only the word check
   pb doctor [<project>]                            check python, tools, skill link, MCP entry, template
+  pb fetch <url> [...] [--out <folder>]           save a Google Doc (text), Sheet (one CSV per tab), Slides (text) or web page
+                                                   into <folder> (default ./brief); Google files must be shared "Anyone with the link"
 """
 import json, os, re, shutil, subprocess, sys, pathlib, datetime
 
@@ -393,6 +395,8 @@ def cmd_doctor(args):
     if proj:
         link = proj / ".claude" / "skills" / "playbook"
         line(f"skill linked at {link}", link.exists() and (link / "SKILL.md").exists(), "run ./install.sh <project>")
+        link2 = proj / ".claude" / "skills" / "playbook-from-link"
+        line(f"skill linked at {link2}", link2.exists() and (link2 / "SKILL.md").exists(), "run ./install.sh <project>")
         claude_md = proj / "CLAUDE.md"
         line("CLAUDE.md mentions /playbook", claude_md.exists() and "/playbook" in claude_md.read_text(), "run ./install.sh <project>")
         mcp = proj / ".mcp.json"
@@ -491,9 +495,147 @@ def cmd_log(args):
     print(f"{path}: logged {entry['date']}" + (f" v{version}" if version else "") + f": {msg}")
 
 
+# ---- fetch: a link becomes files the agent can read -------------------------------------------------------------
+GDOC_RE = re.compile(r"https?://docs\.google\.com/(document|spreadsheets|presentation)/d/([A-Za-z0-9_-]+)")
+
+
+def _http_get(url, accept="*/*"):
+    import urllib.request, urllib.error
+    req = urllib.request.Request(url, headers={"User-Agent": "playbook-master/0.5 (pb fetch)", "Accept": accept})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.geturl(), r.headers.get("Content-Type", ""), r.read()
+    except urllib.error.HTTPError as e:
+        return e.geturl() or url, e.headers.get("Content-Type", "") if e.headers else "", b"" if e.code in (401, 403, 404) else e.read()
+
+
+def _wall(final_url, ctype, body):
+    if "accounts.google.com" in (final_url or ""): return True
+    head = body[:400].lower()
+    return b"<html" in head and (b"sign in" in body[:20000].lower() or b"accounts.google.com" in body[:20000])
+
+
+def _xlsx_tabs(data):
+    """All tabs of an .xlsx as {name: rows}; standard library only. Dates come back as serial numbers."""
+    import zipfile, io, xml.etree.ElementTree as ET
+    z = zipfile.ZipFile(io.BytesIO(data))
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+            shared.append("".join(t.text or "" for t in si.iter("{%s}t" % ns["m"])))
+    rels = {}
+    for rel in ET.fromstring(z.read("xl/_rels/workbook.xml.rels")):
+        rels[rel.get("Id")] = rel.get("Target")
+    out = {}
+    for sh in ET.fromstring(z.read("xl/workbook.xml")).find("m:sheets", ns):
+        target = rels.get(sh.get("{%s}id" % ns["r"]), "")
+        path = target if target.startswith("xl/") else "xl/" + target.lstrip("/")
+        if path not in z.namelist(): continue
+        rows = {}
+        for c in ET.fromstring(z.read(path)).iter("{%s}c" % ns["m"]):
+            ref = c.get("r") or ""; col = "".join(ch for ch in ref if ch.isalpha()); rown = int("".join(ch for ch in ref if ch.isdigit()) or 0)
+            ci = 0
+            for ch in col: ci = ci * 26 + (ord(ch) - 64)
+            t = c.get("t"); v = c.find("m:v", ns)
+            if t == "s": val = shared[int(v.text)] if v is not None and v.text else ""
+            elif t == "inlineStr": val = "".join(x.text or "" for x in c.iter("{%s}t" % ns["m"]))
+            elif t == "b": val = "TRUE" if (v is not None and v.text == "1") else "FALSE"
+            else: val = v.text if v is not None and v.text is not None else ""
+            rows.setdefault(rown, {})[ci] = val
+        grid = []
+        for rn in sorted(rows):
+            r = rows[rn]; width = max((i for i, v in r.items() if v != ""), default=0)
+            grid.append([r.get(i, "") for i in range(1, width + 1)])
+        width = max((len(r) for r in grid), default=0)
+        grid = [r + [""] * (width - len(r)) for r in grid]
+        out[sh.get("name") or f"Sheet{len(out) + 1}"] = grid
+    return out
+
+
+def _slug(text):
+    t = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
+    return t[:60] or "file"
+
+
+def _strip_html(b):
+    import html as _h
+    t = b.decode("utf-8", "replace")
+    t = re.sub(r"(?is)<(script|style|noscript).*?</\1>", " ", t)
+    title = re.search(r"(?is)<title>(.*?)</title>", t)
+    t = re.sub(r"(?i)</(p|div|li|h[1-6]|tr|br|section|article)>", "\n", t)
+    t = re.sub(r"(?s)<[^>]+>", " ", t)
+    t = _h.unescape(t)
+    t = re.sub(r"[ \t]+", " ", t); t = re.sub(r"\n\s*\n+", "\n\n", t)
+    return (title.group(1).strip() if title else ""), t.strip()
+
+
+def fetch_one(url, out_dir):
+    """Save one link into out_dir. Returns a list of (path, kind, preview)."""
+    import csv
+    out_dir.mkdir(parents=True, exist_ok=True)
+    m = GDOC_RE.match(url)
+    saved = []
+    if m:
+        kind, fid = m.group(1), m.group(2)
+        if kind == "spreadsheets":
+            final, ctype, body = _http_get(f"https://docs.google.com/spreadsheets/d/{fid}/export?format=xlsx")
+            if not body or _wall(final, ctype, body) or not body.startswith(b"PK"):
+                die(f"{url}\n  cannot read this Google Sheet: share it as \"Anyone with the link\" (Viewer), or download it as .xlsx/.csv and pass the file, or paste the rows.")
+            tabs = _xlsx_tabs(body)
+            base = _slug(f"sheet-{fid[:8]}")
+            for name, grid in tabs.items():
+                if not any(any(c for c in r) for r in grid): continue
+                path = out_dir / f"{base}.{_slug(name)}.csv"
+                with open(path, "w", newline="", encoding="utf-8") as f:
+                    w = csv.writer(f); w.writerows(grid)
+                saved.append((path, f"sheet tab \"{name}\" ({len(grid)} rows)", grid[:3]))
+            if not saved: die(f"{url}\n  the sheet has no cells")
+            return saved
+        if kind == "document":
+            final, ctype, body = _http_get(f"https://docs.google.com/document/d/{fid}/export?format=txt", "text/plain")
+        else:
+            final, ctype, body = _http_get(f"https://docs.google.com/presentation/d/{fid}/export/txt", "text/plain")
+        if not body or _wall(final, ctype, body) or body.lstrip()[:1] == b"<":
+            die(f"{url}\n  cannot read this Google file: share it as \"Anyone with the link\" (Viewer), or export it as text and pass the file, or paste it.")
+        text = body.decode("utf-8-sig", "replace").replace("\r\n", "\n").strip()
+        first = next((l.strip() for l in text.splitlines() if l.strip()), "")
+        path = out_dir / f"{_slug(first) or kind}-{fid[:8]}.txt"
+        path.write_text(text + "\n", encoding="utf-8")
+        saved.append((path, "Google Doc" if kind == "document" else "Google Slides", text.splitlines()[:3]))
+        return saved
+    final, ctype, body = _http_get(url)
+    if not body: die(f"{url}\n  nothing came back (is the page public?)")
+    name = _slug(re.sub(r"^https?://", "", url))
+    if "html" in ctype or body.lstrip()[:1] == b"<":
+        title, text = _strip_html(body)
+        path = out_dir / f"{_slug(title) or name}.txt"
+        path.write_text(text + "\n", encoding="utf-8")
+        saved.append((path, "web page" + (f": {title}" if title else ""), text.splitlines()[:3]))
+    else:
+        ext = ".csv" if "csv" in ctype else ".json" if "json" in ctype else ".txt"
+        path = out_dir / f"{name}{ext}"
+        path.write_bytes(body)
+        saved.append((path, ctype.split(";")[0] or "file", body.decode("utf-8", "replace").splitlines()[:3]))
+    return saved
+
+
+def cmd_fetch(args):
+    out_dir = pathlib.Path(opt(args, "--out", "brief"))
+    if not args: die("usage: pb fetch <url> [...] [--out <folder>]")
+    for url in args:
+        for path, kind, preview in fetch_one(url, out_dir):
+            print(f"saved {path}  ({kind})")
+            for line in preview:
+                line = ", ".join(line) if isinstance(line, list) else line
+                print(f"    {line[:160]}")
+    print(f"\nnext: read the saved file(s), write the brief, and add the link to system.json references as {{\"title\": ..., \"url\": \"{args[0]}\", \"note\": \"the source sheet/doc\"}}")
+
+
 CMDS = {"new": cmd_new, "init-customer": cmd_init_customer, "validate": cmd_validate, "build": cmd_build,
         "client-copy": cmd_client_copy, "check-client": cmd_check_client, "doctor": cmd_doctor, "pull": cmd_pull, "status": cmd_status,
-        "patterns": cmd_patterns, "pattern": cmd_pattern, "log": cmd_log}
+        "patterns": cmd_patterns, "pattern": cmd_pattern, "log": cmd_log, "fetch": cmd_fetch}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"): print(__doc__); sys.exit(0)

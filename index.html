@@ -256,8 +256,13 @@
   #err { color: var(--warn); font-size: 12px; }
 
   .tools .icon { padding: 5px 10px; font-size: 14px; line-height: 1.4; display: inline-grid; place-items: center; min-width: 38px; }
-  #settings { position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 12px 14px 14px; z-index: 6; font-size: 13px; }
-  #settings .close { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; padding: 0; border-radius: 4px; font-size: 16px; line-height: 1; display: grid; place-items: center; }
+  #settings, #buildpop { position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 12px 14px 14px; z-index: 6; font-size: 13px; }
+  #buildpop { width: min(460px, calc(100% - 32px)); z-index: 31; }
+  #buildpop p.hint { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 6px 0 8px; }
+  #buildpop textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  header .build { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 4px; font-weight: 600; white-space: nowrap; }
+  header .build:hover, header .build.on { background: var(--accent); color: #fff; }
+  #settings .close, #buildpop .close { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; padding: 0; border-radius: 4px; font-size: 16px; line-height: 1; display: grid; place-items: center; }
   .dbcard { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
   .dbcard .dbmain { flex: 1; min-width: 0; }
   .dbcard .dbtitle { font-weight: 600; display: flex; align-items: center; }
@@ -276,13 +281,13 @@
   .editblock .hint { margin-top: 4px; }
   aside .risk.editable { margin-left: -6px; padding-left: 12px; border-left-width: 2px; }
   aside .pins { font-size: 12px; color: var(--muted); }
-  #settings h4 { margin: 14px 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
-  #settings h4:first-child { margin-top: 0; }
-  #settings .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
-  #settings label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 2px; }
-  #settings input[type=text], #settings textarea, .editform input, .editform textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 6px 8px; font-size: 13px; color: var(--fg); }
-  #settings textarea, .editform textarea { min-height: 54px; resize: vertical; }
-  #settings code { font-size: 11px; background: var(--bg); padding: 1px 4px; border-radius: 3px; }
+  #settings h4, #buildpop h4 { margin: 14px 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  #settings h4:first-child, #buildpop h4:first-child { margin-top: 0; }
+  #settings .row, #buildpop .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  #settings label, #buildpop label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 2px; }
+  #settings input[type=text], #buildpop input[type=text], #settings textarea, #buildpop textarea, .editform input, .editform textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 6px 8px; font-size: 13px; color: var(--fg); }
+  #settings textarea, #buildpop textarea, .editform textarea { min-height: 54px; resize: vertical; }
+  #settings code, #buildpop code { font-size: 11px; background: var(--bg); padding: 1px 4px; border-radius: 3px; }
   .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
   .swatch { width: 30px; height: 30px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; padding: 0; background: var(--sw); box-shadow: var(--shadow); }
   .swatch.on { border-color: var(--fg); }
@@ -297,7 +302,7 @@
   .editform label { display: block; font-size: 12px; color: var(--muted); margin: 6px 0 2px; }
   .editform input, .editform textarea { background: var(--surface); }
   .editform .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
-  body.story #settings, body.story #toast { display: none; }
+  body.story #settings, body.story #buildpop, body.story #toast { display: none; }
 
   @media (max-width: 760px) {
     main { flex-direction: column; }
@@ -326,6 +331,7 @@
     <div class="goalrow"><div class="goal" id="goal"></div><button class="more" id="goalMore" hidden>Show more</button></div>
   </div>
   <div class="tools">
+    <button id="btnBuild" class="build" data-tip="A ready prompt that builds this playbook on Databar" aria-expanded="false" aria-controls="buildpop"></button>
     <div class="seg" role="group" aria-label="View mode"><button id="modeClient">Client view</button><button id="modeEng">Engineer view</button></div>
     <button id="btnSettings" class="icon" data-tip="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settings"></button>
   </div>
@@ -366,6 +372,7 @@
     </div>
     <div class="legend" id="legend" hidden></div>
     <div id="settings" hidden></div>
+    <div id="buildpop" hidden></div>
     <div id="toast" hidden></div>
     <div id="editor" hidden>
       <div class="row"><b>Playbook JSON</b> <span style="color:var(--muted)">Edit, then apply. The drawing is derived from this file.</span>
@@ -417,7 +424,7 @@
 
   // ---- icons: a small set from Lucide (MIT, lucide.dev), inlined so the page needs no network for them.
   //      icon('settings') gives an <svg>; add a name by pasting the inner paths of lucide-static/icons/<name>.svg ----
-  const ICONS = {"chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 16v-4\" /><path d=\"M12 8h.01\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" /><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" /><path d=\"M3 16v3a2 2 0 0 0 2 2h3\" /><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />", "minus": "<path d=\"M5 12h14\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />"};
+  const ICONS = {"chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 16v-4\" /><path d=\"M12 8h.01\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" /><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" /><path d=\"M3 16v3a2 2 0 0 0 2 2h3\" /><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />", "minus": "<path d=\"M5 12h14\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "zap": "<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />"};
   function icon(name, size) { const d = ICONS[name]; if (!d) return ''; const n = size || 16; return `<svg class="ic" xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; }
 
   // ---- words ----
@@ -1044,7 +1051,46 @@
     const sv = $('#btnSave'); if (sv) sv.addEventListener('click', saveToArtifact);
     $('#btnDownload').addEventListener('click', downloadJSON);
   }
-  function toggleSettings(open) { const s = $('#settings'); const o = open == null ? s.hidden : open; s.hidden = !o; $('#btnSettings').setAttribute('aria-expanded', String(o)); $('#btnSettings').classList.toggle('on', o); if (o) renderSettings(); }
+  function buildPrompt() {
+    const sysTitle = system && system.title ? system.title : '';
+    const id = map.id || 'playbook', title = map.title || id;
+    const body = Object.assign({}, map); delete body._edits;
+    return [
+      'Build this playbook on Databar with the /playbook skill (playbook-master).',
+      sysTitle ? `System: ${sysTitle}. Playbook: ${title} (id ${id}).` : `Playbook: ${title} (id ${id}).`,
+      `If this project already holds the playbook file (playbooks/<customer>/playbooks/${id}.json), use that file: it has the engineer detail. Otherwise save the JSON below as playbooks/${id}.json first.`,
+      'Then Stage 2: read adapters/databar.json, attach every method to a Databar source, enrichment or waterfall, and show me the cost per row and the total for the row count.',
+      'Stage 3 only after I say yes: test 3 rows, show me the results, then build the tables and flows and write the ids back into the file.',
+      'If Databar is not connected in this project, say so and stop; I will run ./install.sh <project> --databar (MCP, browser sign-in) or pip install databar && databar login --api-key <key>.',
+      '', '--- playbook JSON ---', JSON.stringify(body)].join('\n');
+  }
+  function downloadPlaybookJSON() {
+    const body = Object.assign({}, map); delete body._edits;
+    const data = JSON.stringify(body, null, 2), filename = `${map.id || 'playbook'}.json`;
+    if (downloadsNS && downloadsNS.save) { try { downloadsNS.save({ filename, data }); return; } catch (e) {} }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function renderBuild() {
+    const b = $('#buildpop'); if (b.hidden || !map) return;
+    const db = databarStatus;
+    const line = db && db.connected != null ? (db.connected ? `Connected${db.via ? ' via ' + esc(db.via) : ''}` : 'Not connected') : 'Unknown';
+    const dot = db && db.connected != null ? (db.connected ? 'ok' : 'off') : '';
+    b.innerHTML = `
+      <button class="close" id="buildClose" aria-label="Close">${icon('x')}</button>
+      <h4>Build it with Databar</h4>
+      <p class="hint">This page cannot reach your agent, so the prompt below carries the whole playbook. Paste it into Claude Code (or any agent with playbook-master installed) in the project that holds this playbook. The agent attaches each step to a Databar source or enrichment, shows the cost per row, tests 3 rows, then builds the tables and flows when you say yes.</p>
+      <div class="dbcard"><div class="dbmain"><div class="dbtitle"><span class="status-dot ${dot}"></span>${line}</div><div class="dbsub">${db && db.connected ? 'On the machine this page was built on.' : 'Connect with <code>./install.sh &lt;project&gt; --databar</code> (MCP, browser sign-in) or <code>pip install databar</code> then <code>databar login --api-key &lt;key&gt;</code>.'}</div></div></div>
+      <h4>The prompt</h4>
+      <textarea id="buildPrompt" readonly spellcheck="false">${esc(buildPrompt())}</textarea>
+      <div class="row"><button id="buildCopy" class="on">Copy prompt</button><button id="buildDl">Download the JSON</button><span class="hint" id="buildMsg"></span></div>
+      <p class="hint">The playbook stays vendor neutral: any platform can run it. No Databar account yet? <a href="https://databar.ai" target="_blank" rel="noopener">databar.ai</a>.</p>`;
+    $('#buildClose').addEventListener('click', () => toggleBuild(false));
+    $('#buildCopy').addEventListener('click', async () => { const t = $('#buildPrompt'); try { await navigator.clipboard.writeText(t.value); $('#buildMsg').textContent = 'Copied. Paste it into Claude Code.'; } catch (e) { t.focus(); t.select(); $('#buildMsg').textContent = 'Select all and copy.'; } });
+    $('#buildDl').addEventListener('click', downloadPlaybookJSON);
+  }
+  function toggleBuild(open) { const b = $('#buildpop'); const o = open == null ? b.hidden : open; if (o) toggleSettings(false); b.hidden = !o; $('#btnBuild').setAttribute('aria-expanded', String(o)); $('#btnBuild').classList.toggle('on', o); if (o) renderBuild(); }
+  $('#btnBuild').addEventListener('click', () => toggleBuild());
+  function toggleSettings(open) { const s = $('#settings'); const o = open == null ? s.hidden : open; if (o && !$('#buildpop').hidden) toggleBuild(false); s.hidden = !o; $('#btnSettings').setAttribute('aria-expanded', String(o)); $('#btnSettings').classList.toggle('on', o); if (o) renderSettings(); }
   $('#btnSettings').addEventListener('click', () => toggleSettings());
   if (window.claude && typeof window.claude.use === 'function') {
     window.claude.use('artifact').then((ns) => { artifactNS = ns; if (!$('#settings').hidden) renderSettings(); }).catch(() => {});
@@ -1148,7 +1194,7 @@
     drag = null; stage.classList.remove('dragging');
   };
   stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);
-  stage.addEventListener('wheel', (ev) => { if (ev.target.closest('#settings') || ev.target.closest('.legend') || ev.target.closest('#editor')) return; ev.preventDefault(); const r = stage.getBoundingClientRect();
+  stage.addEventListener('wheel', (ev) => { if (ev.target.closest('#settings') || ev.target.closest('#buildpop') || ev.target.closest('.legend') || ev.target.closest('#editor')) return; ev.preventDefault(); const r = stage.getBoundingClientRect();
     if (scrollMode === 'pan' && !ev.ctrlKey && !ev.metaKey) { view.x -= ev.deltaX; view.y -= ev.deltaY; applyView(); return; }
     zoomAt(ev.clientX - r.left, ev.clientY - r.top, view.k * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
   window.addEventListener('resize', () => { if (map) fit(); });
@@ -1156,7 +1202,7 @@
     if (story && !ev.target.closest('textarea')) { if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); $('#storyNext').click(); return; } if (ev.key === 'ArrowLeft') { ev.preventDefault(); $('#storyPrev').click(); return; } if (ev.key === 'Escape') { endStory(); return; } }
     if (ev.target.closest && ev.target.closest('.editblock')) return;
     if (ev.target.closest && ev.target.closest('#settings')) { if (ev.key === 'Escape') toggleSettings(false); return; }
-    if (ev.key === 'Escape') { if (!$('#settings').hidden) return toggleSettings(false); if (summaryOpen) return closeSummary(); selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
+    if (ev.key === 'Escape') { if (!$('#buildpop').hidden) return toggleBuild(false); if (!$('#settings').hidden) return toggleSettings(false); if (summaryOpen) return closeSummary(); selected = null; if (map) applySelection(); $('#editor').hidden = true; } });
 
   // ---- theme: set in code (brand.json "mode": auto | light | dark) plus palette overrides; no switch in the page ----
   const root = document.documentElement;
@@ -1178,6 +1224,7 @@
 
   $('#btnSettings').innerHTML = icon('settings'); $('#zoomIn').innerHTML = icon('plus'); $('#zoomOut').innerHTML = icon('minus');
   $('#btnStory').innerHTML = icon('play', 14) + ' Walk me through it';
+  $('#btnBuild').innerHTML = icon('zap', 14) + ' Build it with Databar';
   // ---- tooltips: data-tip on any element shows the text below it; tabs use it for their full title ----
   let tipTimer = null;
   function showTip(el) { const text = el.dataset.tip; if (!text) return; let t = $('#tip'); if (!t) { t = document.createElement('div'); t.id = 'tip'; document.body.appendChild(t); }
