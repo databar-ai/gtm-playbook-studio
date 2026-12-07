@@ -26,10 +26,11 @@ customer, which a library playbook never does.
  "playbooks": ["../../playbooks/outbound-with-reply-handling.json", "qualification.json"]}
 ```
 
-A system may also carry `summary` (Markdown: what the system does, what each
-playbook is for, what the reader gives and gets; the viewer shows it on the
-first, icon-only tab above a generated list of the tables and flows the
-playbooks need and their costs), `references[]` (`{title, url, note}`: the
+A system may also carry `summary` (Markdown, two to four lines: what the
+system does, what the reader gives and gets, the one thing to decide; each
+playbook's own one-line `summary` shows under its name on the first,
+icon-only tab, above a table of the tables and flows the playbooks need,
+each with its purpose and credits per row), `references[]` (`{title, url, note}`: the
 sheet this came from, the call notes, the brief) and `changelog[]`
 (`{date, version?, summary}`: one line per change; `pb log` appends one and a
 save from the page adds one on its own). A single playbook with no system
@@ -169,6 +170,10 @@ say where things live and when they run:
 - `holds`: node ids. A node sits in at most one container; notes may float.
 - `ref`: filled in after deployment with the real id (`table:<uuid>`,
   `flow:<id>`), so the playbook stays a live record of what was built.
+- `url`: optional, the page where the built table or flow lives; the summary
+  tab links the name to it. Only a real address, never a guessed one.
+- `plain`: one sentence on what it is for; the summary tab shows it as the
+  container's purpose.
 
 Table and flow are generic words. Databar, Clay, n8n and Make all have both.
 Set `platform` at the top level when the attachments are bound to one of
@@ -186,6 +191,8 @@ of exact titles, a threshold. Each has `id`, `label`, `example`, optional
 spec        "playbook/0.2"
 id          kebab-case, matches the file name
 title       short name
+summary     one sentence, what this playbook is, said to the reader; the first
+            tab shows it under the playbook's name (under 120 characters)
 version     "0.2"
 status      draft | in_review | approved | building | live
 approver    name of the person who approved it, or null

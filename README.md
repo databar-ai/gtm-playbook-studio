@@ -88,7 +88,7 @@ single-file build (`--logo path --brand "Your company"`). Empty by default.
 zooming the canvas to a part of the picture with a caption. Clients get a
 "Walk me through it" button; the operator switches it on or off in the file.
 
-**The summary tab.** The first tab (≡) is the summary: a written summary, a generated list of the tables and flows the playbooks need with their costs, references (the sheet this came from, the call notes) and a version log. `pb log` adds an entry; a save from the page adds one on its own.
+**The summary tab.** The first tab (the box icon) is the summary: a short written summary, the playbooks with one line each, a table of the tables and flows they need (kind, name, purpose, credits per row; built ones link to the real thing), costs per playbook, references (the sheet this came from, the call notes) and a version log. `pb log` adds an entry; a save from the page adds one on its own.
 
 **Parts and patterns.** [COMPONENTS.md](COMPONENTS.md) shows every card, shape (decisions are diamonds, a round card marks a start or end), arrow and group with when to use it; `playbooks/_parts.json` is the sheet drawn. `./pb patterns` lists the shapes that come up in every playbook and `./pb pattern` drops one in with consistent ids ([patterns/README.md](patterns/README.md)).
 

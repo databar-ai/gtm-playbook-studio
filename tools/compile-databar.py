@@ -207,7 +207,13 @@ def to_md(plan):
 def write_back(pb_path, refs_path):
     pb = load(pb_path); refs = load(refs_path); n = 0
     for c in pb.get("containers", []):
-        if c["id"] in refs: c["ref"] = refs[c["id"]]; n += 1
+        if c["id"] not in refs: continue
+        r = refs[c["id"]]
+        if isinstance(r, dict):
+            if r.get("ref"): c["ref"] = r["ref"]
+            if r.get("url"): c["url"] = r["url"]
+        else: c["ref"] = r
+        n += 1
     if n and pb.get("status") in (None, "draft", "in_review", "approved"): pb["status"] = "building"
     json.dump(pb, open(pb_path, "w"), indent=2, ensure_ascii=False); open(pb_path, "a").write("\n")
     print(f"wrote {n} ref(s) into {pb_path}; status={pb.get('status')}")

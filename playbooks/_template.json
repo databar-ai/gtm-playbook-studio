@@ -2,6 +2,7 @@
   "spec": "playbook/0.4",
   "id": "_template",
   "title": "Template: one source, one question, one result",
+  "summary": "One sentence, what this playbook is, said to the reader.",
   "version": "0.1",
   "status": "draft",
   "approver": null,

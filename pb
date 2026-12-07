@@ -63,7 +63,7 @@ def cmd_new(args):
     pb["title"] = title or pid.replace("-", " ").capitalize()
     pb["tags"] = []
     dest.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
-    print(f"wrote {dest}\nnext: fill goal, client, nodes, edges; then ./pb validate {dest}")
+    print(f"wrote {dest}\nnext: fill goal, summary, client, nodes, edges; then ./pb validate {dest}")
 
 
 def cmd_init_customer(args):

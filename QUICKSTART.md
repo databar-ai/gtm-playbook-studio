@@ -18,7 +18,7 @@ Also: `./pb fetch <url> --out <folder>/brief` saves a Google Doc, Sheet (one CSV
 
 ## The summary tab
 
-The first tab (the ≡ icon) is the summary: a written summary, then a generated list of the tables and flows the playbooks need with their costs, then references and a version log. Write the summary in `system.json` (`summary`, Markdown) in five to eight lines: what the system does in one sentence; one line per playbook; what the reader gives; what they get; the one thing to decide. No provider names. Put where it came from in `references` (the sheet, the call notes, the brief) and keep `changelog` honest: `./pb log system.json "what changed" --version 1.2` on every change, before you rebuild. A save from the page adds its own entry.
+The first tab (the box icon) is the summary: a short written summary, the playbooks with one line under each, a table of the tables and flows the playbooks need (kind, name, purpose, credits per row), the costs per playbook, then references and a version log. Write the summary in `system.json` (`summary`, Markdown) in two to four lines: what the system does in one sentence; what the reader gives; what they get; the one thing to decide. Give every playbook a one-sentence `summary` of what it is (under 120 characters) and every container a `plain` sentence: those are the lines the tab shows. No provider names. A container with a `url` links its name to the real table or flow; a playbook with `status: live` gets a green chip. Put where it came from in `references` (the sheet, the call notes, the brief) and keep `changelog` honest: `./pb log system.json "what changed" --version 1.2` on every change, before you rebuild. A save from the page adds its own entry.
 
 ## Where files go
 

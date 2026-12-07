@@ -2,62 +2,372 @@
   "spec": "playbook/0.4",
   "id": "_parts",
   "title": "Parts sheet: every card, arrow and group",
+  "summary": "Every part of a playbook, once each, as a worked example.",
   "version": "0.1",
   "status": "draft",
   "approver": null,
-  "tags": ["reference"],
+  "tags": [
+    "reference"
+  ],
   "goal": "Show every part the viewer can draw, once each, so a person or an agent can see what each one looks like.",
   "client": {
     "headline": "Every part of a playbook, once each",
     "summary": "A reference picture: the nine card types, the three shapes, the eleven arrow kinds and the five group types. Click anything to read what it is for."
   },
-  "rows": {"count": 100, "unit": "companies"},
+  "rows": {
+    "count": 100,
+    "unit": "companies"
+  },
   "brief": "## What this is\nA worked example of every part in COMPONENTS.md. Not a real system.\n\n## How to read it\nLeft to right. Each card names its own type. Each arrow is labelled with its kind where the kind has a look of its own.",
-  "assumptions": ["Nothing here is real; the examples are invented."],
-  "risks": [{"text": "An AI step can answer with the wrong company; it falls back to a person. This risk entry is what the validator asks for on every AI or scraper step.", "nodes": ["m_ai"]}],
-  "parameters": [{"id": "metro", "label": "Metro area", "example": "Dallas-Fort Worth"}],
+  "assumptions": [
+    "Nothing here is real; the examples are invented."
+  ],
+  "risks": [
+    {
+      "text": "An AI step can answer with the wrong company; it falls back to a person. This risk entry is what the validator asks for on every AI or scraper step.",
+      "nodes": [
+        "m_ai"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "id": "metro",
+      "label": "Metro area",
+      "example": "Dallas-Fort Worth"
+    }
+  ],
   "nodes": [
-    {"id": "src_list", "type": "source", "label": "source: the list as it arrives", "fields": [{"id": "company", "label": "Company", "example": "Acme Air & Heat"}, {"id": "domain", "label": "Website", "example": "acmeair.example"}], "plain": "Your list, one company per row.", "detail": "A source card is where rows come from. Its fields are the columns each row arrives with."},
-    {"id": "seg_a", "type": "segment", "label": "segment: HVAC companies", "criteria": "Category contains HVAC", "plain": "The heating and cooling companies.", "detail": "A segment is a slice of the rows treated differently."},
-    {"id": "sig_q", "type": "signal", "label": "signal: how many people work there?", "answer": "A number, or Unknown", "example": "45", "plain": "How big the company is.", "detail": "One question answered per row."},
-    {"id": "m_db", "type": "method", "kind": "database", "label": "method · database: company data by website", "plain": "We look the company up by its website.", "detail": "A method is one way of answering. Kind says what does the work."},
-    {"id": "m_ai", "type": "method", "kind": "ai", "label": "method · ai: research the website", "plain": "If the database has nothing, an AI reads the website.", "detail": "Runs only when the database found nothing (the dashed fallback arrow)."},
-    {"id": "m_human", "type": "method", "kind": "human", "label": "method · human: someone checks", "plain": "A person checks anything still unclear.", "detail": "The last resort."},
-    {"id": "m_people", "type": "method", "kind": "database", "label": "method: find the people who run the fleet", "plain": "We find the people in charge.", "detail": "One company becomes several people: the thick fan-out arrow."},
-    {"id": "msg_a", "type": "message", "label": "message: the fleet angle, three touches", "sequence": ["Email: how many vans are on the road today?", "Call three days later", "Email: a case study from a peer"], "plain": "What we say to them, in three touches.", "detail": "A message is an angle and its sequence."},
-    {"id": "dec_yn", "type": "decision", "label": "decision (diamond): 50 or more people?", "branches": ["Yes", "No"], "notes": ["Two answers only: the size is a number or it is missing, and missing goes to the AI step first"], "plain": "Is it big enough?", "detail": "A decision is a fork. The default shape is a diamond; each arrow out of it is a branch with a label."},
-    {"id": "dec_unknown", "type": "decision", "shape": "rect", "label": "decision (dashed card): keep, drop or unknown?", "branches": ["Keep", "Drop", "Unknown"], "plain": "Keep it, drop it, or send it for a look.", "detail": "The same card type drawn as a dashed rectangle: shape \"rect\". It has an unknown branch, which the validator asks for."},
-    {"id": "dst_crm", "type": "destination", "label": "destination: the CRM", "fields": [{"id": "employees", "label": "Employees", "example": "45"}, {"id": "owner", "label": "Fleet owner", "example": "Jane Doe"}], "plain": "The finished rows land in your CRM.", "detail": "A destination is where a finished row ends up. Its fields are the columns that land there."},
-    {"id": "dst_review", "type": "destination", "label": "destination: a review sheet", "plain": "Anything unclear goes to a sheet for a person.", "detail": "A second destination, inside a sheet group."},
-    {"id": "out_list", "type": "outcome", "shape": "round", "label": "outcome (round): a call list with proof", "plain": "A list you can call, with proof next to every row.", "detail": "An outcome is what the client gets. Drawn round to mark an end point."},
-    {"id": "out_review", "type": "outcome", "label": "outcome: a short list to check by hand", "plain": "A short list to check by hand.", "detail": "The same card type in its default rectangle."},
-    {"id": "note_x", "type": "note", "label": "note: a sticky for a constraint, a trap, or something said on a call. Notes float outside groups.", "plain": "A note."}
+    {
+      "id": "src_list",
+      "type": "source",
+      "label": "source: the list as it arrives",
+      "fields": [
+        {
+          "id": "company",
+          "label": "Company",
+          "example": "Acme Air & Heat"
+        },
+        {
+          "id": "domain",
+          "label": "Website",
+          "example": "acmeair.example"
+        }
+      ],
+      "plain": "Your list, one company per row.",
+      "detail": "A source card is where rows come from. Its fields are the columns each row arrives with."
+    },
+    {
+      "id": "seg_a",
+      "type": "segment",
+      "label": "segment: HVAC companies",
+      "criteria": "Category contains HVAC",
+      "plain": "The heating and cooling companies.",
+      "detail": "A segment is a slice of the rows treated differently."
+    },
+    {
+      "id": "sig_q",
+      "type": "signal",
+      "label": "signal: how many people work there?",
+      "answer": "A number, or Unknown",
+      "example": "45",
+      "plain": "How big the company is.",
+      "detail": "One question answered per row."
+    },
+    {
+      "id": "m_db",
+      "type": "method",
+      "kind": "database",
+      "label": "method · database: company data by website",
+      "plain": "We look the company up by its website.",
+      "detail": "A method is one way of answering. Kind says what does the work."
+    },
+    {
+      "id": "m_ai",
+      "type": "method",
+      "kind": "ai",
+      "label": "method · ai: research the website",
+      "plain": "If the database has nothing, an AI reads the website.",
+      "detail": "Runs only when the database found nothing (the dashed fallback arrow)."
+    },
+    {
+      "id": "m_human",
+      "type": "method",
+      "kind": "human",
+      "label": "method · human: someone checks",
+      "plain": "A person checks anything still unclear.",
+      "detail": "The last resort."
+    },
+    {
+      "id": "m_people",
+      "type": "method",
+      "kind": "database",
+      "label": "method: find the people who run the fleet",
+      "plain": "We find the people in charge.",
+      "detail": "One company becomes several people: the thick fan-out arrow."
+    },
+    {
+      "id": "msg_a",
+      "type": "message",
+      "label": "message: the fleet angle, three touches",
+      "sequence": [
+        "Email: how many vans are on the road today?",
+        "Call three days later",
+        "Email: a case study from a peer"
+      ],
+      "plain": "What we say to them, in three touches.",
+      "detail": "A message is an angle and its sequence."
+    },
+    {
+      "id": "dec_yn",
+      "type": "decision",
+      "label": "decision (diamond): 50 or more people?",
+      "branches": [
+        "Yes",
+        "No"
+      ],
+      "notes": [
+        "Two answers only: the size is a number or it is missing, and missing goes to the AI step first"
+      ],
+      "plain": "Is it big enough?",
+      "detail": "A decision is a fork. The default shape is a diamond; each arrow out of it is a branch with a label."
+    },
+    {
+      "id": "dec_unknown",
+      "type": "decision",
+      "shape": "rect",
+      "label": "decision (dashed card): keep, drop or unknown?",
+      "branches": [
+        "Keep",
+        "Drop",
+        "Unknown"
+      ],
+      "plain": "Keep it, drop it, or send it for a look.",
+      "detail": "The same card type drawn as a dashed rectangle: shape \"rect\". It has an unknown branch, which the validator asks for."
+    },
+    {
+      "id": "dst_crm",
+      "type": "destination",
+      "label": "destination: the CRM",
+      "fields": [
+        {
+          "id": "employees",
+          "label": "Employees",
+          "example": "45"
+        },
+        {
+          "id": "owner",
+          "label": "Fleet owner",
+          "example": "Jane Doe"
+        }
+      ],
+      "plain": "The finished rows land in your CRM.",
+      "detail": "A destination is where a finished row ends up. Its fields are the columns that land there."
+    },
+    {
+      "id": "dst_review",
+      "type": "destination",
+      "label": "destination: a review sheet",
+      "plain": "Anything unclear goes to a sheet for a person.",
+      "detail": "A second destination, inside a sheet group."
+    },
+    {
+      "id": "out_list",
+      "type": "outcome",
+      "shape": "round",
+      "label": "outcome (round): a call list with proof",
+      "plain": "A list you can call, with proof next to every row.",
+      "detail": "An outcome is what the client gets. Drawn round to mark an end point."
+    },
+    {
+      "id": "out_review",
+      "type": "outcome",
+      "label": "outcome: a short list to check by hand",
+      "plain": "A short list to check by hand.",
+      "detail": "The same card type in its default rectangle."
+    },
+    {
+      "id": "note_x",
+      "type": "note",
+      "label": "note: a sticky for a constraint, a trap, or something said on a call. Notes float outside groups.",
+      "plain": "A note."
+    }
   ],
   "edges": [
-    {"from": "src_list", "to": "sig_q", "kind": "asks", "label": "asks"},
-    {"from": "src_list", "to": "seg_a", "kind": "splits", "label": "splits"},
-    {"from": "seg_a", "to": "msg_a", "kind": "receives", "label": "receives"},
-    {"from": "sig_q", "to": "m_db", "kind": "answered_by", "label": "answered by"},
-    {"from": "m_db", "to": "m_ai", "kind": "fallback", "label": "fallback: only if nothing found"},
-    {"from": "m_ai", "to": "m_human", "kind": "then", "label": "then"},
-    {"from": "m_db", "to": "dec_yn", "kind": "decides", "label": "decides"},
-    {"from": "dec_yn", "to": "m_people", "kind": "routes", "label": "Yes"},
-    {"from": "dec_yn", "to": "dst_review", "kind": "routes", "label": "No"},
-    {"from": "m_ai", "to": "dec_unknown", "kind": "decides", "label": "decides"},
-    {"from": "dec_unknown", "to": "dst_crm", "kind": "routes", "label": "Keep"},
-    {"from": "dec_unknown", "to": "dst_review", "kind": "routes", "label": "Drop"},
-    {"from": "dec_unknown", "to": "m_human", "kind": "routes", "label": "Unknown"},
-    {"from": "m_people", "to": "dst_crm", "kind": "fan_out", "label": "fan out: one company, many people"},
-    {"from": "m_human", "to": "dst_review", "kind": "feeds", "label": "feeds"},
-    {"from": "dst_crm", "to": "out_list", "kind": "yields", "label": "yields"},
-    {"from": "dst_review", "to": "out_review", "kind": "yields", "label": "yields"}
+    {
+      "from": "src_list",
+      "to": "sig_q",
+      "kind": "asks",
+      "label": "asks"
+    },
+    {
+      "from": "src_list",
+      "to": "seg_a",
+      "kind": "splits",
+      "label": "splits"
+    },
+    {
+      "from": "seg_a",
+      "to": "msg_a",
+      "kind": "receives",
+      "label": "receives"
+    },
+    {
+      "from": "sig_q",
+      "to": "m_db",
+      "kind": "answered_by",
+      "label": "answered by"
+    },
+    {
+      "from": "m_db",
+      "to": "m_ai",
+      "kind": "fallback",
+      "label": "fallback: only if nothing found"
+    },
+    {
+      "from": "m_ai",
+      "to": "m_human",
+      "kind": "then",
+      "label": "then"
+    },
+    {
+      "from": "m_db",
+      "to": "dec_yn",
+      "kind": "decides",
+      "label": "decides"
+    },
+    {
+      "from": "dec_yn",
+      "to": "m_people",
+      "kind": "routes",
+      "label": "Yes"
+    },
+    {
+      "from": "dec_yn",
+      "to": "dst_review",
+      "kind": "routes",
+      "label": "No"
+    },
+    {
+      "from": "m_ai",
+      "to": "dec_unknown",
+      "kind": "decides",
+      "label": "decides"
+    },
+    {
+      "from": "dec_unknown",
+      "to": "dst_crm",
+      "kind": "routes",
+      "label": "Keep"
+    },
+    {
+      "from": "dec_unknown",
+      "to": "dst_review",
+      "kind": "routes",
+      "label": "Drop"
+    },
+    {
+      "from": "dec_unknown",
+      "to": "m_human",
+      "kind": "routes",
+      "label": "Unknown"
+    },
+    {
+      "from": "m_people",
+      "to": "dst_crm",
+      "kind": "fan_out",
+      "label": "fan out: one company, many people"
+    },
+    {
+      "from": "m_human",
+      "to": "dst_review",
+      "kind": "feeds",
+      "label": "feeds"
+    },
+    {
+      "from": "dst_crm",
+      "to": "out_list",
+      "kind": "yields",
+      "label": "yields"
+    },
+    {
+      "from": "dst_review",
+      "to": "out_review",
+      "kind": "yields",
+      "label": "yields"
+    }
   ],
   "containers": [
-    {"id": "tbl_companies", "type": "table", "label": "table group", "grain": "companies", "trigger": "manual", "holds": ["src_list", "seg_a", "sig_q", "m_db", "dec_yn"], "plain": "A table, one company per row.", "detail": "A solid frame: a grid of rows, one step per column."},
-    {"id": "agent_research", "type": "agent", "label": "agent group", "grain": "companies", "trigger": "per company row", "holds": ["m_ai", "m_human", "dec_unknown"], "plain": "An assistant that reads and decides.", "detail": "A dash-dot frame: an LLM agent that calls the other steps."},
-    {"id": "flow_people", "type": "flow", "label": "flow group", "grain": "people", "trigger": "per company row", "holds": ["m_people"], "plain": "A pipeline that runs once per company.", "detail": "A dashed frame: a per-record pipeline with branches."},
-    {"id": "tool_crm", "type": "tool", "label": "tool group", "grain": "people", "trigger": "on flow result", "holds": ["dst_crm", "msg_a"], "plain": "Your CRM and sequencer.", "detail": "A dotted frame: an outside tool the rows pass through."},
-    {"id": "sheet_review", "type": "sheet", "label": "sheet group", "grain": "companies", "trigger": "manual", "holds": ["dst_review"], "plain": "A spreadsheet a person owns.", "detail": "A solid frame: a spreadsheet someone owns."}
+    {
+      "id": "tbl_companies",
+      "type": "table",
+      "label": "table group",
+      "grain": "companies",
+      "trigger": "manual",
+      "holds": [
+        "src_list",
+        "seg_a",
+        "sig_q",
+        "m_db",
+        "dec_yn"
+      ],
+      "plain": "A table, one company per row.",
+      "detail": "A solid frame: a grid of rows, one step per column."
+    },
+    {
+      "id": "agent_research",
+      "type": "agent",
+      "label": "agent group",
+      "grain": "companies",
+      "trigger": "per company row",
+      "holds": [
+        "m_ai",
+        "m_human",
+        "dec_unknown"
+      ],
+      "plain": "An assistant that reads and decides.",
+      "detail": "A dash-dot frame: an LLM agent that calls the other steps."
+    },
+    {
+      "id": "flow_people",
+      "type": "flow",
+      "label": "flow group",
+      "grain": "people",
+      "trigger": "per company row",
+      "holds": [
+        "m_people"
+      ],
+      "plain": "A pipeline that runs once per company.",
+      "detail": "A dashed frame: a per-record pipeline with branches."
+    },
+    {
+      "id": "tool_crm",
+      "type": "tool",
+      "label": "tool group",
+      "grain": "people",
+      "trigger": "on flow result",
+      "holds": [
+        "dst_crm",
+        "msg_a"
+      ],
+      "plain": "Your CRM and sequencer.",
+      "detail": "A dotted frame: an outside tool the rows pass through."
+    },
+    {
+      "id": "sheet_review",
+      "type": "sheet",
+      "label": "sheet group",
+      "grain": "companies",
+      "trigger": "manual",
+      "holds": [
+        "dst_review"
+      ],
+      "plain": "A spreadsheet a person owns.",
+      "detail": "A solid frame: a spreadsheet someone owns."
+    }
   ],
-  "storyline": {"enabled": false, "steps": []}
+  "storyline": {
+    "enabled": false,
+    "steps": []
+  }
 }

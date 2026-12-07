@@ -85,7 +85,7 @@
   #tabs button.on { background: var(--bg); color: var(--fg); border-color: var(--line); font-weight: 600; margin-bottom: -1px; }
   .ic { display: inline-block; vertical-align: -3px; flex: 0 0 auto; }
   button .ic { pointer-events: none; }
-  #tabs button[data-i] { flex: 1 1 0; min-width: 0; max-width: 300px; }
+  #tabs button[data-i] { flex: 0 1 auto; min-width: 0; max-width: 300px; }
   #tabs button.icon-tab { padding: 7px 11px; flex: 0 0 auto; display: inline-grid; place-items: center; }
   #tip { position: fixed; z-index: 50; background: var(--fg); color: var(--bg); font-size: 12px; padding: 5px 9px; border-radius: 4px; box-shadow: var(--shadow-lg); max-width: 360px; pointer-events: none; }
   .editable::after { content: ''; position: absolute; top: 4px; right: 4px; width: 14px; height: 14px; opacity: 0; transition: opacity .12s; background: currentColor; -webkit-mask: var(--pencil) center / contain no-repeat; mask: var(--pencil) center / contain no-repeat; color: var(--muted); }
@@ -106,6 +106,14 @@
   #summary .refs li, #summary .log li { margin-bottom: 4px; }
   #summary .log .when { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
   #summary .credit { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+  #summary .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; }
+  #summary .linkbtn:hover { text-decoration: underline; }
+  #summary ul.books { list-style: none; padding: 0; margin: 0 0 8px; }
+  #summary .books li { margin: 0 0 12px; }
+  #summary .books .chip { margin-left: 8px; vertical-align: 2px; }
+  #summary .books .what { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  #summary th.num, #summary td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #summary td a { color: var(--accent); }
   body.summary-open #canvasTools, body.summary-open .canvas-tools, body.summary-open .zoomcluster, body.summary-open .legend, body.summary-open #storyEntry { display: none; }
   .canvas-tools { position: absolute; top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .canvas-tools.right { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -436,13 +444,14 @@
 
   function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   function fmt(n) { return (Math.round(n * 10) / 10).toString(); }
+  function fmtN(n) { return Math.round(n).toLocaleString('en-US'); }
   function isClient() { return mode === 'client'; }
   function text(n) { return isClient() && n.plain ? n.plain : n.label; }
   function risksFor(id) { return (map.risks || []).filter((r) => (r.nodes || []).includes(id)); }
   function containers() { return map.containers || []; }
   function containerOf(nid) { return containers().find((c) => (c.holds || []).includes(nid)); }
   function isContainer(id) { return containers().some((c) => c.id === id); }
-  function one(g) { g = (g || 'record').trim(); if (g === 'people') return 'person'; return g.endsWith('ies') ? g.slice(0, -3) + 'y' : (g.endsWith('s') ? g.slice(0, -1) : g); }
+  function one(g) { g = (g || 'record').trim(); if (g === 'people') return 'person'; if (g.endsWith('ies')) return g.slice(0, -3) + 'y'; if (/(ch|sh|ss|x|z)es$/.test(g)) return g.slice(0, -2); return g.endsWith('s') ? g.slice(0, -1) : g; }
   function nodeById(id) { return map.nodes.find((x) => x.id === id); }
   function nameOf(id) { const n = nodeById(id); return n ? text(n) : id; }
   function visibleNodes() { return isClient() ? map.nodes.filter((n) => n.type !== 'note' || !/trap|seed/i.test(n.label)) : map.nodes; }
@@ -701,34 +710,36 @@
   function closeSummary() { if (!summaryOpen) return; summaryOpen = false; document.body.classList.remove('summary-open'); $('#summary').hidden = true; renderTabs(); }
   function containerCost(book, c) { const by = {}; (book.nodes || []).forEach((n) => { by[n.id] = n; }); return (c.holds || []).reduce((t, id) => t + ((by[id] && by[id].attach && by[id].attach.cost_per_row) || 0), 0); }
   function renderSummary() {
-    const m = meta(); const el = $('#summary'); if (el.hidden) return;
+    const m = meta(); const el = $('#summary'); if (el.hidden) return; const keep = el.scrollTop;
     const allBooks = books.map((b) => b.data).filter(Boolean);
     const rows = []; const counts = {};
     allBooks.forEach((bk) => (bk.containers || []).forEach((c) => { counts[c.type] = (counts[c.type] || 0) + 1;
-      const by = {}; (bk.nodes || []).forEach((n) => { by[n.id] = n; });
-      const held = (c.holds || []).map((id) => by[id]).filter(Boolean);
-      rows.push({ book: bk, c, steps: held.filter((n) => n.type === 'method').length, outs: held.filter((n) => n.type === 'destination').map((n) => n.plain || n.label), cost: containerCost(bk, c) }); }));
+      rows.push({ book: bk, c, cost: containerCost(bk, c) }); }));
     const words = { table: 'tables', flow: 'flows', sheet: 'sheets', agent: 'agents', tool: 'outside tools' };
     const countLine = Object.entries(counts).map(([t, n]) => `${n} ${n === 1 ? (t === 'tool' ? 'outside tool' : t) : words[t]}`).join(', ');
     const anyAttach = allBooks.some((bk) => (bk.nodes || []).some((n) => n.attach && n.attach.cost_per_row != null));
-    const costLines = allBooks.map((bk) => { const per = (bk.nodes || []).reduce((t, n) => t + ((n.attach && n.attach.cost_per_row) || 0), 0); const unit = ((bk.nodes || []).find((n) => n.attach && n.attach.unit) || { attach: {} }).attach.unit || 'credits';
-      return per ? `<li><b>${esc(bk.title)}</b>: about ${fmt(per)} ${esc(unit)} per row${bk.rows && bk.rows.count ? `, about ${fmt(per * bk.rows.count)} for ${bk.rows.count} ${esc(bk.rows.unit || 'rows')}` : ''}</li>` : ''; }).filter(Boolean).join('');
+    const unitOf = (bk) => (((bk.nodes || []).find((n) => n.attach && n.attach.unit) || { attach: {} }).attach.unit || 'credits');
+    const unit = unitOf(allBooks.find((bk) => (bk.nodes || []).some((n) => n.attach && n.attach.cost_per_row != null)) || allBooks[0] || {});
+    const cr = unit === 'credits' ? 'cr.' : unit;
+    const costRows = allBooks.map((bk) => { const per = (bk.nodes || []).reduce((t, n) => t + ((n.attach && n.attach.cost_per_row) || 0), 0); const n = bk.rows && bk.rows.count;
+      return per ? `<tr><td><b>${esc(bk.title)}</b></td><td class="num">~${fmt(per)}</td><td class="num">${n ? fmtN(n) + ' ' + esc(bk.rows.unit || 'rows') : '<span class="muted">—</span>'}</td><td class="num">${n ? '~' + fmtN(per * n) : '<span class="muted">—</span>'}</td></tr>` : ''; }).filter(Boolean).join('');
     const refs = m.references || [], log = (m.changelog || []).slice().reverse();
     el.innerHTML = `<div class="doc">
       <h1>${esc((system && system.title) || map.title || 'Playbook')}</h1>
       <p class="lede">${esc((system && system.description) || map.goal || '')}</p>
-      ${editable(metaPath('summary'), 'md', m.summary ? md(m.summary) : 'Click to write the summary: what this system does in one sentence, what each playbook is for, what the reader gives and gets.', !m.summary)}
-      ${allBooks.length > 1 ? `<h2>Playbooks</h2><ul>${books.map((b, i) => `<li><button class="linkbtn" data-open="${i}">${esc(b.title || 'Playbook ' + (i + 1))}</button>${b.data && b.data.goal ? ` <span class="muted" style="font-size:12px">${esc(b.data.goal)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      ${editable(metaPath('summary'), 'md', m.summary ? md(m.summary) : 'Click to write the summary: two to four lines on what this system does, what the reader gives and gets, and the one thing to decide.', !m.summary)}
+      ${allBooks.length > 1 ? `<h2>Playbooks</h2><ul class="books">${books.map((b, i) => { const d = b.data || {}; const what = d.summary || (d.client && d.client.headline) || ''; return `<li><button class="linkbtn" data-open="${i}">${esc(b.title || 'Playbook ' + (i + 1))}</button>${d.status === 'live' ? '<span class="chip live">live</span>' : ''}${what ? `<div class="what">${esc(what)}</div>` : ''}</li>`; }).join('')}</ul>` : ''}
       <h2>What the system needs</h2>
-      ${rows.length ? `<p>${esc(countLine)}.</p><table><tr><th>Kind</th><th>Name</th><th>One row is</th><th>Runs</th><th>Steps</th><th>Produces</th>${anyAttach ? '<th>Per row</th>' : ''}</tr>${rows.map((r) => `<tr><td>${esc(r.c.type)}</td><td><b>${esc(r.c.label)}</b>${allBooks.length > 1 ? `<div class="muted">${esc(r.book.title)}</div>` : ''}</td><td>${esc(r.c.grain ? 'one ' + one(r.c.grain) : '')}</td><td>${esc(r.c.trigger || '')}</td><td>${r.steps}</td><td>${r.outs.map(esc).join('<br>') || '<span class="muted">—</span>'}</td>${anyAttach ? `<td>${r.cost ? fmt(r.cost) : '<span class="muted">—</span>'}</td>` : ''}</tr>`).join('')}</table>` : '<p class="muted">No tables or flows are drawn yet: the playbooks have no groups.</p>'}
+      ${rows.length ? `<p class="muted">${esc(countLine)}.</p><table class="needs"><tr><th>Kind</th><th>Name</th><th>Purpose</th>${anyAttach ? `<th class="num">~${esc(cr)} per row</th>` : ''}</tr>${rows.map((r) => { const link = r.c.url && /^https:\/\//.test(r.c.url); const name = link ? `<a href="${esc(r.c.url)}" target="_blank" rel="noopener"><b>${esc(r.c.label)}</b></a>` : `<b>${esc(r.c.label)}</b>`; return `<tr><td>${esc(r.c.type)}</td><td>${name}${allBooks.length > 1 ? `<div class="muted">${esc(r.book.title)}</div>` : ''}</td><td>${esc(r.c.plain || r.c.detail || (r.c.grain ? 'One row is one ' + one(r.c.grain) + '.' : ''))}</td>${anyAttach ? `<td class="num">${r.cost ? '~' + fmt(r.cost) : '<span class="muted">—</span>'}</td>` : ''}</tr>`; }).join('')}</table>` : '<p class="muted">No tables or flows are drawn yet: the playbooks have no groups.</p>'}
       <h2>Costs</h2>
-      ${anyAttach ? `<ul>${costLines}</ul><p class="muted" style="font-size:12px">Per row is the sum of the attached steps; a run costs less when early steps answer and later ones are skipped.</p>` : `<p class="muted">No platform is attached yet, so there is no cost per row. ${databarStatus && databarStatus.connected ? 'Databar is connected: ask the agent to attach the steps and the costs appear here.' : 'Connect Databar and the agent can put a cost on every step.'}</p>`}
+      ${anyAttach ? `<table class="costs"><tr><th>Playbook</th><th class="num">~${esc(cr)} per row</th><th class="num">Rows</th><th class="num">~${esc(cr)} for the run</th></tr>${costRows}</table><p class="muted" style="font-size:12px">Per row adds up the attached steps. A run that stops early costs less.</p>` : `<p class="muted">No platform is attached yet, so there is no cost per row. ${databarStatus && databarStatus.connected ? 'Databar is connected: ask the agent to attach the steps and the costs appear here.' : 'Connect Databar and the agent can put a cost on every step.'}</p>`}
       <h2>References</h2>
       ${editable(metaPath('references'), 'refs', refs.length ? `<ul class="refs">${refs.map((r) => `<li>${r.url && /^https:\/\//.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a>` : esc(r.title || '')}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ''}</li>`).join('')}</ul>` : 'Click to add references: the sheet this came from, the call notes, the brief. One per line as title | https://link | note.', !refs.length)}
       <h2>Versions</h2>
       ${editable(metaPath('changelog'), 'log', log.length ? `<ul class="log">${log.map((e) => `<li><span class="when">${esc(e.date || '')}</span>${e.version ? `<b>v${esc(e.version)}</b> ` : ''}${mdi(e.summary || '')}</li>`).join('')}</ul>` : 'Click to add the first entry: one per line as date | what changed. Saving from this page adds an entry on its own.', !log.length)}
       ${credit()}
     </div>`;
+    el.scrollTop = keep;
     el.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { closeSummary(); openBook(+b.dataset.open); }));
     el.querySelectorAll('.editable').forEach((e) => e.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) return; startBlockEdit(e); }));
   }
@@ -934,6 +945,7 @@
   function bindEditables() { panel.querySelectorAll('.editable').forEach((el) => el.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) return; startBlockEdit(el); })); }
   let editingBlock = null;
   function startBlockEdit(el) {
+    if (editingBlock && !document.body.contains(editingBlock)) editingBlock = null; // a re-render removed the editor
     if (editingBlock || story) return;
     const path = el.dataset.field, kind = el.dataset.kind, r = resolve(path); if (!r) return;
     const cur = r.obj[r.key];
@@ -967,7 +979,7 @@
           if (r.key === 'label' || r.key === 'plain' || path === 'title' || r.risk) { render(); if (path === 'title') { const b = books[current]; if (b) b.title = map.title; } }
         }
       }
-      if (summaryOpen) renderSummary(); else renderPanel();
+      const sc = summaryOpen ? $('#summary') : $('#panel'); const keepScroll = sc.scrollTop; if (summaryOpen) renderSummary(); else renderPanel(); sc.scrollTop = keepScroll;
     };
     inp.addEventListener('keydown', (ev) => { ev.stopPropagation();
       if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }

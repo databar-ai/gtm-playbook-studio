@@ -30,6 +30,8 @@ def validate(m):
     if p: return p
     if not str(m["spec"]).startswith(("playbook/", "system-map/")): p.append(f"unknown spec: {m['spec']}")
     if m.get("status") and m["status"] not in STATUSES: p.append(f"status must be one of {sorted(STATUSES)}")
+    if not m.get("summary"): p.append("summary: add one sentence on what this playbook is, said to the reader (the first tab shows it under the name)")
+    elif len(m["summary"]) > 120: p.append(f"summary over 120 characters ({len(m['summary'])}): one sentence")
     ids = {}
     for n in m["nodes"]:
         nid = n.get("id")

@@ -31,7 +31,7 @@ Write the ten-line brief first, in the file's `brief`: who it is for, inputs (th
 - `containers[]` when there is more than one grain or a per-row pipeline. `risks[]` pinned to node ids, honest about the weakest step. `storyline` with five to eight steps when a client will read it.
 - No `attach`, no provider names, no credit figures unless the user asked for Databar. `status: draft`.
 
-Fill the summary tab in `system.json` (or on a single playbook): `summary` in five to eight Markdown lines (what the system does in one sentence, one line per playbook, what the reader gives, what they get, the one thing to decide; no provider names), `references[]` with where it came from (the sheet, the call notes, the brief, each `{title, url, note}`), and a `changelog` line for this version: `$PB/pb log <system.json> "what changed" --version 0.1`. Every later change gets its own line, before the rebuild.
+Fill the summary tab in `system.json` (or on a single playbook): `summary` in two to four Markdown lines (what the system does in one sentence, what the reader gives, what they get, the one thing to decide; no provider names; no list of the playbooks, the tab draws that itself), and on every playbook a one-sentence `summary` of what it is, said to the reader, under 120 characters (it shows under the playbook's name on the first tab). The table of tables and flows takes each container's `plain` sentence as its purpose, so write one on every container. Then `references[]` with where it came from (the sheet, the call notes, the brief, each `{title, url, note}`), and a `changelog` line for this version: `$PB/pb log <system.json> "what changed" --version 0.1`. Every later change gets its own line, before the rebuild.
 
 Then: `$PB/pb validate <file>` and fix every line. `$PB/pb build <system.json or file>` writes `build/<id>.html` next to it (client view by default; `--engineer` for a builder). Publish that file as an artifact (icon `map`, title = the system or playbook title). Republish to the same artifact to keep the link.
 
@@ -51,7 +51,7 @@ The order that works: build the smallest version on Databar, test 3 rows, then w
 
 1. Follow `build/<id>.databar.json` through the MCP: `create_table`, columns, `add_table_enrichment` / `add_table_waterfall` per step; for flows `validate_flow_config`, `estimate_flow_cost`, `create_flow`, `add_table_flow`.
 2. Test on 3 rows. Read results by saving `get_table_rows` to a file and parsing it; a flow column is large. Then the full list only on a second yes.
-3. Write the ids Databar returned to `build/<id>.refs.json`, run `compile-databar.py <file> --write-back build/<id>.refs.json`, rebuild, republish.
+3. Write the ids Databar returned to `build/<id>.refs.json` (per container either the ref string, or `{"ref": "table:<uuid>", "url": "https://..."}` when you know the page where the table or flow lives; the summary tab links the name to that page; never guess a URL), run `compile-databar.py <file> --write-back build/<id>.refs.json`, rebuild, republish. Once the playbook runs for real, set `status: live` in the file: the header chip turns green and the first tab marks it.
 4. Report what ran, what it cost, and what still needs a hand.
 
 ## Before anything reaches a customer
