@@ -8,6 +8,11 @@
       "example": "Mobile number?"
     },
     {
+      "id": "job",
+      "label": "The job, as the stack's name (no count, no order)",
+      "example": "Mobile number"
+    },
+    {
       "id": "answer",
       "label": "What a good answer looks like",
       "example": "A live mobile, or Unknown"
@@ -31,8 +36,7 @@
   "defaults": {
     "source": "src_list",
     "kind_first": "database",
-    "kind_second": "database",
-    "ways": "Tried in order, cheapest first"
+    "kind_second": "database"
   },
   "nodes": [
     {
@@ -77,7 +81,7 @@
   "stacks": [
     {
       "id": "stack_{id}",
-      "label": "{ways}",
+      "label": "{job}",
       "plain": "We try the cheaper way first and only pay for the next when it finds nothing.",
       "holds": [
         "m_{id}_1",

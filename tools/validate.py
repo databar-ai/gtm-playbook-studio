@@ -4,7 +4,7 @@
     python3 tools/validate.py playbooks/local-service-fleet-qualification.json
 Exit code 0 = clean, 1 = problems (listed one per line).
 """
-import json, sys, os
+import json, re, sys, os
 
 NODE_TYPES = {"source", "segment", "signal", "method", "message", "decision", "destination", "outcome", "note"}
 EDGE_KINDS = {"asks", "splits", "receives", "answered_by", "then", "fallback", "fan_out", "decides", "routes", "feeds", "yields"}
@@ -75,6 +75,8 @@ def validate(m):
         if not sid or not s.get("label"): p.append(f"stack missing id/label: {s}"); continue
         if sid in ids or sid in cids or sid in sids: p.append(f"stack id clashes with another id: {sid}")
         sids.add(sid)
+        if re.search(r"\b(ways?|in order|tried|try|waterfall|fallback)\b|\d", s["label"], re.I) or len(s["label"]) > 40:
+            p.append(f"stack {sid}: the label names the job only (\"Mobile number\"); the card's tag already says how many ways and that they run in order")
         holds = s.get("holds") or []
         if len(holds) < 2: p.append(f"stack {sid}: holds fewer than two cards")
         for nid in holds:

@@ -66,7 +66,7 @@ A group has `id`, `type`, `label`, `grain`, `trigger` (manual, on new row, per c
 |---|---|
 | one card with two cards peeking under it; a click opens it into a column, the label folds it | several ways of doing one job, tried in order: a waterfall of providers, a cheap check then a dear one, retries |
 
-A stack has `id`, `label`, `plain`, `holds[]` (two or more card ids, all in the same group) and optional `open`. Folded is the default. The cards keep their group; the stack only changes how they are drawn. The `waterfall` pattern makes one; add more ways to its `holds` for a longer waterfall.
+A stack has `id`, `label` (the job only, "Mobile number": the card's tag already says how many ways and that they run in order), `plain`, `holds[]` (two or more card ids, all in the same group) and optional `open`. Folded is the default. The cards keep their group; the stack only changes how they are drawn. The `waterfall` pattern makes one; add more ways to its `holds` for a longer waterfall.
 
 ## Icons
 

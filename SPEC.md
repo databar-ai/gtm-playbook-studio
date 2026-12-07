@@ -187,14 +187,16 @@ A waterfall of five providers is five method cards and four `fallback`
 arrows. A stack folds them into one card until the reader clicks it:
 
 ```json
-{"id": "stack_mobile", "label": "Mobile: three ways, tried in order",
+{"id": "stack_mobile", "label": "Mobile number",
  "plain": "We try the cheaper way first and only pay for the next when it finds nothing.",
  "holds": ["m_phone", "m_phone_by_email", "m_pdl"], "open": false}
 ```
 
-Folded, the card shows the label, how many ways there are and the ways in
-one line, with two cards peeking under it; arrows in and out attach to the
-card. Open, the cards sit in a column under the label and the arrows attach
+The label names the job and nothing else ("Mobile number", "Work email"):
+the viewer draws the tag "3 ways, in order" above it, so a label that
+repeats the count or the order reads twice. Folded, the card shows that tag,
+the label, the plain sentence and the ways in one line, with two cards
+peeking under it; arrows in and out attach to the card. Open, the cards sit in a column under the label and the arrows attach
 to each card; the label folds it again. `open: true` starts it open. The
 cards keep their place in their container (all in the same one); the stack
 is only how they are drawn. `stacks[]` sits at the top level next to

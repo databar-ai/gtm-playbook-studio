@@ -371,7 +371,7 @@
   "stacks": [
     {
       "id": "stack_research",
-      "label": "Two ways to research",
+      "label": "Company research",
       "plain": "An AI researcher first; a person only when it cannot say.",
       "holds": [
         "m_ai",

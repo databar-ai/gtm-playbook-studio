@@ -4,7 +4,7 @@ A pattern is several parts drawn at once with consistent ids: the shapes that co
 
 ```bash
 ./pb patterns                                   # list, with each one's parameters and examples
-./pb pattern waterfall playbooks/acme.json --id mobile --set question="Mobile number?" --set answer="A live mobile, or Unknown" --set first="Phone providers by LinkedIn" --set second="People database by name" --set plain="A mobile number, confirmed as live." --into tbl_leads
+./pb pattern waterfall playbooks/acme.json --id mobile --set question="Mobile number?" --set job="Mobile number" --set answer="A live mobile, or Unknown" --set first="Phone providers by LinkedIn" --set second="People database by name" --set plain="A mobile number, confirmed as live." --into tbl_leads
 ```
 
 `--id` is the prefix every new card gets (`sig_mobile`, `m_mobile_1`, `m_mobile_2`). `--set key=value` fills a parameter; a parameter with a default may be left out (`source` defaults to `src_list`). `--into <group id>` adds the new cards to that group's `holds`, which the validator wants when groups exist. Existing ids are never overwritten; the command refuses instead.
