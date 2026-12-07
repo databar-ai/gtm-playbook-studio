@@ -2,3 +2,4 @@
 build/*.refs.json
 build/*.html
 playbooks/*.client.json
+build/databar-status.json

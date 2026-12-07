@@ -12,7 +12,7 @@ they can read, question, approve and hand to whoever builds it.
 
 ## What a playbook is
 
-One JSON file. It answers five questions about each row of data:
+One JSON file. It answers eight questions about each row of data:
 
 1. **Source** - where do rows come from
 2. **Segments** - which rows do we treat differently (a vertical, an ICP)
@@ -168,6 +168,10 @@ The plan is a file, not an action. The `/playbook` skill applies it through the
 Databar MCP in stage 3, tests on three rows, then writes the created ids back
 into the playbook (`--write-back`) so the picture shows what was built. Stage 1
 (map) and stage 2 (attach and mock up) never spend anything.
+
+## License
+
+MIT. See [LICENSE](LICENSE). The viewer embeds [dagre](https://github.com/dagrejs/dagre) 0.8.5 (MIT) for layout; nothing else is loaded.
 
 ## Roadmap
 
