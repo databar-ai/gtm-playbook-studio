@@ -255,12 +255,14 @@
   #editor .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   #err { color: var(--warn); font-size: 12px; }
 
-  .tools .icon { padding: 5px 10px; font-size: 14px; line-height: 1.4; display: inline-grid; place-items: center; min-width: 38px; }
+  header .tools > .seg, header .tools > .build, header .tools > .icon { height: 32px; box-sizing: border-box; }
+  header .tools .seg button { height: 100%; padding-block: 0; display: inline-flex; align-items: center; }
+  .tools .icon { padding: 0 10px; font-size: 14px; line-height: 1; display: inline-grid; place-items: center; min-width: 32px; }
   #settings, #buildpop { position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 12px 14px 14px; z-index: 6; font-size: 13px; }
   #buildpop { width: min(460px, calc(100% - 32px)); z-index: 31; }
   #buildpop p.hint { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 6px 0 8px; }
   #buildpop textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
-  header .build { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 4px; font-weight: 600; white-space: nowrap; }
+  header .build { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 4px; font-weight: 500; white-space: nowrap; }
   header .build:hover, header .build.on { background: var(--accent); color: #fff; }
   #settings .close, #buildpop .close { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; padding: 0; border-radius: 4px; font-size: 16px; line-height: 1; display: grid; place-items: center; }
   .dbcard { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
@@ -1175,7 +1177,7 @@
   let drag = null; const touches = new Map(); let pinch = null;
   function zoomAt(px, py, k2) { k2 = Math.min(3, Math.max(.2, k2)); view.x = px - (px - view.x) * (k2 / view.k); view.y = py - (py - view.y) * (k2 / view.k); view.k = k2; applyView(); }
   stage.addEventListener('pointerdown', (ev) => {
-    if (ev.target.closest('#editor') || ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard') || ev.target.closest('#settings') || ev.target.closest('#toast')) return;
+    if (ev.target.closest('#editor') || ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard') || ev.target.closest('#settings') || ev.target.closest('#buildpop') || ev.target.closest('#toast')) return;
     touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; drag = null; return; }
     if (ev.target.closest('.node')) return; // clicks on boxes stay clicks
@@ -1189,7 +1191,7 @@
   });
   const endPointer = (ev) => {
     touches.delete(ev.pointerId); if (touches.size < 2) pinch = null;
-    if (ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard') || ev.target.closest('#settings') || ev.target.closest('#toast')) return;
+    if (ev.target.closest('.canvas-tools') || ev.target.closest('.zoomcluster') || ev.target.closest('.legend') || ev.target.closest('.storycard') || ev.target.closest('#settings') || ev.target.closest('#buildpop') || ev.target.closest('#toast')) return;
     if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 4 && !ev.target.closest('.node') && !ev.target.closest('.group') && !ev.target.closest('.grouplabel')) { selected = null; applySelection(); }
     drag = null; stage.classList.remove('dragging');
   };
