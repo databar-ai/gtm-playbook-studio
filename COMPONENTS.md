@@ -70,7 +70,7 @@ A stack has `id`, `label` (the job only, "Mobile number": the card's tag already
 
 ## Icons
 
-The viewer carries a small set of [Lucide](https://lucide.dev) icons (MIT) inlined in `index.html`: box (the summary tab), settings, x, plus, minus, maximize, play, pencil (the hover-to-edit hint), chevron-left, chevron-right, link, info, triangle-alert, lightbulb. `icon('name')` returns the SVG at 16px in the current text colour. To add one, paste the inner paths of `lucide-static/icons/<name>.svg` into the `ICONS` map; no other library is loaded. The Build it with Databar button carries the Databar mark instead (`databarMark()`, from the brand kit, drawn in the button's own colour); it is a trademark, not part of the Apache grant, so a fork swaps it for its own.
+The viewer carries a small set of [Lucide](https://lucide.dev) icons (MIT) inlined in `index.html`: box (the summary tab), settings, x, plus, minus, maximize, play, pencil (the hover-to-edit hint), chevron-left, chevron-right, link, info, triangle-alert, lightbulb. `icon('name')` returns the SVG at 16px in the current text colour. To add one, paste the inner paths of `lucide-static/icons/<name>.svg` into the `ICONS` map; no other library is loaded. The Build with Databar button carries the Databar mark instead (`databarMark()`, from the brand kit, drawn in the button's own colour); it is a trademark, not part of the Apache grant, so a fork swaps it for its own.
 
 ## Patterns: draw several parts at once
 

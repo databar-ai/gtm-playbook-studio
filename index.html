@@ -4988,7 +4988,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const dot = db && db.connected != null ? (db.connected ? 'ok' : 'off') : '';
     b.innerHTML = `
       <button class="close" id="buildClose" aria-label="Close">${icon('x')}</button>
-      <h4>Build it with Databar</h4>
+      <h4>Build with Databar</h4>
       <p class="hint">Ready to run this playbook? Connect Databar, then paste the prompt below into Claude Code in the project that holds it. The agent prices each step, tests 3 rows and builds the tables and flows on your yes.</p>
       <div class="dbcard"><div class="dbmain"><div class="dbtitle"><span class="status-dot ${dot}"></span>${line}</div><div class="dbsub">${db && db.connected ? 'On the machine this page was built on.' : 'Connect with <code>./install.sh &lt;project&gt; --databar</code> (MCP, browser sign-in) or <code>pip install databar</code> then <code>databar login --api-key &lt;key&gt;</code>.'}</div></div></div>
       <h4>The prompt</h4>
@@ -5147,7 +5147,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
 
   $('#btnSettings').innerHTML = icon('settings'); $('#zoomIn').innerHTML = icon('plus'); $('#zoomOut').innerHTML = icon('minus');
   $('#btnStory').innerHTML = icon('play', 14) + ' Walk me through it';
-  $('#btnBuild').innerHTML = databarMark(17) + ' Build it with Databar';
+  $('#btnBuild').innerHTML = databarMark(16) + ' Build with Databar';
   // ---- tooltips: data-tip on any element shows the text below it; tabs use it for their full title ----
   let tipTimer = null;
   function showTip(el) { const text = el.dataset.tip; if (!text) return; let t = $('#tip'); if (!t) { t = document.createElement('div'); t.id = 'tip'; document.body.appendChild(t); }

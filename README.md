@@ -70,7 +70,7 @@ Different GTM experts think differently. A method file in [`methods/`](methods/)
 
 ## Building it for real
 
-The format is vendor neutral: a playbook describes the work, not the tool. Databar is the first platform it compiles to, and the viewer carries a **Build it with Databar** button that hands an agent a ready prompt; with the [Databar](https://databar.ai) MCP connected (`./install.sh <project> --databar`), the skill can put a cost per row on each step, test three rows and build the tables and flows for real, writing the ids back into the file. `tools/compile-databar.py` writes the plan as a file first; nothing runs without a yes. Other platforms can add an adapter in [`adapters/`](adapters/).
+The format is vendor neutral: a playbook describes the work, not the tool. Databar is the first platform it compiles to, and the viewer carries a **Build with Databar** button that hands an agent a ready prompt; with the [Databar](https://databar.ai) MCP connected (`./install.sh <project> --databar`), the skill can put a cost per row on each step, test three rows and build the tables and flows for real, writing the ids back into the file. `tools/compile-databar.py` writes the plan as a file first; nothing runs without a yes. Other platforms can add an adapter in [`adapters/`](adapters/).
 
 ## Docs
 

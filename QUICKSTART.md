@@ -41,7 +41,7 @@ Plain sentences, the steps in order, their own numbers. Never provider names, co
 
 ## Building it for real
 
-Every page has a **Build it with Databar** button in the header. The page cannot reach an agent, so the button hands over a ready prompt that carries the whole playbook: paste it into Claude Code in the project that holds the playbook and the agent attaches each step, shows the cost per row, tests 3 rows and builds the tables and flows on a yes. It also shows whether Databar was connected where the page was built, and how to connect it.
+Every page has a **Build with Databar** button in the header. The page cannot reach an agent, so the button hands over a ready prompt that carries the whole playbook: paste it into Claude Code in the project that holds the playbook and the agent attaches each step, shows the cost per row, tests 3 rows and builds the tables and flows on a yes. It also shows whether Databar was connected where the page was built, and how to connect it.
 
 ## Publishing
 
