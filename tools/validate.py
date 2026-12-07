@@ -44,6 +44,9 @@ def validate(m):
         if n["type"] == "decision" and not n.get("branches"): p.append(f"{nid}: decision needs branches[]")
         if n.get("shape") and n["shape"] not in SHAPES: p.append(f"{nid}: shape must be one of {sorted(SHAPES)}")
         if n["type"] != "note" and len(n["label"]) > 90: p.append(f"{nid}: label over 90 characters")
+        if n.get("card") and n["card"] != "titled": p.append(f"{nid}: card must be \"titled\" or left out")
+        if n.get("card") == "titled" and not (n.get("plain") or n.get("detail")): p.append(f"{nid}: a titled card needs a plain sentence or detail to show under the title")
+        if n.get("card") == "titled" and len(n["label"]) > 60: p.append(f"{nid}: a titled card's label is its title; keep it under 60 characters")
         a = n.get("attach")
         if a and (not a.get("provider") or not a.get("ref")): p.append(f"{nid}: attach needs provider and ref")
         if a and a.get("provider") == "databar" and str(a.get("ref", "")).startswith("enrichment:"):

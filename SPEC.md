@@ -58,8 +58,10 @@ playbook keeps its own description in the panel.
 Every node also accepts `detail` (a short paragraph), `notes[]` (bullet strings
 like "cheap", "needs LinkedIn", "unreliable"), `plain` (one sentence a client
 understands; see Modes), `shape` (`rect`, `round`, `diamond`; a decision is a
-diamond unless told otherwise, a round card marks a start or end point) and
-`attach` (see below). `COMPONENTS.md` shows every part with its look;
+diamond unless told otherwise, a round card marks a start or end point),
+`card` (`titled`: the label is drawn as a short bold title with the plain
+sentence, or the first paragraph of the detail, under it in secondary type;
+keep the label under 60 characters then) and `attach` (see below). `COMPONENTS.md` shows every part with its look;
 `patterns/` are several parts drawn at once (`pb pattern`).
 A `signal` may carry `example` (what one real answer looks like; the table
 preview uses it). A `source` may carry `fields[]` (the columns each row

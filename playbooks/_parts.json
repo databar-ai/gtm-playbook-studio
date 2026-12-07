@@ -88,7 +88,8 @@
       "kind": "ai",
       "label": "method · ai: research the website",
       "plain": "If the database has nothing, an AI reads the website.",
-      "detail": "Runs only when the database found nothing (the dashed fallback arrow)."
+      "detail": "Runs only when the database found nothing (the dashed fallback arrow).",
+      "card": "titled"
     },
     {
       "id": "m_human",
@@ -96,7 +97,8 @@
       "kind": "human",
       "label": "method · human: someone checks",
       "plain": "A person checks anything still unclear.",
-      "detail": "The last resort."
+      "detail": "The last resort.",
+      "card": "titled"
     },
     {
       "id": "m_people",

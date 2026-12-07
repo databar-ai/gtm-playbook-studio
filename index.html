@@ -212,7 +212,11 @@
   .stackpeek { fill: var(--met-bg); stroke: var(--met-line); stroke-width: 1; rx: 4; }
   .stackframe { fill: var(--met-bg); fill-opacity: .45; stroke: var(--met-line); stroke-width: 1.2; rx: 6; cursor: pointer; }
   .stackframe.selected { stroke: var(--accent); stroke-width: 2; }
-  .stacklabel { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; fill: var(--muted); cursor: pointer; }
+  .stacklabel { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 9px 10px 4px; line-height: 1.35; box-sizing: border-box; }
+  .stacklabel .fold { flex: none; display: inline-flex; align-items: center; gap: 3px; text-transform: none; letter-spacing: 0; font-weight: 500; margin-top: 1px; }
+  .stacklabel .fold .ic { transform: rotate(-90deg); }
+  .node .text { font-size: 12px; font-weight: 400; color: var(--muted); line-height: 1.35; margin-top: 3px; }
+  .node.titled .label { font-weight: 600; }
 
   #rail { width: var(--railw, 360px); flex: 0 0 var(--railw, 360px); max-width: 70%; border-left: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: row; min-height: 0; min-width: 12px; }
   #panel { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding-block: 14px; padding-left: 16px; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -423,7 +427,7 @@
   const SYSTEM = /*__SYSTEM__*/null; // {title, description, logo, summary, references, changelog} of the system this file holds, set by the build or loaded from ?system=
   let brand = BRAND, system = SYSTEM;
   const CREDIT = { text: 'Made with', tool: { name: 'playbook-master', url: 'https://github.com/databar-ai/playbook-master' }, runs: { name: 'Databar', url: 'https://databar.ai/?utm_source=playbook-master&utm_medium=viewer&utm_campaign=credit' } };
-  const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22, STACK_TOP = 30, STACK_GAP = 10, STACK_PAD = 10;
+  const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22, STACK_TOP = 30, STACK_GAP = 28, STACK_PAD = 12, STACK_SIDE = 10;
   const $ = (s) => document.querySelector(s);
   const vp = $('#viewport'), gEdges = $('#edges'), gNodes = $('#nodes'), gGroups = $('#groups'), gLabels = $('#labels'), stage = $('#stage'), panel = $('#panel');
   let stackState = {}, stackSlots = {}; // stacks: id -> open?; id -> {kids, hs, h} for the open ones
@@ -505,7 +509,7 @@
   // ---- nodes ----
   function nodeHTML(n) {
     if (n.type === 'stack') { const st = n._stack, kids = (st.holds || []).map(nodeById).filter(Boolean);
-      return `<div class="node stack" data-id="${esc(st.id)}" tabindex="0" role="button" aria-expanded="false"><div class="eyebrow"><span>${kids.length} ways, in order</span><span class="chev">${icon('chevron-right', 12)}</span></div><div class="label">${esc(text(n))}</div>${kids.length ? `<div class="ways">${kids.map((k) => esc(text(k))).join(' · ')}</div>` : ''}</div>`; }
+      return `<div class="node stack titled" data-id="${esc(st.id)}" tabindex="0" role="button" aria-expanded="false"><div class="eyebrow"><span>${kids.length} ways, in order</span><span class="chev">${icon('chevron-right', 12)}</span></div><div class="label">${esc(st.label)}</div>${st.plain ? `<div class="text">${esc(st.plain)}</div>` : ''}${kids.length ? `<div class="ways">${kids.map((k) => esc(k.label)).join(' · ')}</div>` : ''}</div>`; }
     const kind = !isClient() && n.type === 'method' && n.kind ? ' · ' + n.kind : '';
     const badge = !isClient() && showAttach && n.attach && n.attach.cost_per_row != null ? `<span class="badge">${fmt(n.attach.cost_per_row)} ${esc(n.attach.unit || '')}</span>` : '';
     const warn = !isClient() && risksFor(n.id).length ? '<span class="warnmark" title="has a listed risk">!</span>' : '';
@@ -513,8 +517,14 @@
     const eyebrow = n.type === 'note' ? '' : `<div class="eyebrow"><span>${esc(eyebrowText)}</span><span>${badge}${warn}</span></div>`;
     const shape = shapeOf(n);
     if (shape === 'diamond') return `<div class="node ${n.type} shape-diamond" data-id="${esc(n.id)}" tabindex="0" role="button"><div class="dfill"></div><div class="dtext">${eyebrow}<div class="label">${esc(text(n))}</div></div></div>`;
+    const body = titledText(n);
+    if (body) return `<div class="node ${n.type} titled${shape === 'round' ? ' shape-round' : ''}" data-id="${esc(n.id)}" tabindex="0" role="button">${eyebrow}<div class="label">${esc(n.label)}</div><div class="text">${esc(body)}</div></div>`;
     return `<div class="node ${n.type}${shape === 'round' ? ' shape-round' : ''}" data-id="${esc(n.id)}" tabindex="0" role="button">${eyebrow}<div class="label">${esc(text(n))}</div></div>`;
   }
+  // card: "titled" draws the short label as a title and the plain sentence (or the detail) under it in secondary type
+  function titledText(n) { if (n.card !== 'titled' || shapeOf(n) === 'diamond') return ''; return n.plain || (n.detail || '').split(/\n\s*\n/)[0] || ''; }
+  function stackHeadHTML(st) { return `<div class="stacklabel" data-id="${esc(st.id)}"><span>${esc(st.label)} · ${(st.holds || []).length} ways</span><span class="fold">${icon('chevron-right', 12)}fold</span></div>`; }
+  function measureStackHead(st) { const m = $('#measure'); m.innerHTML = `<div style="width:${NODE_W + STACK_SIDE * 2}px">${stackHeadHTML(st)}</div>`; return Math.max(STACK_TOP, m.firstChild.firstChild.offsetHeight + 2); }
   function shapeOf(n) { const s = n.shape; if (s === 'diamond' || s === 'round' || s === 'rect') return s; return n.type === 'decision' ? 'diamond' : 'rect'; }
   function measure(n) {
     const m = $('#measure');
@@ -534,7 +544,7 @@
     // a stack is one slot in the layout: folded, it is a single card; open, its cards sit in a column inside the slot
     const slots = {};
     stacks().forEach((s) => { if (!stackIsOpen(s)) return; const kids = (s.holds || []).filter((id) => ids.has(id)); if (!kids.length) return;
-      const hs = kids.map((id) => measure(nodeById(id))); slots[s.id] = { kids, hs, h: STACK_TOP + hs.reduce((x, y) => x + y, 0) + STACK_GAP * (hs.length - 1) + STACK_PAD }; });
+      const hs = kids.map((id) => measure(nodeById(id))); const top = measureStackHead(s); slots[s.id] = { kids, hs, top, h: top + hs.reduce((x, y) => x + y, 0) + STACK_GAP * (hs.length - 1) + STACK_PAD }; });
     const inSlot = new Set(Object.values(slots).flatMap((x) => x.kids));
     nodes.forEach((n) => { if (!inSlot.has(n.id)) g.setNode(n.id, { width: NODE_W, height: measure(n) }); });
     Object.entries(slots).forEach(([id, x]) => g.setNode(id, { width: NODE_W, height: x.h }));
@@ -544,7 +554,7 @@
     drawEdges().forEach((e, i) => { const f = slotId(e.from), t = slotId(e.to); if (f !== t && g.hasNode(f) && g.hasNode(t)) g.setEdge(f, t, {}, 'e' + i); });
     dagre.layout(g);
     pos = {}; g.nodes().forEach((id) => { if (isContainer(id)) return; const l = g.node(id); pos[id] = { x: l.x - l.width / 2, y: l.y - l.height / 2, w: l.width, h: l.height }; });
-    Object.entries(slots).forEach(([id, x]) => { let y = pos[id].y + STACK_TOP; x.kids.forEach((k, i) => { pos[k] = { x: pos[id].x, y, w: NODE_W, h: x.hs[i] }; y += x.hs[i] + STACK_GAP; }); });
+    Object.entries(slots).forEach(([id, x]) => { let y = pos[id].y + x.top; x.kids.forEach((k, i) => { pos[k] = { x: pos[id].x, y, w: NODE_W, h: x.hs[i] }; y += x.hs[i] + STACK_GAP; }); });
     stackSlots = slots;
     const withKids = (id) => (slots[id] ? [id].concat(slots[id].kids) : [id]);
     const boundId = (id) => { const st = stackOf(id); return st ? st.id : id; };
@@ -605,10 +615,10 @@
     });
     stacks().forEach((st) => { const r = stackSlots[st.id] && pos[st.id]; if (!r) return;
       const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      rect.setAttribute('x', r.x - 6); rect.setAttribute('y', r.y); rect.setAttribute('width', r.w + 12); rect.setAttribute('height', r.h); rect.setAttribute('class', 'stackframe'); rect.dataset.id = st.id;
-      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('x', r.x + 4); t.setAttribute('y', r.y + 19); t.setAttribute('class', 'stacklabel'); t.dataset.id = st.id;
-      t.textContent = `${st.label} · ${(st.holds || []).length} ways · fold`;
-      gGroups.appendChild(rect); gGroups.appendChild(t); });
+      rect.setAttribute('x', r.x - STACK_SIDE); rect.setAttribute('y', r.y); rect.setAttribute('width', r.w + STACK_SIDE * 2); rect.setAttribute('height', r.h); rect.setAttribute('class', 'stackframe'); rect.dataset.id = st.id;
+      const fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject'); fo.setAttribute('x', r.x - STACK_SIDE); fo.setAttribute('y', r.y); fo.setAttribute('width', r.w + STACK_SIDE * 2); fo.setAttribute('height', stackSlots[st.id].top);
+      fo.innerHTML = stackHeadHTML(st);
+      gGroups.appendChild(rect); gGroups.appendChild(fo); });
     // edges: several edges of the same kind between one pair of boxes merge into one arrow with a joined label;
     // different kinds between the same pair are spread apart with staggered labels
     const byPair = {};
@@ -910,9 +920,9 @@
     const c = containerOf(n.id);
     panel.innerHTML = `
       <button class="close" id="btnClose" aria-label="Close details">${icon('x', 14)}</button>
-      ${editable('nodes.' + n.id + '.' + (isClient() && n.plain ? 'plain' : 'label'), 'line', esc(text(n)), false, 'h2')}
+      ${editable('nodes.' + n.id + '.' + (isClient() && n.plain && n.card !== 'titled' ? 'plain' : 'label'), 'line', esc(n.card === 'titled' ? n.label : text(n)), false, 'h2')}
       <p class="muted">${isClient() ? esc(ROLE[n.type]) : esc(n.type) + (n.kind ? ' · ' + esc(n.kind) : '')}${c ? ` · in ${go(c.id)}` : ''}</p>
-      ${isClient() && n.plain && n.label !== n.plain ? `<p class="muted" style="font-size:12px">${esc(n.label)}</p>` : (!isClient() ? editable('nodes.' + n.id + '.plain', 'line', n.plain ? `<p class="muted" style="font-size:12px">${esc(n.plain)}</p>` : 'Click to add the plain sentence clients read.', !n.plain) : '')}
+      ${n.card === 'titled' && n.plain ? editable('nodes.' + n.id + '.plain', 'line', `<p>${esc(n.plain)}</p>`, false) : isClient() && n.plain && n.label !== n.plain ? `<p class="muted" style="font-size:12px">${esc(n.label)}</p>` : (!isClient() ? editable('nodes.' + n.id + '.plain', 'line', n.plain ? `<p class="muted" style="font-size:12px">${esc(n.plain)}</p>` : 'Click to add the plain sentence clients read.', !n.plain) : '')}
       ${editable('nodes.' + n.id + '.detail', 'md', n.detail ? md(n.detail) : 'Click to add detail.', !n.detail)}
       ${n.type === 'segment' ? `<h3>Who is in it</h3>${editable('nodes.' + n.id + '.criteria', 'line', n.criteria ? `<p>${esc(n.criteria)}</p>` : 'Click to say who is in this segment.', !n.criteria)}` : ''}
       ${n.sequence && n.sequence.length ? `<h3>The touches, in order</h3><ol>${n.sequence.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
@@ -968,7 +978,7 @@
   }
   function startInlineEdit(n, div) {
     if (story) return;
-    const field = (isClient() && n.plain) ? 'plain' : 'label';
+    const field = (isClient() && n.plain && n.card !== 'titled') ? 'plain' : 'label';
     const lab = div.querySelector('.label'); if (!lab || lab.isContentEditable) return;
     selected = n.id; applySelection();
     div.classList.add('editing'); lab.setAttribute('contenteditable', 'plaintext-only'); if (!lab.isContentEditable) lab.setAttribute('contenteditable', 'true');
