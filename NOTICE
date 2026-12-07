@@ -1,0 +1,7 @@
+playbook-master
+Copyright 2026 Databar (https://databar.ai)
+
+This product includes software developed at Databar.
+
+Third-party software: dagre 0.8.5 (MIT, Copyright 2012-2014 Chris Pettitt),
+embedded in index.html. Its license is in licenses/dagre.txt.

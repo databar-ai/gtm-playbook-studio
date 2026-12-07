@@ -1,177 +1,84 @@
 # playbook-master (working name)
 
-Visual, shareable GTM playbooks. A small open format for describing a data
-system before anyone builds it, an interactive viewer that draws it, and a
-library of ready-made playbooks. A **playbook** is one diagram (one motion,
-one JSON file); a **system** is the named set of playbooks a company or
-client receives, one tab each.
+**Draw a GTM data system before anyone builds it.** One JSON file describes where rows come from, what you find out about each one, how, what you decide and where the result lands. A viewer draws it as a picture a sales leader can read and a builder can follow. A small CLI validates it, a Claude Code skill writes it from a brief, and a library gives you playbooks to copy.
 
-People build GTM playbooks and automations with Claude all the time. There is
-no way to see them. This gives a GTM engineer or a sales leader one picture
-they can read, question, approve and hand to whoever builds it.
+![Three playbooks in one page: tabs, cards, arrows, a folded waterfall and a sidebar that reads like a brief](docs/showcase.png)
 
-## What a playbook is
+People plan GTM pipelines in docs, calls and chat threads, and build them in tools nobody else can read. This puts the plan in one picture: what you give, what you get, what it costs per row, and where the weak step is.
 
-One JSON file. It answers eight questions about each row of data:
+## What is in the box
 
-1. **Source** - where do rows come from
-2. **Segments** - which rows do we treat differently (a vertical, an ICP)
-3. **Signals** - what do we need to know about each row
-4. **Methods** - how do we find that out (database, scraper, AI, formula, human)
-5. **Messages** - what do we say to each segment, in what sequence
-6. **Decisions** - what do we do with the answers
-7. **Destinations** - where does the result go
-8. **Outcomes** - what the client actually gets
-
-Plus a written brief, assumptions, risks pinned to specific steps, optional
-**containers** (which table or flow each step runs in, at what grain, on what
-trigger), **parameters** a team sets before running, and an optional
-attachment per method that says what it would cost on a given platform. The
-format is vendor neutral. Databar, Clay, n8n or a spreadsheet are different
-ways to *run* the same playbook. See [SPEC.md](SPEC.md).
-
-**How-to:** [USING.md](USING.md) has one recipe per job: install, open a
-playbook, build a system, add a logo, the walkthrough, plain text,
-containers, attach to Databar, compile, share, methods, canvas controls.
+- **A format.** `playbooks/<name>.json`: cards (source, signal, method, decision, destination, outcome, segment, message, note), arrows between them, groups (a table, a flow, a sheet, a tool), stacks (several ways of one job, folded into one card), a written brief, risks pinned to steps, a client-facing storyline. [SPEC.md](SPEC.md) has every field; you will not need it to start.
+- **A viewer.** `index.html`, one file, no build step, nothing loaded from the network except a font. Pan, zoom, click a card, walk through the storyline, switch between the engineer view (everything) and the client view (plain sentences). Readers can edit words in the page and pull the edits back into the file.
+- **A CLI.** `./pb`: `new`, `validate`, `build`, `pattern`, `client-copy`, `log`, `fetch`, `doctor`. Python 3.9 or newer, standard library only.
+- **A skill for Claude Code.** `/playbook <brief>` turns a brief, a call transcript or a requirements sheet into a validated playbook and a built page; `/playbook-from-link <url>` does the same from a Google Doc, Sheet or web page.
+- **A library.** Ready playbooks to copy, below.
 
 ## Quick start
 
 ```bash
 git clone https://github.com/databar-ai/playbook-master.git
 cd playbook-master
-./install.sh /path/to/your/project            # standalone: links the skill, checks the machine
-./install.sh /path/to/your/project --databar  # also connects the Databar MCP: live catalogue of data points, cost estimates, real builds
+./pb doctor                                   # checks python and the tools
+./pb build systems/showcase/system.json       # draws the three showcase playbooks
+open systems/showcase/build/showcase.html     # or double-click the file
 ```
 
-Then `/playbook <brief>` in that project, or `/playbook-from-link <url>` with a Google Doc, Sheet or web page shared by link. Every built page has a **Build it with Databar** button that hands you a ready prompt for the agent. The skill reads [QUICKSTART.md](QUICKSTART.md) (300 words) and copies `playbooks/_template.json`; it does not read the spec unless the validator complains. `./pb` is the helper: `new`, `init-customer`, `validate`, `build`, `client-copy`, `doctor`. [SETUP.md](SETUP.md) has the three prerequisites and how to update.
+To write your own: `./pb new my-playbook --dir .` copies the template, `./pb validate playbooks/my-playbook.json` tells you what is missing, `./pb build playbooks/my-playbook.json` draws it. With Claude Code, `./install.sh /path/to/your/project` links the skill and `/playbook <brief>` does the writing. [QUICKSTART.md](QUICKSTART.md) is the 300-word version of everything you need.
 
-## Install (by hand)
+## The showcase: three common jobs, one tab each
 
-```bash
-git clone https://github.com/databar-ai/playbook-master.git
-cd playbook-master
-python3 -m http.server 8000      # then open http://localhost:8000
-```
+`systems/showcase/system.json` draws three library playbooks as one page with a tab per playbook and a summary tab in front. Copy the one closest to your job and change the words.
 
-To write playbooks with Claude Code, link the skill into a project:
+| tab | the job | what it shows off |
+|---|---|---|
+| [Work email waterfall](playbooks/email-waterfall.json) | A list of people with a company website comes in; a verified work email goes out, or a short list for a person to fix. | The simplest shape: one question, three sources tried in order (a folded stack), a verification step, a yes/no fork, two destinations. |
+| [Company enrichment](playbooks/company-enrichment.json) | Companies arrive with or without a website; the missing sites get found, every company gets industry, size and HQ, and a fit flag. | Branching: a decision that routes rows without a website through a flow, two stacks (search then AI; database then AI), a fit rule with an Unknown branch, a CRM and a working sheet. |
+| [Account signals to outreach](playbooks/signals-to-outreach.json) | Target accounts are ranked by hiring, funding and tool signals; hot ones get three named people and a sequence. | Segments and messages, a score, one account row fanning out into a people table, and a nurture list for the cold ones. |
 
-```bash
-ln -s "$(pwd)/skill" /path/to/your/project/.claude/skills/playbook
-```
+Each tab has a **Walk me through it** button: the storyline zooms from card to card with a caption. Every card has a plain sentence for the client view and detail for the engineer view. Build with `--engineer` to see types, method kinds and risks on the canvas.
 
-Then `/playbook <brief>` in that project. No dependencies beyond Python 3 and
-a browser; the viewer loads one small layout library from a CDN.
+## How a playbook reads
 
-## See one
+A **source** card says what each row arrives with. Each **signal** card is one question per row; the **method** cards answer it (database, scraper, AI, formula, human) and dashed arrows say which one runs only if the one before found nothing. A **decision** diamond forks on the answers; **destination** cards say where a finished row lands; **outcome** cards say what the client actually gets. Groups frame the steps that live in one table, one flow, one sheet or one outside tool. A **stack** folds several ways of one job into one card until the reader clicks it.
 
-Open `index.html` from any static host (or `python3 -m http.server` in this
-folder). It loads the first playbook in `playbooks/index.json`. Add
-`?playbook=playbooks/<name>.json` or `?playbook=<any URL>` to show another.
+[COMPONENTS.md](COMPONENTS.md) is the parts sheet with every card, shape, arrow, group and stack and when to use each; `playbooks/_parts.json` is the same sheet drawn. `./pb patterns` lists the shapes that come up in every playbook (a question with a cheap method and a fallback, a yes/no fork, a fan-out) and `./pb pattern` drops one in with consistent ids, so a playbook is written as a handful of patterns and some words, not thirty hand-made cards.
 
-The viewer is hands-off on purpose: pan, zoom, click a node to read it, a key,
-a summary with brief, assumptions and risks, and a toggle that shows the cost
-per row when attachments are present. Tables and flows draw as boxes around
-their steps; click a box to see what that table (or the flow's output) will
-look like, one example row. Edit JSON lets you change the file in place and
-redraw. No node dragging; the layout is automatic.
+## Two views, one file
 
-**Colours and dark mode.** Every colour is a token. The theme follows the
-reader's system setting unless `brand.json` fixes it, and the same file can
-override any token for your own palette (see USING.md recipe 17).
+**Engineer view** shows everything: card types, method kinds, attachments, cost per row, risks, the JSON. **Client view** is for the person who has to approve it: every card shows its plain sentence, and the sidebar reads what you get, who we go after, what we say, how it works, what we need from you, things to know. `./pb client-copy` writes a copy with providers, costs and mechanics stripped and tells you what still leaks, so what a client sees never names a vendor or a price per step.
 
-**Your logo.** The header has a slot left of the title. Fill it per playbook
-(`logo` in the file), for the whole viewer (a `brand.json` next to
-`index.html`: `{"logo": "brand/logo.svg", "name": "Your company"}`), or for a
-single-file build (`--logo path --brand "Your company"`). Empty by default.
+## Editing in the page
 
-**Walkthrough.** A playbook can carry a `storyline`: five to eight steps, each
-zooming the canvas to a part of the picture with a caption. Clients get a
-"Walk me through it" button; the operator switches it on or off in the file.
-
-**The summary tab.** The first tab (the box icon) is the summary: a short written summary, the playbooks with one line each, a table of the tables and flows they need (kind, name, purpose, credits per row; built ones link to the real thing), costs per playbook, references (the sheet this came from, the call notes) and a version log. `pb log` adds an entry; a save from the page adds one on its own.
-
-**Parts and patterns.** [COMPONENTS.md](COMPONENTS.md) shows every card, shape (decisions are diamonds, a round card marks a start or end), arrow and group with when to use it; `playbooks/_parts.json` is the sheet drawn. `./pb patterns` lists the shapes that come up in every playbook and `./pb pattern` drops one in with consistent ids ([patterns/README.md](patterns/README.md)).
-
-**Editing in the page.** Double-click a box to change its words; the gear opens Settings: scroll zooms or pans, six colour palettes, title and description, the Databar connection status, and saving (a new version of the page when it is a Claude artifact, or a JSON download). The sidebar edits in place, Notion-style: click any text (brief, assumptions, risks and their pins, a card's name, plain sentence, detail, answer, example, notes), type, click outside; Markdown blocks get a toolbar of atoms. The file stays Markdown. The page records every change by field, so `pb pull` merges them into the files and reports a field changed on both sides.
-
-**Two views of the same file.** *Engineer view* shows everything: node types,
-method kinds, attachments, costs, risks, the JSON. *Client view* is for the
-person who has to approve it: every box shows its plain sentence, the rail
-reads what you get, who we go after, what we say, how it works, what we need
-from you, things to know. Switch with the buttons in the header; a link can
-carry `&mode=client`; a single-file build can open in client view by default
-(`--mode client`).
-
-For a file that works with no server, build a single-file copy. Several
-playbooks in one file get a tab each:
-
-```bash
-python3 tools/build-artifact.py out.html playbooks/local-service-fleet-qualification.json playbooks/outbound-with-reply-handling.json --mode client
-```
-
-In Engineer view the button on the canvas, "Show Databar steps & cost", marks
-each box with the platform step that runs it and the credits per row, and
-totals it for the list.
-
-## Write one
-
-With Claude Code: the skill in [`skill/SKILL.md`](skill/SKILL.md) turns a
-brief, a call transcript or a requirements sheet into a playbook, validates it
-and publishes the viewer as an artifact. Install it by copying or symlinking
-the `skill` folder to `.claude/skills/playbook`.
-
-By hand: copy a file from `playbooks/`, edit, then check it:
-
-```bash
-python3 tools/validate.py playbooks/<name>.json
-```
-
-The validator applies the five critique rules in the spec (every signal has a
-method, every AI or scraper step has a fallback or a listed risk, every
-decision has an unknown branch or a reason it does not, every destination is
-reached, nothing is attached to a provider unless asked).
+Double-click a card to change its words. The gear opens settings: colours, title, scroll behaviour, saving. The sidebar edits in place: click any text, type, click outside; Markdown blocks get a small toolbar. The page records every change by field, and `./pb pull <page.html> --into <folder>` merges them back into the files and reports anything changed on both sides.
 
 ## Library
 
-| playbook | what it is for | status |
-|---|---|---|
-| [Local service fleet qualification](playbooks/local-service-fleet-qualification.json) | Qualify blue-collar service companies in one metro by fleet signals and find who runs the fleet. Evidence per cell, no verdicts. | draft |
-| [Cold outbound with reply handling](playbooks/outbound-with-reply-handling.json) | Segment a big market, message each group differently, sort every reply, respect do-not-contact, match signups back to companies reached. Generic, no platform attached. | draft |
+| playbook | what it is for |
+|---|---|
+| [Work email waterfall](playbooks/email-waterfall.json) | Find and verify a work email for every person on a list, cheapest source first. |
+| [Company enrichment](playbooks/company-enrichment.json) | Turn a rough company list into accounts with website, industry, size, HQ and a fit flag. |
+| [Account signals to outreach](playbooks/signals-to-outreach.json) | Rank accounts by hiring and funding signals, find people at the hot ones, message each group differently. |
+| [Local service fleet qualification](playbooks/local-service-fleet-qualification.json) | Qualify blue-collar service companies in one metro by fleet signals and find who runs the fleet. Evidence per cell, no verdicts. |
+| [Cold outbound with reply handling](playbooks/outbound-with-reply-handling.json) | Segment a big market, message each group differently, sort every reply, respect do-not-contact, match signups back to companies reached. |
+
+Library playbooks name no customer and no vendor. Customer work lives in your own project under `playbooks/<customer>/` (`./pb init-customer` makes the folder); share the client copy, never the engineer file.
 
 ## Methods
 
-Different GTM experts think differently. A method file in [`methods/`](methods/)
-says what a way of working insists on, in what order, and what it refuses.
-`/playbook --method <name>` writes playbooks through that lens. Methods are
-written by or with their authors; see `methods/README.md`.
+Different GTM experts think differently. A method file in [`methods/`](methods/) says what a way of working insists on, in what order, and what it refuses; `/playbook --method <name>` writes playbooks through that lens.
 
-## Databar
+## Building it for real
 
-Playbooks translate into Databar with little work: a `table` container is a
-table (source fields and signals become columns, each method an enrichment or
-waterfall column, each destination an exporter), a `flow` container is a flow
-in Databar's own config schema (enrichment, waterfall, condition, add-row and
-output nodes), a `fan_out` edge is a flow writing many rows into a table at a
-different grain.
+The format is vendor neutral: a playbook describes the work, not the tool. Databar is the first platform it compiles to, and the viewer carries a **Build it with Databar** button that hands an agent a ready prompt; with the [Databar](https://databar.ai) MCP connected (`./install.sh <project> --databar`), the skill can put a cost per row on each step, test three rows and build the tables and flows for real, writing the ids back into the file. `tools/compile-databar.py` writes the plan as a file first; nothing runs without a yes. Other platforms can add an adapter in [`adapters/`](adapters/).
 
-```bash
-python3 tools/compile-databar.py playbooks/local-service-fleet-qualification.json
-# → build/<id>.databar.json (machine plan) and build/<id>.databar.md (readable plan)
-```
+## Docs
 
-The Databar adapter in [`adapters/databar.json`](adapters/databar.json)
-carries one rule: when a waterfall covers the job (company data, emails,
-phones, job postings, funding, person by email), attach the waterfall, not a
-single provider. The validator warns when a playbook does otherwise.
-
-The plan is a file, not an action. The `/playbook` skill applies it through the
-Databar MCP in stage 3, tests on three rows, then writes the created ids back
-into the playbook (`--write-back`) so the picture shows what was built. Stage 1
-(map) and stage 2 (attach and mock up) never spend anything.
+[QUICKSTART.md](QUICKSTART.md) (start here) · [COMPONENTS.md](COMPONENTS.md) (the parts) · [patterns/README.md](patterns/README.md) · [USING.md](USING.md) (one recipe per job) · [SPEC.md](SPEC.md) (every field) · [SETUP.md](SETUP.md) (prerequisites and updating). Mac and Linux; on Windows run `python pb ...` and link the skill by hand.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The viewer embeds [dagre](https://github.com/dagrejs/dagre) 0.8.5 (MIT) for layout; nothing else is loaded.
+Apache 2.0 ([LICENSE](LICENSE)). Use it, change it, build on it, ship what you build with it, commercially or not. The only ask is the one the license makes: keep the [NOTICE](NOTICE) file with copies, so the people who made it stay named. The name and logo are Databar's and are not part of the license, so please give a fork its own name rather than presenting it as the original. The viewer embeds [dagre](https://github.com/dagrejs/dagre) 0.8.5 (MIT, [licenses/dagre.txt](licenses/dagre.txt)).
 
 ## Roadmap
 

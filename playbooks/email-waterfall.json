@@ -1,0 +1,339 @@
+{
+  "spec": "playbook/0.4",
+  "id": "email-waterfall",
+  "title": "Work email waterfall",
+  "summary": "Find and verify a work email for every person on a list, cheapest source first.",
+  "version": "0.1",
+  "status": "draft",
+  "approver": null,
+  "tags": [
+    "showcase",
+    "email",
+    "waterfall"
+  ],
+  "goal": "For a list of people with a name and a company website, get a verified work email for as many as possible, and a short list of the rest for a person to fix.",
+  "client": {
+    "headline": "A verified work email for everyone we can, and a short list for the rest",
+    "summary": "We take your list of people, ask three sources in turn for a work address, verify what comes back, and put the good ones straight into your sequence. The unclear ones land on a sheet for a quick look."
+  },
+  "rows": {
+    "count": 500,
+    "unit": "people"
+  },
+  "brief": "## Who this is for\nAnyone who has names and companies and needs addresses they can send to.\n\n## When to use it\nBefore a sequence starts, on any list of people with a company website.\n\n## Inputs\nFirst name, last name, company website. One row per person.\n\n## How to read the output\nEvery row gets an email, a verification verdict and the source that found it. Rows marked valid are already in the sequence; catch-all and empty rows are on the review sheet.\n\n## What to adjust\nThe order of the three sources (cheapest first is the default) and which domains to skip.",
+  "assumptions": [
+    "The company website on each row is the company the person works at today.",
+    "A catch-all domain is worth a human look rather than a bounce."
+  ],
+  "risks": [
+    {
+      "text": "A pattern guess is only as good as the known format for that domain; a wrong guess still verifies as unknown on a catch-all domain.",
+      "nodes": [
+        "m_pattern"
+      ]
+    },
+    {
+      "text": "Catch-all domains accept every address, so verification cannot say yes or no for them.",
+      "nodes": [
+        "m_verify"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "id": "skip_domains",
+      "label": "Domains to skip",
+      "example": "gmail.com; outlook.com",
+      "detail": "Freemail domains are never sent to a finder."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "src_people",
+      "type": "source",
+      "label": "People to reach",
+      "plain": "Your list: a name and a company website per person.",
+      "fields": [
+        {
+          "id": "first_name",
+          "label": "First name",
+          "example": "Jane"
+        },
+        {
+          "id": "last_name",
+          "label": "Last name",
+          "example": "Doe"
+        },
+        {
+          "id": "website",
+          "label": "Company website",
+          "example": "acme.example"
+        }
+      ]
+    },
+    {
+      "id": "sig_email",
+      "type": "signal",
+      "label": "Work email?",
+      "plain": "The address we can send to.",
+      "answer": "A deliverable work address, or Unknown",
+      "example": "jane.doe@acme.example"
+    },
+    {
+      "id": "m_finder_a",
+      "type": "method",
+      "label": "Email finder, source A",
+      "plain": "The first source is asked by name and website.",
+      "kind": "database",
+      "card": "titled",
+      "detail": "Asked first because it is the cheapest per found address. Returns an address and a confidence."
+    },
+    {
+      "id": "m_finder_b",
+      "type": "method",
+      "label": "Email finder, source B",
+      "plain": "If the first source has nothing, a second one is asked.",
+      "kind": "database",
+      "card": "titled",
+      "detail": "Only runs when source A returned nothing, so most rows never pay for it."
+    },
+    {
+      "id": "m_pattern",
+      "type": "method",
+      "label": "Pattern guess from the domain's known format",
+      "plain": "As a last try we build the address from the format the company is known to use.",
+      "kind": "formula",
+      "card": "titled",
+      "detail": "first.last, flast or first: whichever format is already known for that domain. Always verified before use."
+    },
+    {
+      "id": "m_verify",
+      "type": "method",
+      "label": "Verify the address",
+      "plain": "Every address is checked before it is used.",
+      "kind": "database",
+      "detail": "Mailbox check: valid, invalid, catch-all or unknown."
+    },
+    {
+      "id": "dec_valid",
+      "type": "decision",
+      "label": "Safe to send?",
+      "plain": "Good addresses go to the sequence; unclear ones go to a person.",
+      "branches": [
+        "Valid",
+        "Unclear: catch-all",
+        "Nothing found"
+      ]
+    },
+    {
+      "id": "dst_sequencer",
+      "type": "destination",
+      "label": "Into the sequence",
+      "plain": "Verified addresses are added to your sequence the same day.",
+      "fields": [
+        {
+          "id": "email",
+          "label": "Email",
+          "example": "jane.doe@acme.example"
+        },
+        {
+          "id": "source",
+          "label": "Found by",
+          "example": "source A"
+        }
+      ]
+    },
+    {
+      "id": "dst_review",
+      "type": "destination",
+      "label": "Review sheet",
+      "plain": "Unclear and empty rows land on one sheet for a quick look.",
+      "fields": [
+        {
+          "id": "email",
+          "label": "Best guess",
+          "example": "j.doe@acme.example"
+        },
+        {
+          "id": "status",
+          "label": "Why it is here",
+          "example": "catch-all"
+        }
+      ]
+    },
+    {
+      "id": "out_sequence",
+      "type": "outcome",
+      "label": "Most of the list in the sequence, verified",
+      "plain": "Most of the list in your sequence, verified."
+    },
+    {
+      "id": "out_review",
+      "type": "outcome",
+      "label": "A short list for a person to fix",
+      "plain": "A short list for a person to fix."
+    }
+  ],
+  "edges": [
+    {
+      "from": "src_people",
+      "to": "sig_email",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_email",
+      "to": "m_finder_a",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_finder_a",
+      "to": "m_finder_b",
+      "kind": "fallback",
+      "label": "nothing found"
+    },
+    {
+      "from": "m_finder_b",
+      "to": "m_pattern",
+      "kind": "fallback",
+      "label": "still nothing"
+    },
+    {
+      "from": "m_finder_a",
+      "to": "m_verify",
+      "kind": "then"
+    },
+    {
+      "from": "m_finder_b",
+      "to": "m_verify",
+      "kind": "then"
+    },
+    {
+      "from": "m_pattern",
+      "to": "m_verify",
+      "kind": "then"
+    },
+    {
+      "from": "m_verify",
+      "to": "dec_valid",
+      "kind": "decides"
+    },
+    {
+      "from": "dec_valid",
+      "to": "dst_sequencer",
+      "kind": "routes",
+      "label": "Valid"
+    },
+    {
+      "from": "dec_valid",
+      "to": "dst_review",
+      "kind": "routes",
+      "label": "Catch-all or nothing"
+    },
+    {
+      "from": "dst_sequencer",
+      "to": "out_sequence",
+      "kind": "yields"
+    },
+    {
+      "from": "dst_review",
+      "to": "out_review",
+      "kind": "yields"
+    }
+  ],
+  "stacks": [
+    {
+      "id": "stack_email",
+      "label": "Work email",
+      "plain": "Three sources, cheapest first; the next one only runs when the one before found nothing.",
+      "holds": [
+        "m_finder_a",
+        "m_finder_b",
+        "m_pattern"
+      ]
+    }
+  ],
+  "containers": [
+    {
+      "id": "tbl_people",
+      "type": "table",
+      "label": "People",
+      "grain": "people",
+      "trigger": "manual",
+      "plain": "One row per person, with the address and its verdict added.",
+      "holds": [
+        "src_people",
+        "sig_email",
+        "m_finder_a",
+        "m_finder_b",
+        "m_pattern",
+        "m_verify",
+        "dec_valid"
+      ]
+    },
+    {
+      "id": "tool_sequencer",
+      "type": "tool",
+      "label": "Sequencer",
+      "grain": "people",
+      "trigger": "on new row",
+      "plain": "Your sending tool.",
+      "holds": [
+        "dst_sequencer"
+      ]
+    },
+    {
+      "id": "sheet_review",
+      "type": "sheet",
+      "label": "Review sheet",
+      "grain": "people",
+      "trigger": "on new row",
+      "plain": "A sheet someone owns.",
+      "holds": [
+        "dst_review"
+      ]
+    }
+  ],
+  "storyline": {
+    "enabled": true,
+    "steps": [
+      {
+        "title": "Your list",
+        "text": "Names and company websites, one person per row.",
+        "focus": [
+          "src_people"
+        ]
+      },
+      {
+        "title": "Three sources, in order",
+        "text": "We ask the cheapest source first and only pay for the next when it finds nothing.",
+        "focus": [
+          "stack_email"
+        ]
+      },
+      {
+        "title": "Every address is checked",
+        "text": "Nothing goes out unverified.",
+        "focus": [
+          "m_verify",
+          "dec_valid"
+        ]
+      },
+      {
+        "title": "Straight into your sequence",
+        "text": "Valid addresses are added the same day.",
+        "focus": [
+          "dst_sequencer",
+          "out_sequence"
+        ]
+      },
+      {
+        "title": "The rest, on one sheet",
+        "text": "Catch-all and empty rows wait for a quick human look.",
+        "focus": [
+          "dst_review",
+          "out_review"
+        ]
+      }
+    ]
+  }
+}

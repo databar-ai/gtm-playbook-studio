@@ -1,5 +1,5 @@
 .DS_Store
-build/*.refs.json
-build/*.html
+**/build/*.html
+**/build/*.refs.json
+**/build/databar-status.json
 playbooks/*.client.json
-build/databar-status.json

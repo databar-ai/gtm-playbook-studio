@@ -1,0 +1,28 @@
+{
+  "spec": "system/0.1",
+  "id": "showcase",
+  "title": "Three playbooks, three common jobs",
+  "description": "A work email waterfall, company enrichment with a missing-website branch, and account signals turned into outreach: one tab each, drawn from the library.",
+  "logo": null,
+  "status": "draft",
+  "playbooks": [
+    "../../playbooks/email-waterfall.json",
+    "../../playbooks/company-enrichment.json",
+    "../../playbooks/signals-to-outreach.json"
+  ],
+  "summary": "Three playbooks from the library, one per tab, so you can see the format at work: a plain waterfall, a branching enrichment, and an outbound motion with segments and messages.\n\nYou give: a list of people, companies or accounts with the columns named on each source card.\n\nYou get: the same list with the answers, their sources and a verdict, landing in a sequencer, a CRM or a sheet.\n\nTo decide: which of the three is closest to your own job; copy that file and change the words.",
+  "references": [
+    {
+      "title": "COMPONENTS.md",
+      "url": "https://github.com/databar-ai/playbook-master/blob/main/COMPONENTS.md",
+      "note": "Every card, arrow, group and stack these three use."
+    }
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-07",
+      "summary": "First cut of the three showcase playbooks.",
+      "version": "0.1"
+    }
+  ]
+}

@@ -1,0 +1,534 @@
+{
+  "spec": "playbook/0.4",
+  "id": "signals-to-outreach",
+  "title": "Account signals to outreach",
+  "summary": "Rank target accounts by hiring and funding signals, find people at the hot ones, message each group differently.",
+  "version": "0.1",
+  "status": "draft",
+  "approver": null,
+  "tags": [
+    "showcase",
+    "signals",
+    "outbound"
+  ],
+  "goal": "For a list of target accounts, read three buying signals per account, rank them, find the right people at the ones that are hot, and put each group into its own sequence.",
+  "client": {
+    "headline": "The accounts showing buying signals right now, with the people to contact and a message for each group",
+    "summary": "We read three signals per account: whether they are hiring for the role you sell to, whether they raised money recently, and whether they use a tool you work with. Hot accounts get three named people and a sequence that leads with the hiring angle; warm ones get a softer intro; cold ones wait in nurture."
+  },
+  "rows": {
+    "count": 1000,
+    "unit": "accounts"
+  },
+  "brief": "## Who this is for\nAn outbound team with a target account list and no way to tell who is worth the time this month.\n\n## When to use it\nMonthly, or whenever a new list lands.\n\n## Inputs\nCompany and website, one account per row.\n\n## How to read the output\nEach account gets three signal columns with their source, a tier, and for hot and warm accounts a people table with three contacts each.\n\n## What to adjust\nThe job titles that count as hiring for you, the funding window, the tools list, and the three-person rule.",
+  "assumptions": [
+    "Hiring for the role you sell to is the strongest signal of the three.",
+    "Three people per hot account is enough for a first sequence."
+  ],
+  "risks": [
+    {
+      "text": "Careers pages are built in many ways; the scraper misses some and reads old postings on others.",
+      "nodes": [
+        "m_jobs_scrape"
+      ]
+    },
+    {
+      "text": "Tool detection reads the public site only; tools used internally leave no trace there.",
+      "nodes": [
+        "m_tech"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "id": "roles",
+      "label": "Job titles that count as hiring",
+      "example": "SDR; BDR; Sales Development"
+    },
+    {
+      "id": "funding_months",
+      "label": "Funding window in months",
+      "example": "12"
+    },
+    {
+      "id": "people_per_account",
+      "label": "People per hot account",
+      "example": "3"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "src_accounts",
+      "type": "source",
+      "label": "Target accounts",
+      "plain": "Your target list: company and website.",
+      "fields": [
+        {
+          "id": "company",
+          "label": "Company",
+          "example": "Contoso"
+        },
+        {
+          "id": "website",
+          "label": "Website",
+          "example": "contoso.example"
+        }
+      ]
+    },
+    {
+      "id": "sig_hiring",
+      "type": "signal",
+      "label": "Hiring for the role we sell to?",
+      "plain": "Are they hiring the people who would use this?",
+      "answer": "Open roles with titles, or none",
+      "example": "2 open SDR roles"
+    },
+    {
+      "id": "sig_funding",
+      "type": "signal",
+      "label": "Raised money recently?",
+      "plain": "Did money come in recently?",
+      "answer": "A round with date and amount, or none",
+      "example": "Series A, 4 months ago"
+    },
+    {
+      "id": "sig_tools",
+      "type": "signal",
+      "label": "Uses a tool we integrate with?",
+      "plain": "Do they use something we plug into?",
+      "answer": "A tool name, or none",
+      "example": "HubSpot"
+    },
+    {
+      "id": "m_jobs_db",
+      "type": "method",
+      "label": "Job postings by website",
+      "plain": "A job-postings database is asked for open roles matching your titles.",
+      "kind": "database",
+      "card": "titled",
+      "detail": "Keyed on the domain; filtered to the titles in the parameter."
+    },
+    {
+      "id": "m_jobs_scrape",
+      "type": "method",
+      "label": "Read the careers page",
+      "plain": "If the database has nothing, we read the careers page itself.",
+      "kind": "scraper",
+      "card": "titled",
+      "detail": "Only when the database returns nothing for that domain."
+    },
+    {
+      "id": "m_funding_db",
+      "type": "method",
+      "label": "Funding database by website",
+      "plain": "A funding database gives the last round and its date.",
+      "kind": "database"
+    },
+    {
+      "id": "m_tech",
+      "type": "method",
+      "label": "Read the site's technology tags",
+      "plain": "The public site is scanned for the tools it runs.",
+      "kind": "scraper",
+      "detail": "Script and tag signatures on the home page."
+    },
+    {
+      "id": "m_score",
+      "type": "method",
+      "label": "Score the three signals",
+      "plain": "Hiring counts double; funding and tools count once.",
+      "kind": "formula",
+      "detail": "hiring x2 + funding + tools. Hot is 3 or more, warm is 1 to 2, cold is 0."
+    },
+    {
+      "id": "dec_tier",
+      "type": "decision",
+      "label": "How hot?",
+      "plain": "Hot accounts get people and the strong angle; warm get a soft intro; cold wait.",
+      "branches": [
+        "Hot",
+        "Warm",
+        "Cold",
+        "Unknown"
+      ]
+    },
+    {
+      "id": "seg_hot",
+      "type": "segment",
+      "label": "Hot: hiring, plus money or tools",
+      "plain": "The accounts showing two or more signals.",
+      "criteria": "Score 3 or more, hiring included"
+    },
+    {
+      "id": "seg_warm",
+      "type": "segment",
+      "label": "Warm: one signal",
+      "plain": "Accounts with one signal.",
+      "criteria": "Score 1 or 2"
+    },
+    {
+      "id": "m_people",
+      "type": "method",
+      "label": "Find people per account",
+      "plain": "For hot and warm accounts we find the people who own the problem.",
+      "kind": "database",
+      "card": "titled",
+      "detail": "Titles from the parameter; one account row becomes several people rows."
+    },
+    {
+      "id": "msg_hot",
+      "type": "message",
+      "label": "Hiring-angle sequence",
+      "plain": "Leads with the roles they are hiring for and what that costs them.",
+      "sequence": [
+        "Day 1: the hiring angle, one question",
+        "Day 4: a short proof from a similar team",
+        "Day 9: the direct ask"
+      ]
+    },
+    {
+      "id": "msg_warm",
+      "type": "message",
+      "label": "Soft intro sequence",
+      "plain": "A lighter note that mentions the one signal we saw.",
+      "sequence": [
+        "Day 1: one line on the signal, one question",
+        "Day 7: a resource, no ask",
+        "Day 14: the ask"
+      ]
+    },
+    {
+      "id": "dst_people",
+      "type": "destination",
+      "label": "People table",
+      "plain": "Three named people per hot or warm account.",
+      "fields": [
+        {
+          "id": "name",
+          "label": "Name",
+          "example": "Sam Rivera"
+        },
+        {
+          "id": "title",
+          "label": "Title",
+          "example": "VP Sales"
+        },
+        {
+          "id": "company",
+          "label": "Company",
+          "example": "Contoso"
+        }
+      ]
+    },
+    {
+      "id": "dst_sequencer",
+      "type": "destination",
+      "label": "Into the sequences",
+      "plain": "Each person goes into the sequence for their account's group.",
+      "fields": [
+        {
+          "id": "sequence",
+          "label": "Sequence",
+          "example": "Hiring angle"
+        }
+      ]
+    },
+    {
+      "id": "dst_nurture",
+      "type": "destination",
+      "label": "Nurture list",
+      "plain": "Cold accounts wait and are re-read next month.",
+      "fields": [
+        {
+          "id": "recheck",
+          "label": "Re-check on",
+          "example": "next month"
+        }
+      ]
+    },
+    {
+      "id": "dst_review",
+      "type": "destination",
+      "label": "Needs a look",
+      "plain": "Accounts where the signals could not be read.",
+      "fields": [
+        {
+          "id": "question",
+          "label": "What is unclear",
+          "example": "no careers page found"
+        }
+      ]
+    },
+    {
+      "id": "out_replies",
+      "type": "outcome",
+      "label": "Conversations with accounts that are buying now",
+      "plain": "Conversations with accounts that are buying now."
+    },
+    {
+      "id": "out_people",
+      "type": "outcome",
+      "label": "Named people at every hot account",
+      "plain": "Named people at every hot account."
+    }
+  ],
+  "edges": [
+    {
+      "from": "src_accounts",
+      "to": "sig_hiring",
+      "kind": "asks"
+    },
+    {
+      "from": "src_accounts",
+      "to": "sig_funding",
+      "kind": "asks"
+    },
+    {
+      "from": "src_accounts",
+      "to": "sig_tools",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_hiring",
+      "to": "m_jobs_db",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_jobs_db",
+      "to": "m_jobs_scrape",
+      "kind": "fallback",
+      "label": "nothing found"
+    },
+    {
+      "from": "sig_funding",
+      "to": "m_funding_db",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_tools",
+      "to": "m_tech",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_jobs_db",
+      "to": "m_score",
+      "kind": "then"
+    },
+    {
+      "from": "m_jobs_scrape",
+      "to": "m_score",
+      "kind": "then"
+    },
+    {
+      "from": "m_funding_db",
+      "to": "m_score",
+      "kind": "then"
+    },
+    {
+      "from": "m_tech",
+      "to": "m_score",
+      "kind": "then"
+    },
+    {
+      "from": "m_score",
+      "to": "dec_tier",
+      "kind": "decides"
+    },
+    {
+      "from": "src_accounts",
+      "to": "seg_hot",
+      "kind": "splits"
+    },
+    {
+      "from": "src_accounts",
+      "to": "seg_warm",
+      "kind": "splits"
+    },
+    {
+      "from": "dec_tier",
+      "to": "m_people",
+      "kind": "routes",
+      "label": "Hot or Warm"
+    },
+    {
+      "from": "dec_tier",
+      "to": "dst_nurture",
+      "kind": "routes",
+      "label": "Cold"
+    },
+    {
+      "from": "dec_tier",
+      "to": "dst_review",
+      "kind": "routes",
+      "label": "Unknown"
+    },
+    {
+      "from": "m_people",
+      "to": "dst_people",
+      "kind": "fan_out"
+    },
+    {
+      "from": "seg_hot",
+      "to": "msg_hot",
+      "kind": "receives"
+    },
+    {
+      "from": "seg_warm",
+      "to": "msg_warm",
+      "kind": "receives"
+    },
+    {
+      "from": "msg_hot",
+      "to": "dst_sequencer",
+      "kind": "feeds"
+    },
+    {
+      "from": "msg_warm",
+      "to": "dst_sequencer",
+      "kind": "feeds"
+    },
+    {
+      "from": "dst_people",
+      "to": "dst_sequencer",
+      "kind": "feeds"
+    },
+    {
+      "from": "dst_sequencer",
+      "to": "out_replies",
+      "kind": "yields"
+    },
+    {
+      "from": "dst_people",
+      "to": "out_people",
+      "kind": "yields"
+    }
+  ],
+  "stacks": [
+    {
+      "id": "stack_jobs",
+      "label": "Job postings",
+      "plain": "A database first; the careers page is read only when the database has nothing.",
+      "holds": [
+        "m_jobs_db",
+        "m_jobs_scrape"
+      ]
+    }
+  ],
+  "containers": [
+    {
+      "id": "tbl_accounts",
+      "type": "table",
+      "label": "Accounts",
+      "grain": "accounts",
+      "trigger": "manual",
+      "plain": "One row per account with three signals, a score and a tier.",
+      "holds": [
+        "src_accounts",
+        "sig_hiring",
+        "sig_funding",
+        "sig_tools",
+        "m_jobs_db",
+        "m_jobs_scrape",
+        "m_funding_db",
+        "m_tech",
+        "m_score",
+        "dec_tier",
+        "seg_hot",
+        "seg_warm",
+        "m_people"
+      ]
+    },
+    {
+      "id": "tbl_people",
+      "type": "table",
+      "label": "People",
+      "grain": "people",
+      "trigger": "per account row",
+      "plain": "Several people per hot or warm account.",
+      "holds": [
+        "dst_people"
+      ]
+    },
+    {
+      "id": "tool_sequencer",
+      "type": "tool",
+      "label": "Sequencer",
+      "grain": "people",
+      "trigger": "on new row",
+      "plain": "Your sending tool, one sequence per group.",
+      "holds": [
+        "msg_hot",
+        "msg_warm",
+        "dst_sequencer"
+      ]
+    },
+    {
+      "id": "sheet_lists",
+      "type": "sheet",
+      "label": "Working sheet",
+      "grain": "accounts",
+      "trigger": "on new row",
+      "plain": "Two tabs: nurture, and needs a look.",
+      "holds": [
+        "dst_nurture",
+        "dst_review"
+      ]
+    }
+  ],
+  "storyline": {
+    "enabled": true,
+    "steps": [
+      {
+        "title": "Your target accounts",
+        "text": "Company and website, one per row.",
+        "focus": [
+          "src_accounts"
+        ]
+      },
+      {
+        "title": "Three signals per account",
+        "text": "Hiring for your role, money raised recently, a tool you plug into.",
+        "focus": [
+          "sig_hiring",
+          "sig_funding",
+          "sig_tools"
+        ]
+      },
+      {
+        "title": "Ranked",
+        "text": "Hiring counts double. Hot, warm or cold.",
+        "focus": [
+          "m_score",
+          "dec_tier"
+        ]
+      },
+      {
+        "title": "People at the hot ones",
+        "text": "Three named people per hot or warm account, in their own table.",
+        "focus": [
+          "m_people",
+          "tbl_people"
+        ]
+      },
+      {
+        "title": "A message per group",
+        "text": "Hot accounts hear the hiring angle; warm ones get a soft intro.",
+        "focus": [
+          "seg_hot",
+          "seg_warm",
+          "msg_hot",
+          "msg_warm"
+        ]
+      },
+      {
+        "title": "What you get",
+        "text": "Conversations with accounts that are buying now; cold ones wait in nurture.",
+        "focus": [
+          "dst_sequencer",
+          "out_replies",
+          "dst_nurture"
+        ]
+      }
+    ]
+  }
+}

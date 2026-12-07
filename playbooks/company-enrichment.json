@@ -1,0 +1,507 @@
+{
+  "spec": "playbook/0.4",
+  "id": "company-enrichment",
+  "title": "Company enrichment with a missing-website branch",
+  "summary": "Turn a rough list of company names into accounts with a website, industry, size and HQ, flagged for fit.",
+  "version": "0.1",
+  "status": "draft",
+  "approver": null,
+  "tags": [
+    "showcase",
+    "companies",
+    "enrichment"
+  ],
+  "goal": "Take companies as they arrive, with or without a website, find the official site when it is missing, add industry, size and headquarters, and mark which ones fit the profile.",
+  "client": {
+    "headline": "Every company on your list with a website, industry, size and HQ, and a fit flag",
+    "summary": "Your list comes in rough: some rows have a website, some only a name. We find the missing sites, look every company up, and mark the ones that fit your profile. Fits go into the CRM; the rest are parked or queued for a look."
+  },
+  "rows": {
+    "count": 2000,
+    "unit": "companies"
+  },
+  "brief": "## Who this is for\nA team that gets company lists from events, partners or forms, where half the rows have no website.\n\n## When to use it\nBefore a list is loaded into the CRM or an outbound tool.\n\n## Inputs\nCompany name, website (often empty), country.\n\n## How to read the output\nEach row gets a website with how it was found, industry, employee count, HQ country, and a fit verdict with the rule that produced it.\n\n## What to adjust\nThe minimum size, the countries that count, and whether unclear rows go to a person or are parked.",
+  "assumptions": [
+    "A company name plus a country is enough to find the official site most of the time.",
+    "Employee counts from databases are estimates; the fit rule uses bands, not exact numbers."
+  ],
+  "risks": [
+    {
+      "text": "Common names (\"Apex\", \"Summit\") return the wrong site; the country narrows it but does not remove the risk.",
+      "nodes": [
+        "m_web_search"
+      ]
+    },
+    {
+      "text": "The AI researcher can pick a lookalike site when two companies share a name; it must say Unknown rather than guess.",
+      "nodes": [
+        "m_web_ai"
+      ]
+    },
+    {
+      "text": "An AI reading a website can describe a reseller or a parent company instead of the company itself.",
+      "nodes": [
+        "m_facts_ai"
+      ]
+    },
+    {
+      "text": "Database sizes are estimates and lag by months for fast-growing companies.",
+      "nodes": [
+        "m_facts_db"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "id": "min_employees",
+      "label": "Minimum employees for a fit",
+      "example": "50"
+    },
+    {
+      "id": "countries",
+      "label": "Countries that count",
+      "example": "US; CA; UK"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "src_companies",
+      "type": "source",
+      "label": "Companies as they arrive",
+      "plain": "Your list: a name, sometimes a website, a country.",
+      "fields": [
+        {
+          "id": "name",
+          "label": "Company",
+          "example": "Northwind Traders"
+        },
+        {
+          "id": "website",
+          "label": "Website",
+          "example": "(empty)"
+        },
+        {
+          "id": "country",
+          "label": "Country",
+          "example": "US"
+        }
+      ]
+    },
+    {
+      "id": "m_check_web",
+      "type": "method",
+      "label": "Is the website filled in?",
+      "plain": "First we check whether a website came with the row.",
+      "kind": "formula",
+      "detail": "Empty, a bare domain, or a full URL. Normalised to a domain when present."
+    },
+    {
+      "id": "dec_has_web",
+      "type": "decision",
+      "label": "Website present?",
+      "plain": "Rows without a website take a detour to find it.",
+      "branches": [
+        "Yes",
+        "No",
+        "Unclear: several candidates"
+      ]
+    },
+    {
+      "id": "sig_web",
+      "type": "signal",
+      "label": "Official website?",
+      "plain": "The company's own site.",
+      "answer": "One domain, or Unknown",
+      "example": "northwind.example"
+    },
+    {
+      "id": "m_web_search",
+      "type": "method",
+      "label": "Search the name and pick the official site",
+      "plain": "We search the name with the country and keep the site that is clearly theirs.",
+      "kind": "scraper",
+      "card": "titled",
+      "detail": "A web search for the name plus country; the first result whose title and footer match the name wins. Directories and social pages are skipped."
+    },
+    {
+      "id": "m_web_ai",
+      "type": "method",
+      "label": "AI researcher confirms the site",
+      "plain": "If the search is unsure, an AI researcher checks the candidates and picks one or says Unknown.",
+      "kind": "ai",
+      "card": "titled",
+      "detail": "Facts about THIS company only; never substitute another. Unknown is a valid answer."
+    },
+    {
+      "id": "sig_industry",
+      "type": "signal",
+      "label": "Industry?",
+      "plain": "What the company does.",
+      "answer": "One industry label",
+      "example": "Logistics software"
+    },
+    {
+      "id": "sig_size",
+      "type": "signal",
+      "label": "How many employees?",
+      "plain": "How big it is.",
+      "answer": "A number or a band, or Unknown",
+      "example": "120"
+    },
+    {
+      "id": "sig_hq",
+      "type": "signal",
+      "label": "Where is the headquarters?",
+      "plain": "Where it is based.",
+      "answer": "City and country, or Unknown",
+      "example": "Austin, US"
+    },
+    {
+      "id": "m_facts_db",
+      "type": "method",
+      "label": "Company database by website",
+      "plain": "With the website in hand, a company database gives industry, size and HQ.",
+      "kind": "database",
+      "card": "titled",
+      "detail": "Keyed on the domain. Returns industry, employee count, HQ, LinkedIn page."
+    },
+    {
+      "id": "m_facts_ai",
+      "type": "method",
+      "label": "AI reads the website",
+      "plain": "If the database has no record, an AI reads the site and fills the same three fields.",
+      "kind": "ai",
+      "card": "titled",
+      "detail": "Reads the home and about pages. Facts about THIS company only."
+    },
+    {
+      "id": "dec_fit",
+      "type": "decision",
+      "label": "Fits the profile?",
+      "plain": "Size and country decide; anything unclear goes to a person.",
+      "branches": [
+        "Fit",
+        "Not a fit",
+        "Unknown"
+      ]
+    },
+    {
+      "id": "dst_crm",
+      "type": "destination",
+      "label": "Into the CRM as an account",
+      "plain": "Fits become accounts in your CRM with the facts filled in.",
+      "fields": [
+        {
+          "id": "website",
+          "label": "Website",
+          "example": "northwind.example"
+        },
+        {
+          "id": "industry",
+          "label": "Industry",
+          "example": "Logistics software"
+        },
+        {
+          "id": "employees",
+          "label": "Employees",
+          "example": "120"
+        },
+        {
+          "id": "hq",
+          "label": "HQ",
+          "example": "Austin, US"
+        }
+      ]
+    },
+    {
+      "id": "dst_parked",
+      "type": "destination",
+      "label": "Parked list",
+      "plain": "Companies that do not fit are kept, not deleted.",
+      "fields": [
+        {
+          "id": "reason",
+          "label": "Why parked",
+          "example": "12 employees"
+        }
+      ]
+    },
+    {
+      "id": "dst_review",
+      "type": "destination",
+      "label": "Needs a look",
+      "plain": "Unclear rows wait for a person.",
+      "fields": [
+        {
+          "id": "question",
+          "label": "What is unclear",
+          "example": "two possible websites"
+        }
+      ]
+    },
+    {
+      "id": "out_accounts",
+      "type": "outcome",
+      "label": "Accounts ready to work, with the facts to prove it",
+      "plain": "Accounts ready to work, with the facts to prove it."
+    },
+    {
+      "id": "out_review",
+      "type": "outcome",
+      "label": "A short list of judgment calls",
+      "plain": "A short list of judgment calls."
+    }
+  ],
+  "edges": [
+    {
+      "from": "src_companies",
+      "to": "m_check_web",
+      "kind": "then"
+    },
+    {
+      "from": "m_check_web",
+      "to": "dec_has_web",
+      "kind": "decides"
+    },
+    {
+      "from": "src_companies",
+      "to": "sig_web",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_web",
+      "to": "m_web_search",
+      "kind": "answered_by"
+    },
+    {
+      "from": "dec_has_web",
+      "to": "m_web_search",
+      "kind": "routes",
+      "label": "No"
+    },
+    {
+      "from": "dec_has_web",
+      "to": "m_facts_db",
+      "kind": "routes",
+      "label": "Yes"
+    },
+    {
+      "from": "dec_has_web",
+      "to": "dst_review",
+      "kind": "routes",
+      "label": "Unclear"
+    },
+    {
+      "from": "m_web_search",
+      "to": "m_web_ai",
+      "kind": "fallback",
+      "label": "unsure"
+    },
+    {
+      "from": "m_web_search",
+      "to": "m_facts_db",
+      "kind": "then"
+    },
+    {
+      "from": "m_web_ai",
+      "to": "m_facts_db",
+      "kind": "then"
+    },
+    {
+      "from": "src_companies",
+      "to": "sig_industry",
+      "kind": "asks"
+    },
+    {
+      "from": "src_companies",
+      "to": "sig_size",
+      "kind": "asks"
+    },
+    {
+      "from": "src_companies",
+      "to": "sig_hq",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_industry",
+      "to": "m_facts_db",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_size",
+      "to": "m_facts_db",
+      "kind": "answered_by"
+    },
+    {
+      "from": "sig_hq",
+      "to": "m_facts_db",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_facts_db",
+      "to": "m_facts_ai",
+      "kind": "fallback",
+      "label": "no record"
+    },
+    {
+      "from": "m_facts_db",
+      "to": "dec_fit",
+      "kind": "decides"
+    },
+    {
+      "from": "m_facts_ai",
+      "to": "dec_fit",
+      "kind": "decides"
+    },
+    {
+      "from": "dec_fit",
+      "to": "dst_crm",
+      "kind": "routes",
+      "label": "Fit"
+    },
+    {
+      "from": "dec_fit",
+      "to": "dst_parked",
+      "kind": "routes",
+      "label": "Not a fit"
+    },
+    {
+      "from": "dec_fit",
+      "to": "dst_review",
+      "kind": "routes",
+      "label": "Unknown"
+    },
+    {
+      "from": "dst_crm",
+      "to": "out_accounts",
+      "kind": "yields"
+    },
+    {
+      "from": "dst_review",
+      "to": "out_review",
+      "kind": "yields"
+    }
+  ],
+  "stacks": [
+    {
+      "id": "stack_web",
+      "label": "Website",
+      "plain": "A search first; an AI researcher only when the search is unsure.",
+      "holds": [
+        "m_web_search",
+        "m_web_ai"
+      ]
+    },
+    {
+      "id": "stack_facts",
+      "label": "Company facts",
+      "plain": "A database first; an AI reads the site only when there is no record.",
+      "holds": [
+        "m_facts_db",
+        "m_facts_ai"
+      ]
+    }
+  ],
+  "containers": [
+    {
+      "id": "tbl_companies",
+      "type": "table",
+      "label": "Companies",
+      "grain": "companies",
+      "trigger": "manual",
+      "plain": "One row per company, with website, industry, size, HQ and the fit verdict added.",
+      "holds": [
+        "src_companies",
+        "sig_web",
+        "sig_industry",
+        "sig_size",
+        "sig_hq",
+        "m_facts_db",
+        "m_facts_ai",
+        "dec_fit"
+      ]
+    },
+    {
+      "id": "flow_website",
+      "type": "flow",
+      "label": "Find the website",
+      "grain": "companies",
+      "trigger": "per company row",
+      "plain": "Runs only for rows that arrive without a website.",
+      "holds": [
+        "m_check_web",
+        "dec_has_web",
+        "m_web_search",
+        "m_web_ai"
+      ]
+    },
+    {
+      "id": "tool_crm",
+      "type": "tool",
+      "label": "CRM",
+      "grain": "accounts",
+      "trigger": "on new row",
+      "plain": "Your CRM.",
+      "holds": [
+        "dst_crm"
+      ]
+    },
+    {
+      "id": "sheet_working",
+      "type": "sheet",
+      "label": "Working sheet",
+      "grain": "companies",
+      "trigger": "on new row",
+      "plain": "Two tabs: parked, and needs a look.",
+      "holds": [
+        "dst_parked",
+        "dst_review"
+      ]
+    }
+  ],
+  "storyline": {
+    "enabled": true,
+    "steps": [
+      {
+        "title": "A rough list",
+        "text": "Names, sometimes a website, a country.",
+        "focus": [
+          "src_companies"
+        ]
+      },
+      {
+        "title": "Missing website? We find it",
+        "text": "A search first, an AI researcher only when the search is unsure.",
+        "focus": [
+          "flow_website"
+        ]
+      },
+      {
+        "title": "Three facts per company",
+        "text": "Industry, size and headquarters from a database, with an AI reading the site as the backup.",
+        "focus": [
+          "stack_facts",
+          "sig_industry",
+          "sig_size",
+          "sig_hq"
+        ]
+      },
+      {
+        "title": "Fit or not",
+        "text": "Your size and country rules decide; unclear rows go to a person.",
+        "focus": [
+          "dec_fit"
+        ]
+      },
+      {
+        "title": "Into the CRM",
+        "text": "Fits become accounts with the facts filled in; the rest are parked, never deleted.",
+        "focus": [
+          "dst_crm",
+          "dst_parked",
+          "out_accounts"
+        ]
+      }
+    ]
+  }
+}
