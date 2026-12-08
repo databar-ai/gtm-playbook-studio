@@ -6,6 +6,7 @@ This product includes software developed at Databar.
 Third-party software: dagre 0.8.5 (MIT, Copyright 2012-2014 Chris Pettitt),
 embedded in index.html. Its license is in licenses/dagre.txt.
 
-The Databar name and the Databar mark drawn in the viewer's "Build with Databar"
-button are trademarks of Databar and are not licensed under the Apache License.
+The Databar name and the Databar mark (drawn in the viewer's "Build with Databar"
+button and its credit footer, and in .claude-plugin/icon.svg) are trademarks of
+Databar and are not licensed under the Apache License.
 A fork that is not Databar's own keeps the license and replaces the name and the mark.

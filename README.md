@@ -1,5 +1,7 @@
 # GTM Blueprint
 
+Made by [Databar](https://databar.ai/?utm_source=gtm-blueprint&utm_medium=readme&utm_campaign=made-by), the data-enrichment platform these playbooks compile to. Drawing is free and vendor neutral; building and running is what Databar does.
+
 **Draw a GTM data system before anyone builds it.** One JSON file describes where rows come from, what you find out about each one, how, what you decide and where the result lands. A viewer draws it as a picture a sales leader can read and a builder can follow. A small CLI validates it, a Claude Code skill writes it from a brief, and a library gives you playbooks to copy.
 
 ![Three playbooks in one page: tabs, cards, arrows, a folded waterfall and a sidebar that reads like a brief](docs/showcase.png)
@@ -25,6 +27,13 @@ open systems/showcase/build/showcase.html     # or double-click the file
 ```
 
 To write your own: `./pb new my-playbook --dir .` copies the template, `./pb validate playbooks/my-playbook.json` tells you what is missing, `./pb build playbooks/my-playbook.json` draws it. With Claude Code, `./install.sh /path/to/your/project` links the skill and `/playbook <brief>` does the writing. [QUICKSTART.md](QUICKSTART.md) is the 300-word version of everything you need.
+
+## For agents
+
+- Claude Code plugin: `/plugin marketplace add databar-ai/gtm-blueprint`, then `/plugin install playbook@gtm-blueprint`
+- Skills CLI: `npx skills add databar-ai/gtm-blueprint` (the `/playbook` and `/playbook-from-link` skills)
+- Any project: `./install.sh /path/to/project --databar`
+- [AGENTS.md](AGENTS.md) is the briefing for an agent working in this repo; [llms.txt](llms.txt) is the index
 
 ## The showcase: three common jobs, one tab each
 
@@ -76,6 +85,8 @@ The format is vendor neutral: a playbook describes the work, not the tool. Datab
 
 [QUICKSTART.md](QUICKSTART.md) (start here) · [COMPONENTS.md](COMPONENTS.md) (the parts) · [patterns/README.md](patterns/README.md) · [USING.md](USING.md) (one recipe per job) · [SPEC.md](SPEC.md) (every field) · [SETUP.md](SETUP.md) (prerequisites and updating). Mac and Linux; on Windows run `python pb ...` and link the skill by hand.
 
+If this is useful, a star helps other people find it.
+
 ## License
 
 Apache 2.0 ([LICENSE](LICENSE)). Use it, change it, build on it, ship what you build with it, commercially or not. The only ask is the one the license makes: keep the [NOTICE](NOTICE) file with copies, so the people who made it stay named. The name and logo are Databar's and are not part of the license, so please give a fork its own name rather than presenting it as the original. The viewer embeds [dagre](https://github.com/dagrejs/dagre) 0.8.5 (MIT, [licenses/dagre.txt](licenses/dagre.txt)).
@@ -86,4 +97,3 @@ Apache 2.0 ([LICENSE](LICENSE)). Use it, change it, build on it, ship what you b
 - Run stage 3 end to end on a real list and fix what the compiler gets wrong
 - "Push to Databar" for a short shareable link
 - More library playbooks: signup triage, partner sourcing, account research
-- A real name
