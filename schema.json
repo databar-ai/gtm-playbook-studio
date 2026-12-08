@@ -291,6 +291,34 @@
         }
       }
     },
+    "field_columns": {
+      "type": "array",
+      "description": "extra columns of the Fields tab beyond the built-in ones; each field carries its value under the same key",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "client": {
+            "type": "boolean",
+            "description": "show the column in the client view too (hidden by default)"
+          },
+          "width": {
+            "type": "number",
+            "description": "column width in px (default 160)"
+          }
+        }
+      }
+    },
     "objects": {
       "type": "array",
       "description": "the record types the fields belong to (company, contact, deal)",

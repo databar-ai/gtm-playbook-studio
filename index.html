@@ -124,15 +124,36 @@
   #summary .fieldsbar .grow { flex: 1; }
   #summary .fchip { font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
   #summary .fchip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
-  #summary table.fields { font-size: 12.5px; }
-  #summary table.fields td { vertical-align: top; }
-  #summary table.fields tr.row-unfilled td:first-child { box-shadow: inset 2px 0 var(--warn); }
-  #summary table.fields tr.grp td { background: var(--bg); font-weight: 600; font-size: 12px; padding: 10px 8px 6px; }
-  #summary table.fields td.fld { min-width: 150px; }
-  #summary table.fields td.fb { max-width: 230px; }
+  #summary .gridwrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 0 14px; }
+  #summary table.fields { font-size: 12.5px; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 0; }
+  #summary table.fields th, #summary table.fields td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere; }
+  #summary table.fields th { white-space: nowrap; background: var(--bg); position: relative; }
+  #summary table.fields th:first-child, #summary table.fields td:first-child { border-left: 1px solid var(--line); }
+  #summary table.fields tbody td { background: var(--surface); }
+  #summary table.fields th.pin, #summary table.fields td.pin { position: sticky; z-index: 1; }
+  #summary table.fields th.pin { z-index: 2; }
+  #summary table.fields th.pin:nth-child(2), #summary table.fields td.pin:nth-child(2) { box-shadow: 6px 0 8px -6px rgba(0, 0, 0, .22); }
+  #summary table.fields tbody tr:hover td { background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+  #summary table.fields tr.row-unfilled td:first-child { box-shadow: inset 3px 0 var(--warn); }
+  #summary table.fields tr.grp td { background: var(--bg); font-weight: 600; font-size: 12px; padding: 9px 8px 5px; border-right: 0; }
+  #summary table.fields tr.grp td:first-child { border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  #summary table.fields tr.grp .grplabel { position: sticky; left: 8px; display: inline-block; }
   #summary table.fields td.fb > div + div { margin-top: 3px; }
-  #summary table.fields td.nowrap { white-space: nowrap; }
-  #summary .rolechip { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; padding: 2px 6px; border-radius: 4px; font-weight: 600; white-space: nowrap; }
+  #summary table.fields th.addcol { text-align: center; padding: 4px; }
+  #summary table.fields th .colin { width: 100%; box-sizing: border-box; font: inherit; font-size: 12px; text-transform: none; letter-spacing: 0; padding: 3px 6px; border: 1px solid var(--accent); border-radius: 4px; background: var(--surface); color: var(--fg); outline: none; }
+  #summary table.fields th.addcol button, #summary table.fields th .colx { font-size: 14px; line-height: 1; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
+  #summary table.fields th .colx { font-size: 12px; padding: 1px 5px; margin-left: 4px; vertical-align: 1px; }
+  #summary table.fields th.addcol button:hover, #summary table.fields th .colx:hover { color: var(--accent); border-color: var(--accent); }
+  #summary table.fields td .editable { display: block; min-height: 1.3em; margin: -2px -4px; padding: 2px 4px; border-radius: 3px; cursor: text; }
+  #summary table.fields td .editable:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+  #summary table.fields td .editblock { margin: -4px -6px; }
+  #summary table.fields td .editblock .hint { font-size: 10.5px; line-height: 1.3; }
+  #summary table.fields select.cellsel { font: inherit; font-size: 12.5px; color: var(--fg); background: transparent; border: 0; padding: 0; margin: 0; max-width: 100%; cursor: pointer; appearance: none; -webkit-appearance: none; border-bottom: 1px dashed var(--line); }
+  #summary table.fields select.cellsel:hover { border-bottom-color: var(--accent); color: var(--accent); }
+  #summary table.fields button.rolechip { cursor: pointer; font-family: inherit; }
+  #summary .list.flash { animation: listflash 1.6s ease-out; }
+  @keyframes listflash { 0% { background: var(--accent-soft); } 100% { background: transparent; } }
+  #summary .rolechip { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; padding: 2px 6px; border-radius: 4px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
   #summary .rolechip.in { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
   #summary .rolechip.out, #summary .rolechip.both { background: var(--accent-soft); color: var(--accent); }
   #summary .unfilled { color: var(--warn); font-weight: 600; }
@@ -4736,10 +4757,29 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   function whenWords(w, bk) { if (!w || !w.field) return ''; const f = fieldById(bk, w.field); const name = f ? fieldName(f) : w.field; if (w.blank === true) return `${name} is blank`; if (w.blank === false) return `${name} is set`; if (w.in && w.in.length) return `${name} is ${w.in.join(' or ')}`; if (w.not_in && w.not_in.length) return `${name} is not ${w.not_in.join(' or ')}`; return name; }
   function nameIn(bk, id) { const n = nodeIn(bk, id); return n ? (n.label || n.plain) : id; }
   function openFields(filter) { if (story) endStory(); summaryKind = 'fields'; fieldsFilter = Object.assign({ q: '', object: null, role: null, unfilled: false, node: null }, filter || {}); summaryOpen = true; document.body.classList.add('summary-open'); $('#summary').hidden = false; renderSummary(); renderTabs(); }
-  function fieldsCSV(rows) { const cell = (v) => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }; const head = ['object', 'field', 'id', 'type', 'example', 'write', 'when', 'filled_by', 'needs', 'source_hint', 'status', 'comment']; return [head.join(',')].concat(rows.map(({ bk, f }) => [fieldObject(f), fieldName(f), f.id, f.type || '', f.example || '', f.write || 'if_blank', whenWords(f.when, bk), fillersOf(bk, f).map((id) => nameIn(bk, id)).join('; '), (f.needs || []).join('; '), f.source_hint || '', f.status || '', f.comment || ''].map(cell).join(','))).join('\n'); }
+  function fieldsCSV(rows) { const cell = (v) => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }; const extra = []; rows.forEach(({ bk }) => fieldColumns(bk).forEach((c) => { if (!extra.some((x) => x.key === c.key)) extra.push(c); })); const head = ['object', 'field', 'id', 'crm_name', 'type', 'options', 'example', 'role', 'write', 'when', 'filled_by', 'needs', 'source_hint', 'status', 'comment'].concat(extra.map((c) => c.key)); return [head.join(',')].concat(rows.map(({ bk, f }) => [fieldObject(f), fieldName(f), f.id, f.crm_name || '', f.type || '', f.options || '', f.example || '', f.role || 'output', f.write || 'if_blank', whenWords(f.when, bk), fillersOf(bk, f).map((id) => nameIn(bk, id)).join('; '), (f.needs || []).join('; '), f.source_hint || '', f.status || '', f.comment || ''].concat(extra.map((c) => f[c.key] == null ? '' : Array.isArray(f[c.key]) ? f[c.key].join('; ') : f[c.key])).map(cell).join(','))).join('\n'); }
   function downloadText(name, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   // from the Fields tab to a card on the canvas: close the overlay, open the right playbook, select the card
   function jumpTo(i, id) { closeSummary(); if (i !== current && books[i]) openBook(i); if (!map || !nodeById(id)) return; openStacksFor(new Set([id])); selected = id; applySelection(); revealSheet(); }
+  // The Fields tab is a grid: fixed column widths, horizontal scroll, the role and name columns pinned on the left, every cell editable
+  // in place (engineer view, own playbook). The columns below are the ones every registry gets; field_columns[] adds more.
+  const FIELD_KEYS_RESERVED = ['id', 'object', 'label', 'crm_name', 'type', 'format', 'options', 'example', 'role', 'write', 'when', 'filled_by', 'needs', 'inherits', 'source_hint', 'comment', 'status'];
+  function fieldColumns(bk) { return ((bk || map || {}).field_columns || []).filter((c) => c && c.key && /^[a-z][a-z0-9_]*$/.test(c.key) && !FIELD_KEYS_RESERVED.includes(c.key)); }
+  const FIELD_TYPES = ['text', 'number', 'currency', 'date', 'url', 'email', 'phone', 'picklist', 'multi_picklist', 'bool'];
+  const FIELD_STATUSES = ['planned', 'attached', 'tested', 'live'];
+  // 'Lead type is Advertiser', 'Industry in SaaS, Fintech', 'Website is blank', 'Website is set' -> when{}; null when it cannot be read
+  function parseWhen(text, bk) {
+    let t = String(text || '').trim().replace(/\.$/, ''); if (!t) return null;
+    t = t.replace(/^(?:if|when|only when|only if)\s+/i, '');
+    const fid = (name) => { name = name.trim().replace(/^["']|["']$/g, '').toLowerCase(); const f = fieldsOf(bk).find((x) => [x.id, x.label, x.crm_name, fieldName(x)].filter(Boolean).some((v) => String(v).toLowerCase() === name)); return f ? f.id : null; };
+    const vals = (s) => s.split(/\s*(?:;|\||,|\bor\b)\s*/).map((v) => v.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    let m;
+    if ((m = t.match(/^(.+?)\s+(?:is|=|==)\s+(?:blank|empty|missing)$/i))) { const f = fid(m[1]); return f ? { field: f, blank: true } : null; }
+    if ((m = t.match(/^(.+?)\s+(?:is set|is filled|is present|is not blank|is not empty|exists)$/i))) { const f = fid(m[1]); return f ? { field: f, blank: false } : null; }
+    if ((m = t.match(/^(.+?)\s+(?:is not|isn't|not in|!=|<>)\s+(.+)$/i))) { const f = fid(m[1]); return f ? { field: f, not_in: vals(m[2]) } : null; }
+    if ((m = t.match(/^(.+?)\s+(?:is|=|==|in|equals|is one of|one of)\s+(.+)$/i))) { const f = fid(m[1]); return f ? { field: f, in: vals(m[2]) } : null; }
+    return null;
+  }
   function renderFields(el) {
     const allBooks = books.map((b) => b.data).filter(Boolean); const several = allBooks.length > 1;
     let rows = []; allBooks.forEach((bk) => fieldsOf(bk).forEach((f) => rows.push({ bk, f })));
@@ -4748,49 +4788,108 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const total = rows.length, filled = rows.filter((r) => fieldIsFilled(r.bk, r.f)).length, open = rows.filter((r) => fieldIsOutput(r.f) && !fieldIsFilled(r.bk, r.f)).length;
     const ff = fieldsFilter; const q = ff.q.trim().toLowerCase();
     const nodeBook = ff.node ? (allBooks.find((bk) => nodeIn(bk, ff.node)) || map) : null;
-    rows = rows.filter(({ bk, f }) => (!ff.object || fieldObject(f) === ff.object) && (!ff.role || (ff.role === 'input' ? (f.role === 'input' || f.role === 'both') : (f.role || 'output') !== 'input')) && (!ff.unfilled || (fieldIsOutput(f) && !fieldIsFilled(bk, f))) && (!ff.node || fieldsOfNode(bk, nodeIn(bk, ff.node)).some((x) => x.id === f.id)) && (!q || [fieldName(f), f.id, f.crm_name, f.example, f.comment, f.source_hint, f.type].join(' ').toLowerCase().includes(q)));
+    const extraCols = []; allBooks.forEach((bk) => fieldColumns(bk).forEach((c) => { if (!extraCols.some((x) => x.key === c.key)) extraCols.push(c); }));
+    rows = rows.filter(({ bk, f }) => (!ff.object || fieldObject(f) === ff.object) && (!ff.role || (ff.role === 'input' ? (f.role === 'input' || f.role === 'both') : (f.role || 'output') !== 'input')) && (!ff.unfilled || (fieldIsOutput(f) && !fieldIsFilled(bk, f))) && (!ff.node || fieldsOfNode(bk, nodeIn(bk, ff.node)).some((x) => x.id === f.id)) && (!q || [fieldName(f), f.id, f.crm_name, f.example, f.comment, f.source_hint, f.type].concat(extraCols.map((c) => f[c.key])).join(' ').toLowerCase().includes(q)));
     const anyCost = !isClient() && allBooks.some((bk) => (bk.nodes || []).some((n) => n.attach && n.attach.cost_per_row != null));
     const unit = (() => { const n = allBooks.flatMap((bk) => bk.nodes || []).find((x) => x.attach && x.attach.unit); return n ? n.attach.unit : 'credits'; })();
     const nodeLink = (bk, id) => { const n = nodeIn(bk, id); return `<button class="linkbtn small" data-jump="${books.findIndex((b) => b.data === bk)}:${esc(id)}" title="${esc((n && n.plain) || 'Show this step on the canvas')}">${esc(nameIn(bk, id))}</button>`; };
     const roleOf = (f) => f.role === 'both' ? 'both' : fieldIsOutput(f) ? 'output' : 'input';
     const roleWord = (r, n) => isClient() ? (r === 'input' ? 'you give' : r === 'both' ? 'you give, we update' : 'we fill') : (r + (n === 1 ? '' : 's'));
-    const roleChip = (r) => `<span class="rolechip ${r === 'input' ? 'in' : r === 'both' ? 'both' : 'out'}" title="${r === 'input' ? 'arrives with the row' : r === 'both' ? 'arrives with the row and may be updated' : 'the system fills it'}">${isClient() ? (r === 'input' ? 'you give' : r === 'both' ? 'given, updated' : 'we fill') : r}</span>`;
+    // any playbook on the page edits; a cell's playbook becomes the open one first, so the edit log and the draft land on the right file
+    const canEdit = (bk) => !isClient() && books.some((b) => b.data === bk);
+    // opening a book for the first time may swap its data for a saved draft, so compare by index, not by the object we were handed
+    const ensureBook = (bk) => { const i = books.findIndex((b) => b.data === bk); if (i < 0) return false; if (i !== current) { openBook(i); renderTabs(); } return books[i].data === map; };
+    const bookOf = (node) => { const tr = node.closest('tr'); const b = tr && books[+tr.dataset.bk]; return b ? b.data : map; };
+    const roleChip = (bk, f) => { const r = roleOf(f); const word = isClient() ? (r === 'input' ? 'you give' : r === 'both' ? 'given, updated' : 'we fill') : r; const title = r === 'input' ? 'arrives with the row' : r === 'both' ? 'arrives with the row and may be updated' : 'the system fills it';
+      return canEdit(bk) ? `<button class="rolechip ${r === 'input' ? 'in' : r === 'both' ? 'both' : 'out'}" data-cyclerole="${esc(f.id)}" title="${title}. Click to change">${word}</button>` : `<span class="rolechip ${r === 'input' ? 'in' : r === 'both' ? 'both' : 'out'}" title="${title}">${word}</span>`; };
     const roleCounts = (nIn, nOut, sep) => [nIn ? `${nIn} ${roleWord('input', nIn)}` : '', nOut ? `${nOut} ${roleWord('output', nOut)}` : ''].filter(Boolean).join(sep);
     const allIn = rows.filter((r) => roleOf(r.f) !== 'output').length, allOut = rows.length - allIn;
-    const canEdit = (bk) => bk === map;
-    const cellEdit = (bk, f, key, html, empty) => canEdit(bk) ? editable('fields.' + f.id + '.' + key, 'line', html, empty, 'span') : html;
+    const cellEdit = (bk, f, key, html, empty, kind) => canEdit(bk) ? editable('fields.' + f.id + '.' + key, kind || 'line', html, empty, 'div') : (empty ? '' : html);
+    const sel = (bk, f, key, options, cur, words) => canEdit(bk) ? `<select class="cellsel" data-sel="${esc(f.id)}" data-key="${key}">${options.map((o) => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(words ? (words[o] || o) : o)}</option>`).join('')}</select>` : esc(words ? (words[cur] || cur) : cur);
     const chip = (label, on, attrs) => `<button class="fchip${on ? ' on' : ''}" ${attrs}>${label}</button>`;
-    const head = ['', 'Field', 'Type', 'Example', 'Write rule', 'Only when', 'Filled by', 'Needs'].concat(isClient() ? [] : ['Source note']).concat(anyCost ? [`~${esc(unit === 'credits' ? 'cr.' : unit)} / row`] : []).concat(isClient() ? [] : ['Status']);
+    // the columns: key, header, width, client-visible
+    const cols = [
+      { k: 'role', h: isClient() ? 'Who fills it' : 'Role', w: 104, client: true },
+      { k: 'name', h: 'Name', w: 190, client: true },
+      { k: 'crm_name', h: 'Internal name', w: 150, client: false },
+      { k: 'type', h: 'Type', w: 130, client: true },
+      { k: 'example', h: 'Sample', w: 170, client: true },
+      { k: 'source_hint', h: 'Source', w: 200, client: false },
+      { k: 'filled_by', h: 'Filled by', w: 210, client: true },
+      { k: 'write', h: 'Write rule', w: 140, client: true },
+      { k: 'when', h: 'Only when', w: 180, client: true },
+      { k: 'needs', h: 'Needs', w: 160, client: true },
+      { k: 'cost', h: `~${esc(unit === 'credits' ? 'cr.' : unit)} / row`, w: 96, client: false, num: true, show: anyCost },
+      { k: 'status', h: 'Status', w: 104, client: false },
+      { k: 'comment', h: 'Note', w: 220, client: true },
+    ].filter((c) => c.show !== false && (c.client || !isClient())).concat(extraCols.filter((c) => !isClient() || c.client).map((c) => ({ k: 'x:' + c.key, h: c.label || c.key, w: Math.max(120, +c.width || 160), custom: c })));
+    const addCol = canEdit(map); const width = cols.reduce((t, c) => t + c.w, 0) + (addCol ? 40 : 0);
+    const left = [0, cols[0].w]; // the first two columns stay put while the rest scrolls
+    const colgroup = `<colgroup>${cols.map((c) => `<col style="width:${c.w}px">`).join('')}${addCol ? '<col style="width:40px">' : ''}</colgroup>`;
+    const th = cols.map((c, i) => `<th class="${i < 2 ? 'pin' : ''}${c.num ? ' num' : ''}"${i < 2 ? ` style="left:${left[i]}px"` : ''}>${c.custom ? `${esc(c.h)}${addCol ? ` <button class="colx" data-dropcol="${esc(c.custom.key)}" title="Remove this column">×</button>` : ''}` : esc(c.h)}</th>`).join('') + (addCol ? '<th class="addcol"><button data-addcol title="Add a column">+</button></th>' : '');
     // one block per object (and per playbook when there are several), inputs first, so "what we are given" and "what we fill" read apart
     const groups = []; rows.forEach((r) => { const key = (several ? (r.bk.title || '') + ' · ' : '') + objLabel(r.bk, fieldObject(r.f)); let g = groups.find((x) => x.key === key); if (!g) { g = { key, rows: [] }; groups.push(g); } g.rows.push(r); });
     const order = { input: 0, both: 1, output: 2 };
-    const rowHTML = ({ bk, f }) => { const fl = fillersOf(bk, f); const out = fieldIsOutput(f); const unfilled = out && !fieldIsFilled(bk, f);
-      const fills = fl.length ? fl.map((id, i) => `<div>${i ? '<span class="muted">then </span>' : ''}${nodeLink(bk, id)}</div>`).join('') : f.inherits ? `<span class="muted">copied from ${esc(fieldName(fieldById(bk, f.inherits) || { id: f.inherits }))}</span>` : out ? '<span class="unfilled">nothing yet</span>' : '<span class="muted">arrives with the row</span>';
-      const w = f.write || (out ? 'if_blank' : 'never');
-      return `<tr class="${unfilled ? 'row-unfilled' : ''}"><td class="nowrap">${roleChip(roleOf(f))}</td><td class="fld"><b>${cellEdit(bk, f, 'label', esc(fieldName(f)), false)}</b>${f.crm_name && !isClient() ? `<div class="muted mono">${esc(f.crm_name)}</div>` : ''}${f.comment || canEdit(bk) ? `<div class="muted">${cellEdit(bk, f, 'comment', f.comment ? esc(f.comment) : 'add a note', !f.comment)}</div>` : ''}</td><td class="muted">${esc(f.type || '')}${f.options ? `<div><button class="linkbtn small" data-list="${esc(f.options)}">${esc(f.options)}</button></div>` : ''}</td><td>${cellEdit(bk, f, 'example', f.example ? esc(f.example) : 'e.g.', !f.example)}</td><td>${out ? (canEdit(bk) ? `<button class="linkbtn small" data-cycle="${esc(f.id)}" title="Click to change the write rule">${esc(WRITE_WORDS[w] || w)}</button>` : esc(WRITE_WORDS[w] || w)) : '<span class="muted">read only</span>'}</td><td class="muted">${esc(whenWords(f.when, bk))}</td><td class="fb">${fills}</td><td class="muted">${(f.needs || []).map((id) => esc(fieldName(fieldById(bk, id) || { id }))).join(', ')}</td>${isClient() ? '' : `<td class="muted">${esc(f.source_hint || '')}</td>`}${anyCost ? `<td class="num">${fieldCost(bk, f) ? '~' + fmt(fieldCost(bk, f)) : '<span class="muted">—</span>'}</td>` : ''}${isClient() ? '' : `<td class="muted">${esc(f.status || 'planned')}</td>`}</tr>`; };
+    const cell = (bk, f, c) => {
+      const out = fieldIsOutput(f), w = f.write || (out ? 'if_blank' : 'never');
+      switch (c.k) {
+        case 'role': return roleChip(bk, f);
+        case 'name': return `<b>${cellEdit(bk, f, 'label', esc(fieldName(f)), false)}</b>`;
+        case 'crm_name': return `<span class="mono">${cellEdit(bk, f, 'crm_name', f.crm_name ? esc(f.crm_name) : 'internal name', !f.crm_name)}</span>`;
+        case 'type': return `${canEdit(bk) ? sel(bk, f, 'type', [''].concat(FIELD_TYPES), f.type || '', { '': 'type?' }) : esc(f.type || '')}${f.options ? `<div><button class="linkbtn small" data-list="${esc(f.options)}" title="See every value of this list">${esc(f.options)} ↓</button></div>` : (f.type === 'picklist' || f.type === 'multi_picklist') && canEdit(bk) ? `<div class="muted">${cellEdit(bk, f, 'options', 'which list?', true)}</div>` : ''}`;
+        case 'example': return cellEdit(bk, f, 'example', f.example ? esc(f.example) : 'e.g.', !f.example);
+        case 'source_hint': return `<span class="muted">${cellEdit(bk, f, 'source_hint', f.source_hint ? esc(f.source_hint) : 'where it comes from', !f.source_hint)}</span>`;
+        case 'filled_by': { const fl = fillersOf(bk, f);
+          const shown = fl.length ? fl.map((id, i) => `<div>${i ? '<span class="muted">then </span>' : ''}${nodeLink(bk, id)}</div>`).join('') : f.inherits ? `<span class="muted">copied from ${esc(fieldName(fieldById(bk, f.inherits) || { id: f.inherits }))}</span>` : out ? '<span class="unfilled">nothing yet</span>' : '<span class="muted">arrives with the row</span>';
+          return canEdit(bk) && out ? editable('fields.' + f.id + '.filled_by', 'ids', shown, false, 'div') : shown; }
+        case 'write': return out ? sel(bk, f, 'write', ['if_blank', 'always', 'append', 'never'], w, WRITE_WORDS) : '<span class="muted">read only</span>';
+        case 'when': return `<span class="muted">${cellEdit(bk, f, 'when', f.when ? esc(whenWords(f.when, bk)) : 'always', !f.when, 'when')}</span>`;
+        case 'needs': { const shown = (f.needs || []).map((id) => esc(fieldName(fieldById(bk, id) || { id }))).join(', '); return `<span class="muted">${canEdit(bk) ? editable('fields.' + f.id + '.needs', 'fids', shown || 'nothing', !shown, 'div') : shown}</span>`; }
+        case 'cost': return fieldCost(bk, f) ? '~' + fmt(fieldCost(bk, f)) : '<span class="muted">—</span>';
+        case 'status': return sel(bk, f, 'status', FIELD_STATUSES, f.status || 'planned');
+        case 'comment': return `<span class="muted">${cellEdit(bk, f, 'comment', f.comment ? esc(f.comment) : 'add a note', !f.comment)}</span>`;
+        default: { const v = f[c.custom.key]; const txt = v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v); return cellEdit(bk, f, c.custom.key, txt ? esc(txt) : '—', !txt); }
+      }
+    };
+    const rowHTML = ({ bk, f }) => { const unfilled = fieldIsOutput(f) && !fieldIsFilled(bk, f);
+      return `<tr class="${unfilled ? 'row-unfilled' : ''}" data-bk="${books.findIndex((b) => b.data === bk)}">${cols.map((c, i) => `<td class="${i < 2 ? 'pin' : ''}${c.num ? ' num' : ''}${c.k === 'filled_by' ? ' fb' : ''}"${i < 2 ? ` style="left:${left[i]}px"` : ''}>${cell(bk, f, c)}</td>`).join('')}${addCol ? '<td></td>' : ''}</tr>`; };
     const body = groups.map((g) => { const rs = g.rows.slice().sort((a, b) => order[roleOf(a.f)] - order[roleOf(b.f)]); const nIn = rs.filter((r) => roleOf(r.f) !== 'output').length, nOut = rs.length - nIn;
-      return `<tr class="grp"><td colspan="${head.length}">${esc(g.key)} <span class="muted">· ${roleCounts(nIn, nOut, ' · ')}</span></td></tr>` + rs.map(rowHTML).join(''); }).join('');
+      return `<tr class="grp"><td colspan="${cols.length + (addCol ? 1 : 0)}"><span class="grplabel">${esc(g.key)} <span class="muted">· ${roleCounts(nIn, nOut, ' · ')}</span></span></td></tr>` + rs.map(rowHTML).join(''); }).join('');
     const lists = allBooks.map((bk) => { const pls = Object.entries(bk.picklists || {}), lks = Object.entries(bk.lookups || {}); if (!pls.length && !lks.length) return '';
-      return `${several ? `<h4>${esc(bk.title || '')}</h4>` : ''}${pls.map(([id, pl]) => { const vals = (pl.values || []).map((v) => typeof v === 'string' ? { value: v } : v); return `<div class="list" id="list-${esc(id)}"><b>${esc(pl.label || id)}</b> <span class="muted">· ${pl.count || vals.length} values${pl.unknown ? ` · "${esc(pl.unknown)}" when nothing fits` : ''}${pl.values_from ? (isClient() ? ' · the full list is kept in a file' : ` · full list in ${esc(pl.values_from)}`) : ''}</span>${vals.length ? `<table class="values"><tr><th>Value</th><th>Means</th><th>For example</th></tr>${vals.map((v) => `<tr><td><b>${esc(v.value)}</b></td><td>${esc(v.definition || '')}</td><td class="muted">${esc((v.examples || []).join(', '))}</td></tr>`).join('')}</table>` : ''}</div>`; }).join('')}${lks.map(([id, lk]) => { const from = fieldById(bk, lk.from), to = fieldById(bk, lk.to); const n = lk.rows ? Object.keys(lk.rows).length : 0; const fn = from ? fieldName(from) : lk.from, tn = to ? fieldName(to) : lk.to; return `<div class="list"><b>${esc(id)}</b> <span class="muted">· ${esc(fn)} → ${esc(tn)}${n ? ` · ${n} rows` : lk.rows_from ? (isClient() ? ' · the table is kept in a file' : ` · rows in ${esc(lk.rows_from)}`) : ''}${lk.default ? ` · otherwise "${esc(lk.default)}"` : ''}</span>${n ? `<table class="values"><tr><th>${esc(fn)}</th><th>${esc(tn)}</th></tr>${Object.entries(lk.rows).slice(0, 40).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}${n > 40 ? `<tr><td colspan="2" class="muted">… ${n - 40} more</td></tr>` : ''}</table>` : ''}</div>`; }).join('')}`; }).join('');
+      return `${several ? `<h4>${esc(bk.title || '')}</h4>` : ''}${pls.map(([id, pl]) => { const vals = (pl.values || []).map((v) => typeof v === 'string' ? { value: v } : v); const users = fieldsOf(bk).filter((f) => f.options === id); return `<div class="list" id="list-${esc(id)}"><b>${esc(pl.label || id)}</b> <span class="muted">· ${pl.count || vals.length} values${pl.unknown ? ` · "${esc(pl.unknown)}" when nothing fits` : ''}${pl.values_from ? (isClient() ? ' · the full list is kept in a file' : ` · full list in ${esc(pl.values_from)}`) : ''}${users.length ? ` · used by ${users.map((f) => esc(fieldName(f))).join(', ')}` : ''}</span>${vals.length ? `<table class="values"><tr><th>Value</th><th>Means</th><th>For example</th></tr>${vals.map((v) => `<tr><td><b>${esc(v.value)}</b></td><td>${esc(v.definition || '')}</td><td class="muted">${esc((v.examples || []).join(', '))}</td></tr>`).join('')}</table>` : ''}</div>`; }).join('')}${lks.map(([id, lk]) => { const from = fieldById(bk, lk.from), to = fieldById(bk, lk.to); const n = lk.rows ? Object.keys(lk.rows).length : 0; const fn = from ? fieldName(from) : lk.from, tn = to ? fieldName(to) : lk.to; return `<div class="list"><b>${esc(id)}</b> <span class="muted">· ${esc(fn)} → ${esc(tn)}${n ? ` · ${n} rows` : lk.rows_from ? (isClient() ? ' · the table is kept in a file' : ` · rows in ${esc(lk.rows_from)}`) : ''}${lk.default ? ` · otherwise "${esc(lk.default)}"` : ''}</span>${n ? `<table class="values"><tr><th>${esc(fn)}</th><th>${esc(tn)}</th></tr>${Object.entries(lk.rows).slice(0, 40).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}${n > 40 ? `<tr><td colspan="2" class="muted">… ${n - 40} more</td></tr>` : ''}</table>` : ''}</div>`; }).join('')}`; }).join('');
+    const prevWrap = el.querySelector('.gridwrap'); const keepLeft = prevWrap ? prevWrap.scrollLeft : 0;
     el.innerHTML = `<div class="doc wide">
       <h1>Fields</h1>
-      <p class="lede">${isClient() ? 'Every field this system reads or fills, with the step that fills it and the rule it follows.' : 'The field registry: one row per field, the step that fills it, the write rule, the condition. Click a step to see it on the canvas.'}</p>
+      <p class="lede">${isClient() ? 'Every field this system reads or fills, with the step that fills it and the rule it follows.' : 'The field registry: one row per field, the step that fills it, the write rule, the condition. Click a cell to edit it, a step to see it on the canvas, a list name to see its values.'}</p>
       <p class="muted counts">${total} field${total === 1 ? '' : 's'}${total ? ': ' + roleCounts(allIn, allOut, ', ') : ''} · ${open ? `<span class="unfilled">${open} not filled yet</span>` : (isClient() ? 'every one we fill has a step behind it' : 'every output has a step that fills it')}${ff.node ? ` · showing what <b>${esc(nameIn(nodeBook, ff.node))}</b> fills <button class="linkbtn small" data-clearnode>show all</button>` : ''}</p>
       <div class="fieldsbar"><input id="fq" type="search" placeholder="Find a field…" value="${esc(ff.q)}">${objects.length > 1 ? objects.map((o) => chip(esc(objLabel(allBooks.find((bk) => fieldsOf(bk).some((f) => fieldObject(f) === o)), o)), ff.object === o, `data-obj="${esc(o)}"`)).join('') : ''}${chip('inputs', ff.role === 'input', 'data-role="input"')}${chip('outputs', ff.role === 'output', 'data-role="output"')}${chip('not filled', ff.unfilled, 'data-unfilled')}<span class="grow"></span><button id="btnCSV" style="font-size:12px;padding:4px 9px">Copy as CSV</button></div>
-      ${rows.length ? `<table class="fields"><tr>${head.map((h) => `<th${/row$/.test(h) ? ' class="num"' : ''}>${h}</th>`).join('')}</tr>${body}</table>` : `<p class="muted">${total ? 'No field matches.' : 'No fields yet. The agent adds them with pb fields import, or by writing fields[] in the playbook.'}</p>`}
+      ${rows.length ? `<div class="gridwrap"><table class="fields grid" style="width:${width}px">${colgroup}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>` : `<p class="muted">${total ? 'No field matches.' : 'No fields yet. The agent adds them with pb fields import, or by writing fields[] in the playbook.'}</p>`}
       ${lists ? '<h2>Lists</h2>' + lists : ''}
       ${creditHTML() ? `<div class="credit">${creditHTML()}</div>` : ''}
     </div>`;
+    const wrap = el.querySelector('.gridwrap'); if (wrap && keepLeft) wrap.scrollLeft = keepLeft;
     const fq = el.querySelector('#fq'); fq.addEventListener('input', () => { fieldsFilter.q = fq.value; const pos = fq.selectionStart; renderSummary(); const n = el.querySelector('#fq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
     el.querySelectorAll('[data-obj]').forEach((b) => b.addEventListener('click', () => { fieldsFilter.object = fieldsFilter.object === b.dataset.obj ? null : b.dataset.obj; renderSummary(); }));
     el.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => { fieldsFilter.role = fieldsFilter.role === b.dataset.role ? null : b.dataset.role; renderSummary(); }));
     const un = el.querySelector('[data-unfilled]'); if (un) un.addEventListener('click', () => { fieldsFilter.unfilled = !fieldsFilter.unfilled; renderSummary(); });
     const cn = el.querySelector('[data-clearnode]'); if (cn) cn.addEventListener('click', () => { fieldsFilter.node = null; renderSummary(); });
     el.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => { const [i, id] = b.dataset.jump.split(/:(.*)/); jumpTo(+i, id); }));
-    el.querySelectorAll('[data-list]').forEach((b) => b.addEventListener('click', () => { const t = el.querySelector('#list-' + CSS.escape(b.dataset.list)); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
-    el.querySelectorAll('[data-cycle]').forEach((b) => b.addEventListener('click', () => { const f = fieldById(map, b.dataset.cycle); if (!f) return; const order = ['if_blank', 'always', 'append', 'never']; const next = order[(order.indexOf(f.write || 'if_blank') + 1) % order.length]; setField(f, 'fields.' + f.id + '.write', 'write', next); markDirty(); renderSummary(); }));
+    el.querySelectorAll('[data-list]').forEach((b) => b.addEventListener('click', () => { const t = el.querySelector('#list-' + CSS.escape(b.dataset.list)); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1600); } else toast('No list called ' + b.dataset.list + ' in this playbook'); }));
+    const rerender = () => { markDirty(); const sc = $('#summary'); const top = sc.scrollTop; renderSummary(); sc.scrollTop = top; };
+    el.querySelectorAll('[data-cyclerole]').forEach((b) => b.addEventListener('click', () => { if (!ensureBook(bookOf(b))) return; const f = fieldById(map, b.dataset.cyclerole); if (!f) return; const order = ['input', 'both', 'output']; const next = order[(order.indexOf(roleOf(f)) + 1) % order.length]; setField(f, 'fields.' + f.id + '.role', 'role', next); if (next !== 'input' && f.write === 'never') setField(f, 'fields.' + f.id + '.write', 'write', 'if_blank'); rerender(); }));
+    el.querySelectorAll('select.cellsel').forEach((s) => s.addEventListener('change', () => { if (!ensureBook(bookOf(s))) return; const f = fieldById(map, s.dataset.sel); if (!f) return; setField(f, 'fields.' + f.id + '.' + s.dataset.key, s.dataset.key, s.value); if (s.dataset.key === 'type' && !['picklist', 'multi_picklist'].includes(s.value) && f.options) setField(f, 'fields.' + f.id + '.options', 'options', ''); rerender(); }));
+    const addColumn = (label) => { label = (label || '').trim(); if (!label) return; const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').replace(/^[^a-z]+/, '').slice(0, 40) || 'col'; if (FIELD_KEYS_RESERVED.includes(key)) return toast('"' + label + '" is already a column'); if (extraCols.some((c) => c.key === key)) return toast('There is already a column called ' + label);
+      allBooks.filter((bk) => fieldsOf(bk).length && canEdit(bk)).forEach((bk) => { if (!ensureBook(bk)) return; const before = JSON.parse(JSON.stringify(map.field_columns || [])); map.field_columns = before.concat([{ key, label }]); recordEdit('field_columns', before, map.field_columns); markDirty(); }); rerender(); toast('Added the column ' + label + '. Click a cell in it to fill it.'); };
+    const ac = el.querySelector('[data-addcol]'); if (ac) ac.addEventListener('click', () => { const th = ac.closest('th'); th.innerHTML = '<input class="colin" type="text" placeholder="Column name" title="Enter to add, Escape to cancel">'; th.style.width = '160px'; const inp = th.querySelector('input'); inp.focus();
+      let done = false; const end = (commit) => { if (done) return; done = true; const v = inp.value; if (commit && v.trim()) addColumn(v); else renderSummary(); };
+      inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); end(true); } else if (ev.key === 'Escape') { ev.preventDefault(); end(false); } });
+      inp.addEventListener('blur', () => setTimeout(() => end(true), 120)); });
+    el.querySelectorAll('[data-dropcol]').forEach((b) => b.addEventListener('click', () => { const key = b.dataset.dropcol; const col = extraCols.find((c) => c.key === key); const snap = [];
+      allBooks.filter((bk) => fieldColumns(bk).some((c) => c.key === key) && canEdit(bk)).forEach((bk) => { if (!ensureBook(bk)) return; const before = JSON.parse(JSON.stringify(map.field_columns || [])); snap.push({ bk, cols: before, vals: fieldsOf(map).map((f) => [f.id, f[key]]) }); map.field_columns = before.filter((c) => c.key !== key); recordEdit('field_columns', before, map.field_columns); fieldsOf(map).forEach((f) => { if (f[key] != null) setField(f, 'fields.' + f.id + '.' + key, key, ''); }); markDirty(); });
+      const used = snap.reduce((t, s) => t + s.vals.filter(([, v]) => v != null && v !== '').length, 0); rerender();
+      toast('Removed the column ' + ((col && col.label) || key) + (used ? ' and ' + used + ' value' + (used === 1 ? '' : 's') : ''), 'Undo', () => { snap.forEach((s) => { if (!ensureBook(s.bk)) return; const before = JSON.parse(JSON.stringify(map.field_columns || [])); map.field_columns = s.cols; recordEdit('field_columns', before, map.field_columns); s.vals.forEach(([id, v]) => { const f = fieldById(map, id); if (f && v != null) setField(f, 'fields.' + id + '.' + key, key, v); }); markDirty(); }); renderSummary(); }); }));
     const csv = el.querySelector('#btnCSV'); if (csv) csv.addEventListener('click', () => { const txt = fieldsCSV(rows); const done = () => toast('Copied ' + rows.length + ' rows as CSV'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => downloadText('fields.csv', txt)); else downloadText('fields.csv', txt); });
-    el.querySelectorAll('.editable').forEach((e) => e.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) return; startBlockEdit(e); }));
+    el.querySelectorAll('.editable').forEach((e) => e.addEventListener('click', (ev) => { if (ev.target.closest('a, button, select')) return; if (!ensureBook(bookOf(e))) return; startBlockEdit(e); }));
   }
   function openBook(i) {
     const b = books[i]; if (!b) return; if (story) endStory(); current = i; selected = null; showAttach = false;
@@ -5015,7 +5114,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const parts = path.split('.');
     if ((parts[0] === 'nodes' || parts[0] === 'containers') && parts.length === 3) { const obj = (parts[0] === 'nodes' ? map.nodes : containers()).find((x) => x.id === parts[1]); return obj ? { obj, key: parts[2] } : null; }
     if (parts[0] === 'risks' && parts.length === 3) { const r = (map.risks || [])[+parts[1]]; return r ? { obj: r, key: parts[2], risk: true } : null; }
-    if ((parts[0] === 'questions' || parts[0] === 'fields' || parts[0] === 'objects') && parts.length >= 3) { const iid = parts.slice(1, -1).join('.'); const obj = (map[parts[0]] || []).find((x) => x && x.id === iid); return obj ? { obj, key: parts[parts.length - 1], question: parts[0] === 'questions' } : null; }
+    if ((parts[0] === 'questions' || parts[0] === 'fields' || parts[0] === 'objects') && parts.length >= 3) { const iid = parts.slice(1, -1).join('.'); const obj = (map[parts[0]] || []).find((x) => x && x.id === iid); return obj ? { obj, key: parts[parts.length - 1], question: parts[0] === 'questions', field: parts[0] === 'fields' } : null; }
     if (parts[0] === 'client' && parts.length === 2) { map.client = map.client || {}; return { obj: map.client, key: parts[1] }; }
     if (parts[0] === 'system' && parts.length === 2 && system) return { obj: system, key: parts[1], sys: true };
     return parts.length === 1 ? { obj: map, key: parts[0] } : null;
@@ -5028,16 +5127,17 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     if (editingBlock || story) return;
     const path = el.dataset.field, kind = el.dataset.kind, r = resolve(path); if (!r) return;
     const cur = r.obj[r.key];
-    const raw = kind === 'lines' ? (cur || []).join('\n') : kind === 'ids' ? (cur || []).join(', ')
+    const raw = kind === 'lines' ? (cur || []).join('\n') : kind === 'ids' ? (Array.isArray(cur) ? cur : cur ? [cur] : []).join(', ') : kind === 'fids' ? (cur || []).map((id) => { const f = (map.fields || []).find((x) => x && x.id === id); return f ? fieldName(f) : id; }).join(', ') : kind === 'when' ? (cur ? whenWords(cur, map) : '')
       : kind === 'refs' ? (cur || []).map((x) => [x.title || '', x.url || '', x.note || ''].join(' | ').replace(/( \| )+$/, '')).join('\n')
       : kind === 'log' ? (cur || []).map((x) => [x.date || '', (x.version ? 'v' + x.version + ' ' : '') + (x.summary || '')].join(' | ')).join('\n') : (cur || '');
     const box = document.createElement('div'); box.className = 'editblock';
     const multi = kind === 'md' || kind === 'lines' || kind === 'refs' || kind === 'log';
-    box.innerHTML = (kind === 'md' ? atomsBar('eb') : '') + (multi ? `<textarea id="eb" class="${kind === 'md' ? 'md' : ''}"></textarea>` : `<input id="eb" type="text"${kind === 'ids' ? ' list="ef_ids"' : ''}>`)
-      + `<div class="hint">${kind === 'md' ? 'Atoms: ## heading, - bullet, > quote, > [!NOTE] / [!WARNING] / [!TIP], **bold**, \`code\`, [text](https://link). ' : kind === 'lines' ? 'One per line. ' : kind === 'ids' ? 'Card ids, separated by commas. ' : kind === 'refs' ? 'One per line: title | https://link | note. ' : kind === 'log' ? 'One per line: date | what changed (start with v1.2 to name a version). ' : ''}Click outside or press ${multi ? '⌘/Ctrl+Enter' : 'Enter'} to keep, Escape to cancel.</div>`;
+    box.innerHTML = (kind === 'md' ? atomsBar('eb') : '') + (multi ? `<textarea id="eb" class="${kind === 'md' ? 'md' : ''}"></textarea>` : `<input id="eb" type="text"${kind === 'ids' ? ' list="ef_ids"' : kind === 'fids' ? ' list="ef_fids"' : ''}>`)
+      + `<div class="hint">${kind === 'md' ? 'Atoms: ## heading, - bullet, > quote, > [!NOTE] / [!WARNING] / [!TIP], **bold**, \`code\`, [text](https://link). ' : kind === 'lines' ? 'One per line. ' : kind === 'ids' ? (r.field ? 'Card ids in order, separated by commas (a method, a stack or a signal). ' : 'Card ids, separated by commas. ') : kind === 'fids' ? 'Field names or ids, separated by commas. ' : kind === 'when' ? 'For example: Lead type is Advertiser · Industry in SaaS, Fintech · Website is blank · Website is set. Empty means always. ' : kind === 'refs' ? 'One per line: title | https://link | note. ' : kind === 'log' ? 'One per line: date | what changed (start with v1.2 to name a version). ' : ''}Click outside or press ${multi ? '⌘/Ctrl+Enter' : 'Enter'} to keep, Escape to cancel.</div>`;
     el.replaceWith(box); editingBlock = box;
     const inp = box.querySelector('#eb'); inp.value = raw; if (multi) autosize(inp);
-    if (kind === 'ids') { if (!$('#ef_ids')) { const dl = document.createElement('datalist'); dl.id = 'ef_ids'; document.body.appendChild(dl); } $('#ef_ids').innerHTML = map.nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label)}</option>`).join(''); }
+    if (kind === 'ids') { if (!$('#ef_ids')) { const dl = document.createElement('datalist'); dl.id = 'ef_ids'; document.body.appendChild(dl); } $('#ef_ids').innerHTML = map.nodes.concat(r.field ? stacks() : []).map((n) => `<option value="${esc(n.id)}">${esc(n.label)}</option>`).join(''); }
+    if (kind === 'fids') { if (!$('#ef_fids')) { const dl = document.createElement('datalist'); dl.id = 'ef_fids'; document.body.appendChild(dl); } $('#ef_fids').innerHTML = (map.fields || []).filter((f) => f && f.id && f !== r.obj).map((f) => `<option value="${esc(fieldName(f))}">${esc(f.id)}</option>`).join(''); }
     wireAtoms(box); inp.focus(); if (!multi) inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length);
     let done = false;
     const finish = (commit) => {
@@ -5047,9 +5147,11 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
         if (kind === 'lines') v = v.split('\n').map((x) => x.trim()).filter(Boolean);
         else if (kind === 'refs') v = v.split('\n').map((x) => x.trim()).filter(Boolean).map((line) => { const [title, url, note] = line.split('|').map((x) => x.trim()); const o = { title: title || url || '' }; if (url) o.url = url; if (note) o.note = note; return o; });
         else if (kind === 'log') v = v.split('\n').map((x) => x.trim()).filter(Boolean).map((line) => { const i = line.indexOf('|'); const date = i >= 0 ? line.slice(0, i).trim() : ''; let summary = i >= 0 ? line.slice(i + 1).trim() : line; const o = { date: date || new Date().toISOString().slice(0, 10) }; const vm = summary.match(/^v(\S+)\s+(.*)$/); if (vm) { o.version = vm[1]; summary = vm[2]; } o.summary = summary; return o; });
-        else if (kind === 'ids') { v = v.split(',').map((x) => x.trim()).filter(Boolean); const okId = (id) => nodeById(id) || (r.question && (isContainer(id) || isStack(id) || (map.fields || []).some((f) => f.id === id))); const bad = v.filter((id) => !okId(id)); if (bad.length) { toast('Unknown id: ' + bad.join(', ')); v = v.filter(okId); } }
+        else if (kind === 'ids') { v = v.split(',').map((x) => x.trim()).filter(Boolean); const okId = (id) => nodeById(id) || ((r.question || r.field) && isStack(id)) || (r.question && (isContainer(id) || (map.fields || []).some((f) => f.id === id))); const bad = v.filter((id) => !okId(id)); if (bad.length) { toast('Unknown id: ' + bad.join(', ')); v = v.filter(okId); } if (r.field && v.length === 1) v = v[0]; }
+        else if (kind === 'fids') { const byName = (s) => { s = s.trim().toLowerCase(); const f = (map.fields || []).find((x) => x && x.id && x !== r.obj && [x.id, x.label, x.crm_name, fieldName(x)].filter(Boolean).some((n) => String(n).toLowerCase() === s)); return f ? f.id : null; }; const parts = v.split(',').map((x) => x.trim()).filter(Boolean); const bad = parts.filter((p) => !byName(p)); if (bad.length) toast('Unknown field: ' + bad.join(', ')); v = parts.map(byName).filter(Boolean); }
+        else if (kind === 'when') { const txt = v.trim(); if (!txt) v = ''; else { const w = parseWhen(txt, map); if (!w) { toast('Could not read that condition. Try: Lead type is Advertiser · Website is blank'); v = cur || ''; } else v = w; } }
         else v = kind === 'md' ? v.replace(/\s+$/, '') : v.trim();
-        const changed = JSON.stringify(v) !== JSON.stringify(cur === undefined ? (kind === 'lines' || kind === 'ids' || kind === 'refs' || kind === 'log' ? [] : '') : cur);
+        const changed = JSON.stringify(v) !== JSON.stringify(cur === undefined ? (kind === 'lines' || kind === 'ids' || kind === 'fids' || kind === 'refs' || kind === 'log' ? [] : '') : cur);
         if (changed) {
           if (r.risk) { const before = JSON.parse(JSON.stringify(map.risks)); if (v === '' || (Array.isArray(v) && !v.length)) delete r.obj[r.key]; else r.obj[r.key] = v; map.risks = map.risks.filter((x) => x.text); recordEdit('risks', before, map.risks); }
           else if (r.question && r.key === 'text' && v === '') { const before = JSON.parse(JSON.stringify(map.questions)); map.questions = map.questions.filter((x) => x !== r.obj); recordEdit('questions', before, map.questions); }

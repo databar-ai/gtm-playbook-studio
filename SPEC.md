@@ -271,8 +271,8 @@ a note, never as an error.
 
 Most briefs arrive as a field list ("here are the 25 properties in our CRM, fill
 them"). The graph answers "how does the work flow"; the registry answers "what
-happens to each field", and the viewer shows it as a spreadsheet on the **Fields**
-tab. One model, two views: a field with no step is a gap, a step that fills no field
+happens to each field", and the viewer shows it as an editable grid on the **Fields**
+tab (every cell edits in place; the edits come back with `pb pull`). One model, two views: a field with no step is a gap, a step that fills no field
 is waste, and the validator cross-checks them.
 
 ```json
@@ -349,6 +349,23 @@ Rules the validator applies to the registry (R1 to R7 are errors, R8 a note):
 
 The registry lives on the playbook. Playbooks in one system each carry their own;
 a child object copies from the parent with `inherits`.
+
+**Custom columns.** The Fields tab shows role, name, internal name, type, sample, source,
+filled by, write rule, condition, needs, cost, status and note out of the box. When the
+customer's sheet carries more (an owner, a CRM group, a priority), declare each column once
+and put the value on each field under the same key:
+
+```json
+"field_columns": [{"key": "crm_group", "label": "CRM group", "client": true}, {"key": "owner", "label": "Owner"}],
+"fields": [{"id": "company.website", "crm_group": "Company information", "owner": "RevOps", "...": "..."}]
+```
+
+A key is lowercase (`[a-z][a-z0-9_]*`) and may not be one of the keys in the table above;
+`client: true` shows the column in the client view (hidden otherwise); `width` in px is
+optional. The viewer edits these cells like any other and lets a reader add or remove a
+column (the `+` at the end of the header row); `pb fields import --map "Owner=owner"`
+reads a sheet column into one, `pb fields export` writes them out; the compiler ignores
+them. A key on a field that is neither built in nor declared is reported as a note.
 
 
 ## Rules a critique pass should check

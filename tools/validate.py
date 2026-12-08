@@ -23,6 +23,8 @@ FIELD_TYPES = {"text", "number", "currency", "date", "url", "email", "phone", "p
 WRITES = {"never", "if_blank", "always", "append"}
 ROLES = {"input", "output", "both"}
 FIELD_STATUSES = {"planned", "attached", "tested", "live"}
+FIELD_KEYS = {"id", "object", "label", "crm_name", "type", "format", "options", "example", "role", "write", "when", "filled_by", "needs", "inherits", "source_hint", "comment", "status"}
+COLUMN_KEY = re.compile(r"[a-z][a-z0-9_]*")
 
 
 def field_object(f):
@@ -66,6 +68,15 @@ def validate_registry(m, ids, base=None):
         oids.add(o["id"])
     for o in objs:
         if isinstance(o, dict) and o.get("parent") and o["parent"] not in oids: p.append(f"object {o.get('id')}: parent {o['parent']} is not in objects[]")
+    ckeys = set()
+    for c in m.get("field_columns") or []:
+        if not isinstance(c, dict) or not c.get("key"): p.append(f"field_columns: an entry has no key: {c}"); continue
+        k = str(c["key"])
+        if not COLUMN_KEY.fullmatch(k): p.append(f"field_columns: key {k} must be lowercase letters, digits and underscores, starting with a letter")
+        elif k in FIELD_KEYS: p.append(f"field_columns: key {k} is a built-in field key, not a custom column")
+        if k in ckeys: p.append(f"field_columns: duplicate key {k}")
+        if not c.get("label"): p.append(f"field_columns: column {k} has no label")
+        ckeys.add(k)
     fids = {}
     for f in fields:
         if not isinstance(f, dict) or not f.get("id"): p.append(f"fields: an entry has no id: {f}"); continue
@@ -293,6 +304,9 @@ def notes(m):
         decides = {e.get("from") for e in edges if e.get("kind") == "decides"}
         idle = [n["id"] for n in ids.values() if n.get("type") == "method" and n["id"] not in filled_nodes and n["id"] not in decides]
         if idle: out.append(f"R8: {len(idle)} method(s) fill no field and feed no decision: " + ", ".join(idle[:6]))
+        declared = {c.get("key") for c in (m.get("field_columns") or []) if isinstance(c, dict)}
+        stray = sorted({k for f in fields for k in f if k not in FIELD_KEYS and k not in declared and not k.startswith("_")})
+        if stray: out.append(f"fields carry keys that are neither built in nor in field_columns: {', '.join(stray[:6])}  (declare them as columns, or drop them)")
         noex = [f["id"] for f in fields if not f.get("example") and not f.get("options") and (f.get("role") or "output") != "input"]
         if noex: out.append(f"R8: {len(noex)} field(s) have no example: " + ", ".join(noex[:6]) + (" …" if len(noex) > 6 else ""))
         out.append(f"registry: {len(fields)} fields on {len(m.get('objects') or []) or 1} object(s), {len(m.get('picklists') or {})} picklist(s), {len(m.get('lookups') or {})} lookup(s)")

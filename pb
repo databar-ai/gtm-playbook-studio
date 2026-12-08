@@ -929,7 +929,8 @@ def _header_map(headers, overrides):
             if key in used: continue
             if hl in names: out[h] = key; used.add(key); break
     for col, key in overrides.items():
-        if key not in HEADER_KEYS: die(f"--map {col}={key}: key must be one of {', '.join(HEADER_KEYS)}")
+        if key in ("filled_by", "inherits", "format", "options"): die(f"--map {col}={key}: {key} is set in the playbook, not read from a sheet column")
+        if key not in HEADER_KEYS and not re.fullmatch(r"[a-z][a-z0-9_]*", key): die(f"--map {col}={key}: key must be one of {', '.join(HEADER_KEYS)}, or a lowercase name for a custom column (owner, crm_group)")
         out[col] = key
     return out
 
@@ -953,11 +954,15 @@ def _fields_import(args):
     except FileNotFoundError: die(f"{csv_path}: no such file")
     if not rows: die(f"{csv_path}: no rows under the header")
     headers = list(rows[0].keys()); hm = _header_map(headers, overrides)
-    keys = set(hm.values())
+    keys = set(hm.values()); custom = {k: h for h, k in hm.items() if k not in HEADER_KEYS}
     if "label" not in keys and "crm_name" not in keys and "id" not in keys:
         die(f"{csv_path}: cannot tell which column names the field. Headers: {', '.join(h for h in headers if h)}\n       pass --map \"<column>=label\"")
     pb = _load_pb(path)
     fields = pb.setdefault("fields", []); objects = pb.setdefault("objects", []); pls = pb.setdefault("picklists", {})
+    if custom:
+        cols = pb.setdefault("field_columns", [])
+        for k, h in custom.items():
+            if not any(isinstance(c, dict) and c.get("key") == k for c in cols): cols.append({"key": k, "label": h})
     have = {f.get("id") for f in fields if isinstance(f, dict)}
     added, skipped, new_pls, blank, conds_text = [], [], [], 0, []
     last_obj = None
@@ -997,6 +1002,8 @@ def _fields_import(args):
         if g.get("status") and g["status"].lower() in ("planned", "attached", "tested", "live"): f["status"] = g["status"].lower()
         if g.get("when"): f["_when_text"] = g["when"]
         if g.get("needs"): f["_needs_text"] = g["needs"]
+        for k in custom:
+            if g.get(k): f[k] = g[k]
         fields.append(f); have.add(fid); added.append(f)
     # second pass: conditions and needs name other fields by label, which may come later in the sheet
     labels = {}
@@ -1023,6 +1030,7 @@ def _fields_import(args):
     print("  columns read as: " + ", ".join(f"{h} → {k}" for h, k in hm.items()))
     if unmapped: print("  columns not used: " + ", ".join(unmapped) + "   (pass --map \"<column>=<key>\" to use one)")
     if new_pls: print("  picklists made from the options column: " + ", ".join(new_pls))
+    if custom: print("  custom columns (field_columns): " + ", ".join(f"{h} → {k}" for k, h in custom.items()))
     if conds_text: print("  conditions I could not read, kept as comments:\n    " + "\n    ".join(conds_text))
     objs = sorted({f["object"] for f in added})
     if objs: print("  objects: " + ", ".join(objs))
@@ -1035,7 +1043,8 @@ def _fields_export(args):
     out = opt(args, "--out")
     if not args: die("pb fields export <playbook.json> [--out fields.csv]")
     pb = _load_pb(args[0]); fields = [f for f in pb.get("fields") or [] if isinstance(f, dict)]
-    cols = ["object", "id", "label", "crm_name", "type", "options", "example", "role", "write", "when", "filled_by", "needs", "inherits", "source_hint", "status", "comment"]
+    extra = [c["key"] for c in pb.get("field_columns") or [] if isinstance(c, dict) and c.get("key")]
+    cols = ["object", "id", "label", "crm_name", "type", "options", "example", "role", "write", "when", "filled_by", "needs", "inherits", "source_hint", "status", "comment"] + extra
     def when_text(w):
         if not w: return ""
         if w.get("blank") is True: return f"{w['field']} is blank"
@@ -1047,7 +1056,8 @@ def _fields_export(args):
     for f in fields:
         fb = f.get("filled_by"); fb = fb if isinstance(fb, list) else ([fb] if fb else [])
         wr.writerow([f.get("object") or (f["id"].split(".")[0] if "." in f["id"] else ""), f["id"], f.get("label", ""), f.get("crm_name", ""), f.get("type", ""), f.get("options", ""), f.get("example", ""),
-                     f.get("role", ""), f.get("write", ""), when_text(f.get("when")), "; ".join(fb), "; ".join(f.get("needs") or []), f.get("inherits", ""), f.get("source_hint", ""), f.get("status", ""), f.get("comment", "")])
+                     f.get("role", ""), f.get("write", ""), when_text(f.get("when")), "; ".join(fb), "; ".join(f.get("needs") or []), f.get("inherits", ""), f.get("source_hint", ""), f.get("status", ""), f.get("comment", "")]
+                    + ["; ".join(f[k]) if isinstance(f.get(k), list) else ("" if f.get(k) is None else str(f[k])) for k in extra])
     if out: pathlib.Path(out).write_text(buf.getvalue()); print(f"wrote {len(fields)} field(s) to {out}")
     else: sys.stdout.write(buf.getvalue())
 

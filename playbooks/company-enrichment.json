@@ -71,6 +71,13 @@
       "plain": "One company on your list."
     }
   ],
+  "field_columns": [
+    {
+      "key": "crm_group",
+      "label": "CRM group",
+      "client": true
+    }
+  ],
   "fields": [
     {
       "id": "company.website",
@@ -82,7 +89,8 @@
       "role": "output",
       "write": "if_blank",
       "source_hint": "search by name, then an AI pass confirms the site",
-      "status": "planned"
+      "status": "planned",
+      "crm_group": "Company information"
     },
     {
       "id": "company.industry",
@@ -96,7 +104,8 @@
       "needs": [
         "company.website"
       ],
-      "status": "planned"
+      "status": "planned",
+      "crm_group": "Company information"
     },
     {
       "id": "company.employees",
@@ -110,7 +119,8 @@
         "company.website"
       ],
       "comment": "Refreshed on every run: headcount moves and the CRM copy goes stale.",
-      "status": "planned"
+      "status": "planned",
+      "crm_group": "Company size"
     },
     {
       "id": "company.hq",
@@ -123,7 +133,8 @@
       "needs": [
         "company.website"
       ],
-      "status": "planned"
+      "status": "planned",
+      "crm_group": "Company information"
     }
   ],
   "picklists": {
