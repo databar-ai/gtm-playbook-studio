@@ -128,11 +128,19 @@ In the playbook file:
 ]}
 ```
 
-`focus` takes node ids or container ids. Five to eight steps read well.
-Clients see a "Walk me through it" button; each step zooms to the focused
-boxes, dims the rest and shows the caption. `"enabled": false` hides the
-button. `"enabled": true` with no `steps` builds a default walk from the
-source, the containers in order, and the outcomes.
+`focus` takes node, stack or container ids. Five to eight steps read well.
+Write them in the order rows travel, left to right: the source, what is found
+out, the decision, where rows land, what the client gets. One idea per step;
+several cards in one step is fine when they sit in the same column. Never go
+back to the left (the validator notes it).
+
+Clients see a "Walk me through it" button. The viewer fits the whole picture
+once at a readable size, opens the stacks the walk needs, then each step
+lights up its cards, fades the rest and slides sideways only when the lit
+cards are off screen; nothing zooms or moves mid-walk, earlier steps stay
+half-lit, and a bar shows progress. `"enabled": false` hides the button.
+`"enabled": true` with no `steps` builds a default walk from the source, the
+containers from left to right, and the outcomes.
 
 ## 9. Write plain-language text for clients
 

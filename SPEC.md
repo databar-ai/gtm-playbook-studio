@@ -152,12 +152,24 @@ because a client who cannot see how it works will not trust what comes out.
 ]}
 ```
 
-With a storyline the viewer offers "Walk me through it". Each step zooms the
-canvas to the ids in `focus` (nodes or containers), dims everything else and
-shows the title and text as a caption. The operator decides whether a
-playbook has one: `enabled: false` hides the button, and `enabled: true` with
-no `steps` builds a default walk from the source, the containers in order and
-the outcomes. Steps should read as a sales narrative, five to eight of them.
+With a storyline the viewer offers "Walk me through it". The walk reads like
+the picture, left to right: the viewer fits the whole picture once at a
+readable size, opens every stack the steps need before step 1, and then each
+step lights up the ids in `focus` (nodes, stacks or containers), fades the
+rest, and slides the view sideways only when the lit cards are off screen.
+The zoom never changes mid-walk and the cards never move. Cards from earlier
+steps stay half-lit, so the reader sees the path so far, and a bar shows how
+far along the walk is. The operator decides whether a playbook has one:
+`enabled: false` hides the button, and `enabled: true` with no `steps` builds
+a default walk from the source, the containers from left to right and the
+outcomes.
+
+Writing steps: five to eight, in the order rows travel through the picture
+(the source, then what is found out, then decisions, then where rows land,
+then what the client gets). One idea per step; a step may cover several cards
+when they sit in the same column (three signals, two destinations). Never
+jump back to the left: the validator notes a step that sits left of the one
+before it.
 
 ## Containers (optional): where each step runs
 

@@ -335,14 +335,16 @@
       "kind": "decides"
     },
     {
-      "from": "src_accounts",
+      "from": "dec_tier",
       "to": "seg_hot",
-      "kind": "splits"
+      "kind": "routes",
+      "label": "Hot"
     },
     {
-      "from": "src_accounts",
+      "from": "dec_tier",
       "to": "seg_warm",
-      "kind": "splits"
+      "kind": "routes",
+      "label": "Warm"
     },
     {
       "from": "dec_tier",
@@ -503,14 +505,6 @@
         ]
       },
       {
-        "title": "People at the hot ones",
-        "text": "Three named people per hot or warm account, in their own table.",
-        "focus": [
-          "m_people",
-          "tbl_people"
-        ]
-      },
-      {
         "title": "A message per group",
         "text": "Hot accounts hear the hiring angle; warm ones get a soft intro.",
         "focus": [
@@ -518,6 +512,14 @@
           "seg_warm",
           "msg_hot",
           "msg_warm"
+        ]
+      },
+      {
+        "title": "People at the hot ones",
+        "text": "Three named people per hot or warm account, in their own table.",
+        "focus": [
+          "m_people",
+          "tbl_people"
         ]
       },
       {

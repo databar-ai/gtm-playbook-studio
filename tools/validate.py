@@ -284,10 +284,59 @@ def validate(m, base=None):
             p.append(f"client: {n['type']} '{n['label']}' has no plain sentence (client mode falls back to the label)")
     return p
 
+def _depths(m):
+    """How far right each card sits: longest path from the sources over the arrows (what the layout does), loops ignored."""
+    ids = [n.get("id") for n in m.get("nodes", []) if isinstance(n, dict) and n.get("id")]
+    s = set(ids); fwd = {i: [] for i in ids}
+    for e in m.get("edges", []):
+        if e.get("from") in s and e.get("to") in s and e.get("from") != e.get("to"): fwd[e["from"]].append(e["to"])
+    order, state, back = [], {}, set()
+    def visit(v):
+        state[v] = 1
+        for w in fwd[v]:
+            if state.get(w) == 1: back.add((v, w)); continue
+            if w not in state: visit(w)
+        state[v] = 2; order.append(v)
+    for v in ids:
+        if v not in state: visit(v)
+    depth = {v: 0 for v in ids}
+    for v in reversed(order):
+        for w in fwd[v]:
+            if (v, w) not in back: depth[w] = max(depth[w], depth[v] + 1)
+    wired = {e.get("from") for e in m.get("edges", [])} | {e.get("to") for e in m.get("edges", [])}
+    return {v: d for v, d in depth.items() if v in wired}  # a card with no arrows (a note) has no place in the order
+
+
+def story_order(m):
+    """Notes for a storyline that does not read left to right."""
+    out = []
+    steps = [st for st in ((m.get("storyline") or {}).get("steps") or []) if isinstance(st, dict)]
+    if len(steps) < 2: return out
+    depth = _depths(m)
+    holds = {}
+    for c in (m.get("containers") or []) + (m.get("stacks") or []):
+        if isinstance(c, dict) and c.get("id"): holds[c["id"]] = c.get("holds") or []
+    def where(st):
+        ds = []
+        for f in st.get("focus") or []:
+            for nid in ([f] + holds.get(f, [])):
+                if nid in depth: ds.append(depth[nid])
+        return min(ds) if ds else None
+    prev, prev_t = None, None
+    for i, st in enumerate(steps):
+        d = where(st)
+        if d is not None and prev is not None and d < prev:
+            out.append(f"storyline: step {i+1} \"{st.get('title')}\" sits left of step {i} \"{prev_t}\"; a walk reads left to right, reorder or merge")
+        if d is not None: prev, prev_t = d, st.get("title")
+    if len(steps) > 8: out.append(f"storyline: {len(steps)} steps; five to eight read well")
+    return out
+
+
 def notes(m):
     """Soft lines: worth knowing, never a failure."""
     out = []
     ids = {n.get("id"): n for n in m.get("nodes", []) if isinstance(n, dict)}
+    out += story_order(m)
     qs = [q for q in (m.get("questions") or []) if isinstance(q, dict) and (q.get("status") or "open") == "open"]
     if qs: out.append(f"{len(qs)} open question(s) for the customer: " + "; ".join((q.get("text") or "")[:80] for q in qs[:3]) + (" …" if len(qs) > 3 else ""))
     for nid, n in ids.items():

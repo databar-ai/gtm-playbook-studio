@@ -196,13 +196,17 @@
   .story-entry { top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); }
   body:not(.client) .story-entry { left: auto; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 96px); }
   .storycard { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 130px)); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 14px 16px; z-index: 4; }
+  .storycard .storybar { height: 3px; background: var(--line); border-radius: 2px; margin: 0 0 10px; overflow: hidden; }
+  .storycard .storybar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .35s; }
   .storycard .storycount { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
   .storycard h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; text-wrap: balance; }
   .storycard p { margin: 0 0 12px; font-size: 14px; }
   .storycard .storynav { display: flex; gap: 8px; align-items: center; }
-  body.story .zoomcluster, body.story .legend, body.story .canvas-tools, body.story #tabs { display: none; }
+  body.story .zoomcluster, body.story .legend, body.story .canvas-tools { display: none; }
   body.story #nodes foreignObject.dim { opacity: .22; }
+  body.story #nodes foreignObject.dim.seen { opacity: .5; }
   body.story .edge.dim { opacity: .08; }
+  body.story .edge.dim.seen { opacity: .3; }
   body.story .group:not(.selected) { opacity: .35; }
   .legend h4 { grid-column: 1 / -1; margin: 6px 0 2px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
   .legend h4:first-child { margin-top: 0; }
@@ -243,6 +247,7 @@
   .dshape.selected { fill: var(--accent); stroke: var(--accent); }
   .dshape.dim { opacity: .35; }
   body.story .dshape.dim { opacity: .22; }
+  body.story .dshape.dim.seen { opacity: .5; }
   .node.shape-diamond .dtext .eyebrow { justify-content: center; }
   .node.shape-diamond.selected { outline: none; }
   .node.shape-diamond.editing .label, .node.shape-diamond .label[contenteditable] { background: var(--surface); }
@@ -467,6 +472,7 @@
       <button id="btnKey" aria-expanded="false" aria-controls="legend" title="What the colours and arrows mean">Key</button>
     </div>
     <div class="storycard" id="storyCard" hidden>
+      <div class="storybar"><i id="storyBar"></i></div>
       <div class="storycount" id="storyCount"></div>
       <h3 id="storyTitle"></h3>
       <p id="storyText"></p>
@@ -4915,10 +4921,11 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const active = !!(selected || focusSet);
     gGroups.querySelectorAll('.group').forEach((r) => r.classList.toggle('selected', focusSet ? focusSet.has(r.dataset.id) : r.dataset.id === selected));
     gGroups.querySelectorAll('.stackframe').forEach((r) => r.classList.toggle('selected', r.dataset.id === selected));
-    gNodes.querySelectorAll('.node').forEach((d) => { d.classList.toggle('selected', !focusSet && d.dataset.id === selected); const dm = active && !hot.has(d.dataset.id); d.classList.toggle('dim', dm); const fo = d.closest('foreignObject'); if (fo) fo.classList.toggle('dim', dm); });
-    gNodes.querySelectorAll('.dshape').forEach((p) => { p.classList.toggle('selected', !focusSet && p.dataset.id === selected); p.classList.toggle('dim', active && !hot.has(p.dataset.id)); });
+    const seen = (story && story.seen) || null;
+    gNodes.querySelectorAll('.node').forEach((d) => { d.classList.toggle('selected', !focusSet && d.dataset.id === selected); const dm = active && !hot.has(d.dataset.id); const sn = !!(seen && seen.has(d.dataset.id)); d.classList.toggle('dim', dm); d.classList.toggle('seen', sn); const fo = d.closest('foreignObject'); if (fo) { fo.classList.toggle('dim', dm); fo.classList.toggle('seen', sn); } });
+    gNodes.querySelectorAll('.dshape').forEach((p) => { p.classList.toggle('selected', !focusSet && p.dataset.id === selected); p.classList.toggle('dim', active && !hot.has(p.dataset.id)); p.classList.toggle('seen', !!(seen && seen.has(p.dataset.id))); });
     gEdges.querySelectorAll('.edge').forEach((p) => { const on = active && ((selC || (selS && stackIsOpen(selS)) || focusSet) ? (hot.has(p.dataset.from) && hot.has(p.dataset.to)) : (p.dataset.from === selected || p.dataset.to === selected));
-      p.classList.toggle('hot', !!on); p.classList.toggle('dim', active && !on); p.setAttribute('marker-end', on ? 'url(#arrowhot)' : 'url(#arrow)'); });
+      p.classList.toggle('hot', !!on); p.classList.toggle('dim', active && !on); p.classList.toggle('seen', !!(seen && seen.has(p.dataset.from) && seen.has(p.dataset.to))); p.setAttribute('marker-end', on ? 'url(#arrowhot)' : 'url(#arrow)'); });
     if (!focusSet) renderPanel();
   }
   function count(t) { return map.nodes.filter((n) => n.type === t).length; }
@@ -5371,18 +5378,48 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     if (s.steps && s.steps.length) return s.steps;
     const steps = []; const src = map.nodes.find((n) => n.type === 'source');
     if (src) steps.push({ title: 'Where we start', text: src.plain || src.label, focus: [src.id] });
-    containers().forEach((c) => steps.push({ title: c.label, text: c.plain || c.detail || '', focus: [c.id] }));
+    const left = (c) => Math.min(Infinity, ...(c.holds || []).map((id) => (pos[id] ? pos[id].x : Infinity)));
+    containers().slice().sort((a, b) => left(a) - left(b)).forEach((c) => steps.push({ title: c.label, text: c.plain || c.detail || '', focus: [c.id] }));
     const outs = map.nodes.filter((n) => n.type === 'outcome');
     if (outs.length) steps.push({ title: 'What you get', text: outs.map((o) => o.plain || o.label).join(' '), focus: outs.map((o) => o.id) });
     return steps.length ? steps : null;
   }
   function expandFocus(ids) { const out = new Set(); (ids || []).forEach((id) => { out.add(id); const c = containers().find((x) => x.id === id); if (c) (c.holds || []).forEach((n) => out.add(n)); const st = stacks().find((x) => x.id === id); if (st) (st.holds || []).forEach((n) => out.add(n)); }); return out; }
-  function startStory() { const steps = storySteps(); if (!steps) return; story = { steps, i: 0 }; selected = null; document.body.classList.add('story'); $('#storyCard').hidden = false; $('#storyEntry').hidden = true; if (isPhone()) setSheet(26); showStep(); }
+  // The walk reads like the picture, left to right, at one zoom. Every stack a step needs opens before step 1 so the
+  // layout never changes mid-walk; each step lights up its cards and slides the view only when they are off screen.
+  const storyBottom = () => $('#storyCard').getBoundingClientRect().height + 30;
+  function storyStart() {
+    const W = stage.clientWidth, H = stage.clientHeight - storyBottom();
+    const k = Math.max(isPhone() ? .6 : .8, Math.min(1, (H - 40) / bounds.h));
+    return { k, x: bounds.w * k <= W - 32 ? (W - bounds.w * k) / 2 : 16, y: bounds.h * k <= H - 32 ? (H - bounds.h * k) / 2 : 16 };
+  }
+  function storyTarget(ids, base) {
+    const rects = []; ids.forEach((id) => { if (pos[id]) rects.push(pos[id]); if (groups[id]) rects.push(groups[id]); });
+    if (!rects.length) return base;
+    const k = base.k, W = stage.clientWidth, H = stage.clientHeight - storyBottom(), pad = 36, ahead = Math.max(pad, Math.round(W * .18));
+    const x0 = Math.min(...rects.map((r) => r.x)) * k, x1 = Math.max(...rects.map((r) => r.x + r.w)) * k;
+    const y0 = Math.min(...rects.map((r) => r.y)) * k, y1 = Math.max(...rects.map((r) => r.y + r.h)) * k;
+    let { x, y } = base;
+    if (x1 - x0 > W - pad - ahead) x = pad - x0; else if (x0 + x < pad) x = pad - x0; else if (x1 + x > W - ahead) x = W - ahead - x1;
+    if (y1 - y0 > H - 2 * pad) y = pad - y0; else if (y0 + y < pad) y = pad - y0; else if (y1 + y > H - pad) y = H - pad - y1;
+    return { k, x, y };
+  }
+  function startStory() {
+    const steps = storySteps(); if (!steps) return;
+    story = { steps, i: 0, seen: null, view: null, fresh: true }; selected = null; document.body.classList.add('story'); $('#storyCard').hidden = false; $('#storyEntry').hidden = true; if (isPhone()) setSheet(26);
+    const all = new Set(); steps.forEach((st) => expandFocus(st.focus).forEach((id) => all.add(id))); openStacksFor(all);
+    showStep();
+  }
   function showStep() {
-    const st = story.steps[story.i]; focusSet = expandFocus(st.focus); openStacksFor(focusSet); applySelection();
+    const st = story.steps[story.i]; focusSet = expandFocus(st.focus);
+    story.seen = new Set(); story.steps.slice(0, story.i + 1).forEach((s) => expandFocus(s.focus).forEach((id) => story.seen.add(id)));
+    applySelection();
     $('#storyCount').textContent = `Step ${story.i + 1} of ${story.steps.length}`; $('#storyTitle').textContent = st.title; $('#storyText').textContent = st.text || '';
+    $('#storyBar').style.width = `${Math.round(((story.i + 1) / story.steps.length) * 100)}%`;
     $('#storyPrev').disabled = story.i === 0; $('#storyNext').textContent = story.i === story.steps.length - 1 ? 'Finish' : 'Next';
-    fitTo(st.focus, { bottom: $('#storyCard').getBoundingClientRect().height + 30 });
+    if (story.fresh) story.view = storyStart(); // after the caption is set, so the card's height is the real one; the walk starts from its own fit, not from wherever the reader left the camera
+    const base = story.fresh || anim ? story.view : { ...view }; story.fresh = false;
+    story.view = storyTarget(focusSet, base); animateTo(story.view);
   }
   function endStory() { story = null; focusSet = null; document.body.classList.remove('story'); $('#storyCard').hidden = true; applySelection(); renderHeader(); fit(); }
   $('#btnStory').addEventListener('click', startStory);
@@ -5391,7 +5428,8 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   $('#storyExit').addEventListener('click', endStory);
   $('#zoomIn').addEventListener('click', () => { const r = stage.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, view.k * 1.25); });
   $('#zoomOut').addEventListener('click', () => { const r = stage.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, view.k / 1.25); });
-  function fit() { if (anim) { cancelAnimationFrame(anim); anim = null; } const W = stage.clientWidth, H = stage.clientHeight;
+  function fit() { if (story) { story.fresh = true; showStep(); return; } // mid-walk (a resize, a pane opening) the walk re-fits itself, never the whole picture
+    if (anim) { cancelAnimationFrame(anim); anim = null; } const W = stage.clientWidth, H = stage.clientHeight;
     const ph = isPhone(); const k = Math.min(1, (W - (ph ? 16 : 32)) / bounds.w, (H - (ph ? 44 : 56)) / bounds.h);
     view = { k, x: (W - bounds.w * k) / 2, y: (H - bounds.h * k) / 2 - 12 }; applyView(); }
   let drag = null; const touches = new Map(); let pinch = null;

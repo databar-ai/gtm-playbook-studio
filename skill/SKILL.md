@@ -29,7 +29,7 @@ Write the ten-line brief first, in the file's `brief`: who it is for, inputs (th
 - `source` with `fields[]`; one `signal` per question, each with `answer` and `example`; one `method` per way of answering with `kind`; `decision` only where the user forks; `destination` and `outcome` for what the client gets; `segment` and `message` only for outbound.
 - `plain` on every source, segment, signal, message, decision, destination, outcome and container. Client view shows these.
 - `"card": "titled"` on a card whose sentence is longer than a name (a way in a waterfall, a method with a condition): the label becomes a short bold title (under 60 characters) and the plain sentence sits under it in secondary type.
-- `containers[]` when there is more than one grain or a per-row pipeline. `risks[]` pinned to node ids, honest about the weakest step. `storyline` with five to eight steps when a client will read it.
+- `containers[]` when there is more than one grain or a per-row pipeline. `risks[]` pinned to node ids, honest about the weakest step. `storyline` with five to eight steps when a client will read it, in the order rows travel (left to right: source, what is found out, decisions, where rows land, what the client gets); one idea per step, never a step that goes back to the left.
 - Two or more methods tried in order for one signal (a waterfall) go in a `stacks[]` entry (`pb pattern waterfall` makes one; add further ways to its `holds`): the picture shows one folded card until the reader opens it. Name the stack by the job ("Mobile number"), never by the mechanics: the card's tag already says "3 ways, in order".
 - No `attach`, no provider names, no credit figures unless the user asked for Databar. `status: draft`.
 

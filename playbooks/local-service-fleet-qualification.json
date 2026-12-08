@@ -761,7 +761,8 @@
         "title": "Then the people",
         "text": "For each company we search for the people with the titles you care about. If nobody shows up, we read the company website instead.",
         "focus": [
-          "flow_contacts"
+          "m_people",
+          "m_site_contacts"
         ]
       },
       {

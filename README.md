@@ -46,7 +46,7 @@ To write your own: `./pb new my-playbook --dir .` copies the template, `./pb val
 | [Company enrichment](playbooks/company-enrichment.json) | Companies arrive with or without a website; the missing sites get found, every company gets industry, size and HQ, and a fit flag. | Branching: a decision that routes rows without a website through a flow, two stacks (search then AI; database then AI), a fit rule with an Unknown branch, a CRM and a working sheet. |
 | [Account signals to outreach](playbooks/signals-to-outreach.json) | Target accounts are ranked by hiring, funding and tool signals; hot ones get three named people and a sequence. | Segments and messages, a score, one account row fanning out into a people table, and a nurture list for the cold ones. |
 
-Each tab has a **Walk me through it** button: the storyline zooms from card to card with a caption. Every card has a plain sentence for the client view and detail for the engineer view. Build with `--engineer` to see types, method kinds and risks on the canvas.
+Each tab has a **Walk me through it** button: the storyline lights up the picture left to right, one step at a time, with a caption; the view slides, it never zooms. Every card has a plain sentence for the client view and detail for the engineer view. Build with `--engineer` to see types, method kinds and risks on the canvas.
 
 ## How a playbook reads
 
@@ -60,7 +60,7 @@ A **source** card says what each row arrives with. Each **signal** card is one q
 
 ![The walkthrough: step 2 of 5 highlights the three sources and dims the rest, with the step's sentence in a card](docs/walkthrough.png)
 
-*Walk me through it* tells the story one step at a time: each step lights up the cards it is about and says one thing about them in the client's words.
+*Walk me through it* tells the story one step at a time, left to right: each step lights up the cards it is about, keeps the earlier ones half-lit, and says one thing about them in the client's words. The picture stays put; the view only slides when the next cards are off screen.
 
 ## Editing in the page
 
