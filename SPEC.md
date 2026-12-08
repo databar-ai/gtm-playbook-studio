@@ -300,7 +300,7 @@ is waste, and the validator cross-checks them.
 | `format` | optional: "full country name, not ISO code" |
 | `options` | for picklists: the id of a picklist (below) |
 | `example` | one real value |
-| `role` | `input` (arrives with the row), `output` (we fill it; the default), `both` (arrives sometimes, we fill the gaps) |
+| `role` | `input` (arrives with the row), `output` (we fill it; the default), `both` (arrives sometimes, we fill the gaps). The Fields tab's Source column shows them as CRM / Enriched / Updated |
 | `write` | `never`, `if_blank`, `always`, `append` (multi-selects) |
 | `when` | optional condition on another field: `{"field", "in": [...]}` / `{"field", "not_in": [...]}` / `{"field", "blank": true}` |
 | `filled_by` | one node id or an ordered list (a waterfall): a method, a stack or a signal |
@@ -350,7 +350,7 @@ Rules the validator applies to the registry (R1 to R7 are errors, R8 a note):
 The registry lives on the playbook. Playbooks in one system each carry their own;
 a child object copies from the parent with `inherits`.
 
-**Custom columns.** The Fields tab shows source (you give / we fill), name, internal name,
+**Custom columns.** The Fields tab shows source (CRM / Enriched / Updated), name, internal name,
 type, sample, source note, filled by, write rule, condition, needs, cost, status and note out
 of the box. When the
 customer's sheet carries more (an owner, a CRM group, a priority), declare each column once
