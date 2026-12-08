@@ -12,8 +12,8 @@ Optional, for cost estimates and production builds: **a Databar connection**, ei
 ## Install into a project
 
 ```bash
-git clone https://github.com/databar-ai/gtm-blueprint.git
-cd gtm-blueprint
+git clone https://github.com/databar-ai/gtm-playbook-studio.git
+cd gtm-playbook-studio
 ./install.sh /path/to/your/project
 ```
 
@@ -44,7 +44,7 @@ What the connection adds: a live catalogue (search the sources, enrichments and 
 ## Updating
 
 ```bash
-cd gtm-blueprint && git pull
+cd gtm-playbook-studio && git pull
 ```
 
 The skill link points at the clone, so the project picks up the new version at once.

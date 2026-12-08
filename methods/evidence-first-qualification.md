@@ -1,6 +1,6 @@
 # Evidence-first qualification
 
-**By:** the GTM Blueprint maintainers · **Best for:** small teams qualifying local or offline businesses, where the owner of the list knows the market better than any data provider
+**By:** the GTM Playbook Studio maintainers · **Best for:** small teams qualifying local or offline businesses, where the owner of the list knows the market better than any data provider
 
 ## In one paragraph
 Data providers are wrong often enough that an automatic verdict costs more trust than it saves. So the system never says pass or fail. It shows, per company, what it found and where, and a person decides. Cheap structured sources run first, AI research runs last and only as a fallback, and every AI answer may say Unknown.

@@ -1,4 +1,4 @@
-# GTM Blueprint (this clone)
+# GTM Playbook Studio (this clone)
 
 Read `AGENTS.md` first, then `QUICKSTART.md`. The user-facing docs are the README, QUICKSTART.md, COMPONENTS.md and USING.md; keep them in step with any change to `pb` or `index.html`.
 

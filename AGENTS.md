@@ -1,4 +1,4 @@
-# GTM Blueprint, for agents
+# GTM Playbook Studio, for agents
 
 This repo is a format, a viewer and a CLI for drawing a go-to-market data system before it is built: one JSON file per playbook says where rows come from, what we find out about each row, how, what we decide, where results land and what the client gets. `./pb` validates and builds, `index.html` draws, the two skills write playbooks from a brief or a link.
 
@@ -15,7 +15,7 @@ Read `QUICKSTART.md` (300 words). Do not open `SPEC.md` unless `./pb validate` p
 - `skills/playbook/SKILL.md`: brief, transcript or requirements sheet to a validated playbook and a built page.
 - `skills/playbook-from-link/SKILL.md`: the same from a Google Doc, Sheet, Slides or web page.
 
-Install into a project: `./install.sh /path/to/project` (add `--databar` for the Databar MCP entry), or `/plugin marketplace add databar-ai/gtm-blueprint` then `/plugin install playbook@gtm-blueprint` in Claude Code, or `npx skills add databar-ai/gtm-blueprint`.
+Install into a project: `./install.sh /path/to/project` (add `--databar` for the Databar MCP entry), or `/plugin marketplace add databar-ai/gtm-playbook-studio` then `/plugin install playbook@gtm-playbook-studio` in Claude Code, or `npx skills add databar-ai/gtm-playbook-studio`.
 
 ## Rules
 

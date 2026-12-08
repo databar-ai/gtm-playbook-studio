@@ -1,4 +1,4 @@
-# Using GTM Blueprint
+# Using GTM Playbook Studio
 
 One recipe per job. Each one says which file or command to touch and what
 you should see. The format itself is in [SPEC.md](SPEC.md); this file is the
@@ -9,8 +9,8 @@ how-to.
 Fastest: `./install.sh /path/to/your/project` does the skill link, the MCP entry and a check in one go (see SETUP.md). The rest of this recipe is the viewer alone.
 
 ```bash
-git clone https://github.com/databar-ai/gtm-blueprint.git
-cd gtm-blueprint
+git clone https://github.com/databar-ai/gtm-playbook-studio.git
+cd gtm-playbook-studio
 python3 -m http.server 8000
 ```
 
@@ -259,7 +259,7 @@ For a permanent change, edit the token block at the top of `index.html`'s
 ## 18. The credit line
 
 The side panel has a footer that stays put while the panel scrolls: "Made with
-GTM Blueprint · runs on Databar", linking to the repo and to databar.ai. It is in
+GTM Playbook Studio · runs on Databar", linking to the repo and to databar.ai. It is in
 every built page, published copies included. Set `"credit": false` in `brand.json`
 to remove it from your own deployment.
 

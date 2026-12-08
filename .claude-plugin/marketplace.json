@@ -1,6 +1,6 @@
 {
-  "name": "gtm-blueprint",
-  "description": "GTM Blueprint: draw a GTM data system before it is built. The /playbook and /playbook-from-link skills, by Databar.",
+  "name": "gtm-playbook-studio",
+  "description": "GTM Playbook Studio: draw a GTM data system before it is built. The /playbook and /playbook-from-link skills, by Databar.",
   "owner": {
     "name": "Databar",
     "url": "https://databar.ai"
@@ -14,11 +14,11 @@
       "author": {
         "name": "Databar"
       },
-      "homepage": "https://github.com/databar-ai/gtm-blueprint",
+      "homepage": "https://github.com/databar-ai/gtm-playbook-studio",
       "keywords": [
         "gtm",
         "playbook",
-        "blueprint",
+        "studio",
         "databar",
         "enrichment",
         "diagram"

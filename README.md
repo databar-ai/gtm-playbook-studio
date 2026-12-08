@@ -1,6 +1,6 @@
-# GTM Blueprint
+# GTM Playbook Studio
 
-Made by [Databar](https://databar.ai/?utm_source=gtm-blueprint&utm_medium=readme&utm_campaign=made-by), the data-enrichment platform these playbooks compile to. Drawing is free and vendor neutral; building and running is what Databar does.
+Made by [Databar](https://databar.ai/?utm_source=gtm-playbook-studio&utm_medium=readme&utm_campaign=made-by), the data-enrichment platform these playbooks compile to. Drawing is free and vendor neutral; building and running is what Databar does.
 
 **Draw a GTM data system before anyone builds it.** One JSON file describes where rows come from, what you find out about each one, how, what you decide and where the result lands. A viewer draws it as a picture a sales leader can read and a builder can follow. A small CLI validates it, a Claude Code skill writes it from a brief, and a library gives you playbooks to copy.
 
@@ -19,8 +19,8 @@ People plan GTM pipelines in docs, calls and chat threads, and build them in too
 ## Quick start
 
 ```bash
-git clone https://github.com/databar-ai/gtm-blueprint.git
-cd gtm-blueprint
+git clone https://github.com/databar-ai/gtm-playbook-studio.git
+cd gtm-playbook-studio
 ./pb doctor                                   # checks python and the tools
 ./pb build systems/showcase/system.json       # draws the three showcase playbooks
 open systems/showcase/build/showcase.html     # or double-click the file
@@ -30,8 +30,8 @@ To write your own: `./pb new my-playbook --dir .` copies the template, `./pb val
 
 ## For agents
 
-- Claude Code plugin: `/plugin marketplace add databar-ai/gtm-blueprint`, then `/plugin install playbook@gtm-blueprint`
-- Skills CLI: `npx skills add databar-ai/gtm-blueprint` (the `/playbook` and `/playbook-from-link` skills)
+- Claude Code plugin: `/plugin marketplace add databar-ai/gtm-playbook-studio`, then `/plugin install playbook@gtm-playbook-studio`
+- Skills CLI: `npx skills add databar-ai/gtm-playbook-studio` (the `/playbook` and `/playbook-from-link` skills)
 - Any project: `./install.sh /path/to/project --databar`
 - [AGENTS.md](AGENTS.md) is the briefing for an agent working in this repo; [llms.txt](llms.txt) is the index
 

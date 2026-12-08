@@ -1,34 +1,34 @@
-# GTM Blueprint
+# GTM Playbook Studio
 
 > An open format, viewer and CLI for drawing a go-to-market data system before it is built: where rows come from, what you find out about each one, how, what you decide, where the result lands and what the client gets. One JSON file per playbook, a single-file viewer, a Claude Code skill that writes playbooks from a brief, and a library to copy. Apache 2.0, made by Databar (https://databar.ai), the data-enrichment platform the playbooks compile to.
 
 ## Docs
 
-- [Quick start](https://github.com/databar-ai/gtm-blueprint/blob/main/QUICKSTART.md): the 300-word version of everything you need
-- [Components](https://github.com/databar-ai/gtm-blueprint/blob/main/COMPONENTS.md): every card, shape, arrow, group and stack, and when to use each
-- [Using](https://github.com/databar-ai/gtm-blueprint/blob/main/USING.md): one recipe per job (publish, edit in the page, pull edits back, theme, credit line)
-- [Spec](https://github.com/databar-ai/gtm-blueprint/blob/main/SPEC.md): every field of the format
-- [Agents](https://github.com/databar-ai/gtm-blueprint/blob/main/AGENTS.md): what an agent needs to know to work in this repo
-- [Patterns](https://github.com/databar-ai/gtm-blueprint/blob/main/patterns/README.md): shapes that come up in every playbook
+- [Quick start](https://github.com/databar-ai/gtm-playbook-studio/blob/main/QUICKSTART.md): the 300-word version of everything you need
+- [Components](https://github.com/databar-ai/gtm-playbook-studio/blob/main/COMPONENTS.md): every card, shape, arrow, group and stack, and when to use each
+- [Using](https://github.com/databar-ai/gtm-playbook-studio/blob/main/USING.md): one recipe per job (publish, edit in the page, pull edits back, theme, credit line)
+- [Spec](https://github.com/databar-ai/gtm-playbook-studio/blob/main/SPEC.md): every field of the format
+- [Agents](https://github.com/databar-ai/gtm-playbook-studio/blob/main/AGENTS.md): what an agent needs to know to work in this repo
+- [Patterns](https://github.com/databar-ai/gtm-playbook-studio/blob/main/patterns/README.md): shapes that come up in every playbook
 
 ## Skills
 
-- [/playbook](https://github.com/databar-ai/gtm-blueprint/blob/main/skills/playbook/SKILL.md): brief, call transcript or requirements sheet to a validated playbook and a built page
-- [/playbook-from-link](https://github.com/databar-ai/gtm-blueprint/blob/main/skills/playbook-from-link/SKILL.md): the same from a Google Doc, Sheet, Slides or web page
+- [/playbook](https://github.com/databar-ai/gtm-playbook-studio/blob/main/skills/playbook/SKILL.md): brief, call transcript or requirements sheet to a validated playbook and a built page
+- [/playbook-from-link](https://github.com/databar-ai/gtm-playbook-studio/blob/main/skills/playbook-from-link/SKILL.md): the same from a Google Doc, Sheet, Slides or web page
 
 ## Install
 
-- Claude Code plugin: `/plugin marketplace add databar-ai/gtm-blueprint`, then `/plugin install playbook@gtm-blueprint`
-- Skills CLI: `npx skills add databar-ai/gtm-blueprint`
-- Any project: `git clone https://github.com/databar-ai/gtm-blueprint.git && cd gtm-blueprint && ./install.sh /path/to/project --databar`
+- Claude Code plugin: `/plugin marketplace add databar-ai/gtm-playbook-studio`, then `/plugin install playbook@gtm-playbook-studio`
+- Skills CLI: `npx skills add databar-ai/gtm-playbook-studio`
+- Any project: `git clone https://github.com/databar-ai/gtm-playbook-studio.git && cd gtm-playbook-studio && ./install.sh /path/to/project --databar`
 
 ## Library
 
-- [Work email waterfall](https://github.com/databar-ai/gtm-blueprint/blob/main/playbooks/email-waterfall.json)
-- [Company enrichment](https://github.com/databar-ai/gtm-blueprint/blob/main/playbooks/company-enrichment.json)
-- [Account signals to outreach](https://github.com/databar-ai/gtm-blueprint/blob/main/playbooks/signals-to-outreach.json)
-- [Local service fleet qualification](https://github.com/databar-ai/gtm-blueprint/blob/main/playbooks/local-service-fleet-qualification.json)
-- [Cold outbound with reply handling](https://github.com/databar-ai/gtm-blueprint/blob/main/playbooks/outbound-with-reply-handling.json)
+- [Work email waterfall](https://github.com/databar-ai/gtm-playbook-studio/blob/main/playbooks/email-waterfall.json)
+- [Company enrichment](https://github.com/databar-ai/gtm-playbook-studio/blob/main/playbooks/company-enrichment.json)
+- [Account signals to outreach](https://github.com/databar-ai/gtm-playbook-studio/blob/main/playbooks/signals-to-outreach.json)
+- [Local service fleet qualification](https://github.com/databar-ai/gtm-playbook-studio/blob/main/playbooks/local-service-fleet-qualification.json)
+- [Cold outbound with reply handling](https://github.com/databar-ai/gtm-playbook-studio/blob/main/playbooks/outbound-with-reply-handling.json)
 
 ## Build it for real
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pb: the GTM Blueprint helper. Standard library only.
+"""pb: the GTM Playbook Studio helper. Standard library only.
 
   pb new <id> [--dir <folder>] [--title "..."]     copy the template to <folder>/playbooks/<id>.json (default: ./playbooks)
   pb init-customer <name> [--root <folder>]       make <root>/<name>/{system.json, playbooks/, build/, README.md} (default root: ./playbooks)
@@ -84,7 +84,7 @@ def cmd_init_customer(args):
     readme = d / "README.md"
     if not readme.exists():
         readme.write_text(f"# {name}\n\nCustomer playbooks. `system.json` lists the playbooks shown as tabs; `playbooks/` holds them; "
-                          f"`build/` holds the built pages and run notes.\n\nBuild: `pb build system.json` from the GTM Blueprint clone.\n"
+                          f"`build/` holds the built pages and run notes.\n\nBuild: `pb build system.json` from the GTM Playbook Studio clone.\n"
                           f"Share only the client copy (`pb client-copy`). Keep providers, costs and mechanics out of anything the customer sees.\n")
     print(f"ready: {d}\n  system.json  (add playbooks as 'playbooks/<id>.json')\n  playbooks/   (./pb new <id> --dir {d})\n  build/       (pb build writes here)")
 
@@ -387,7 +387,7 @@ def cmd_doctor(args):
         nonlocal ok
         ok &= good
         print(f"  {'ok     ' if good else 'missing'}  {label}" + (f"  ({hint})" if hint and not good else ""))
-    print("GTM Blueprint doctor")
+    print("GTM Playbook Studio doctor")
     v = sys.version_info
     line(f"python {v.major}.{v.minor}", v >= (3, 9), "needs 3.9+")
     for t in ("validate.py", "build-artifact.py", "compile-databar.py"):
@@ -508,7 +508,7 @@ GDOC_RE = re.compile(r"https?://docs\.google\.com/(document|spreadsheets|present
 
 def _http_get(url, accept="*/*"):
     import urllib.request, urllib.error
-    req = urllib.request.Request(url, headers={"User-Agent": "gtm-blueprint/0.5 (pb fetch)", "Accept": accept})
+    req = urllib.request.Request(url, headers={"User-Agent": "gtm-playbook-studio/0.5 (pb fetch)", "Accept": accept})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.geturl(), r.headers.get("Content-Type", ""), r.read()

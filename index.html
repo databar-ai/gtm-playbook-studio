@@ -4261,7 +4261,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   const BRAND = /*__BRAND__*/null; // {logo, name} set by the build, or loaded from brand.json next to the viewer
   const SYSTEM = /*__SYSTEM__*/null; // {title, description, logo, summary, references, changelog} of the system this file holds, set by the build or loaded from ?system=
   let brand = BRAND, system = SYSTEM;
-  const CREDIT = { text: 'Made with', tool: { name: 'GTM Blueprint', url: 'https://github.com/databar-ai/gtm-blueprint' }, runs: { name: 'Databar', url: 'https://databar.ai/?utm_source=gtm-blueprint&utm_medium=viewer&utm_campaign=credit' } };
+  const CREDIT = { text: 'Made with', tool: { name: 'GTM Playbook Studio', url: 'https://github.com/databar-ai/gtm-playbook-studio' }, runs: { name: 'Databar', url: 'https://databar.ai/?utm_source=gtm-playbook-studio&utm_medium=viewer&utm_campaign=credit' } };
   const NODE_W = 220, PAD_X = 14, PAD_TOP = 40, PAD_BOTTOM = 14, GAP = 22, STACK_TOP = 30, STACK_GAP = 28, STACK_PAD = 12, STACK_SIDE = 10;
   const $ = (s) => document.querySelector(s);
   const vp = $('#viewport'), gEdges = $('#edges'), gNodes = $('#nodes'), gGroups = $('#groups'), gLabels = $('#labels'), stage = $('#stage'), panel = $('#panel');
@@ -4997,7 +4997,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const id = map.id || 'playbook', title = map.title || id;
     const body = Object.assign({}, map); delete body._edits;
     return [
-      'Build this playbook on Databar with the /playbook skill (GTM Blueprint).',
+      'Build this playbook on Databar with the /playbook skill (GTM Playbook Studio).',
       sysTitle ? `System: ${sysTitle}. Playbook: ${title} (id ${id}).` : `Playbook: ${title} (id ${id}).`,
       `If this project already holds the playbook file (playbooks/<customer>/playbooks/${id}.json), use that file: it has the engineer detail. Otherwise save the JSON below as playbooks/${id}.json first.`,
       'Then Stage 2: read adapters/databar.json, attach every method to a Databar source, enrichment or waterfall, and show me the cost per row and the total for the row count.',
