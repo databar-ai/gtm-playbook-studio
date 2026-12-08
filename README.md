@@ -1,4 +1,4 @@
-# playbook-master (working name)
+# GTM Blueprint
 
 **Draw a GTM data system before anyone builds it.** One JSON file describes where rows come from, what you find out about each one, how, what you decide and where the result lands. A viewer draws it as a picture a sales leader can read and a builder can follow. A small CLI validates it, a Claude Code skill writes it from a brief, and a library gives you playbooks to copy.
 
@@ -17,8 +17,8 @@ People plan GTM pipelines in docs, calls and chat threads, and build them in too
 ## Quick start
 
 ```bash
-git clone https://github.com/databar-ai/playbook-master.git
-cd playbook-master
+git clone https://github.com/databar-ai/gtm-blueprint.git
+cd gtm-blueprint
 ./pb doctor                                   # checks python and the tools
 ./pb build systems/showcase/system.json       # draws the three showcase playbooks
 open systems/showcase/build/showcase.html     # or double-click the file

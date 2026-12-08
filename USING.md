@@ -1,4 +1,4 @@
-# Using playbook-master
+# Using GTM Blueprint
 
 One recipe per job. Each one says which file or command to touch and what
 you should see. The format itself is in [SPEC.md](SPEC.md); this file is the
@@ -9,8 +9,8 @@ how-to.
 Fastest: `./install.sh /path/to/your/project` does the skill link, the MCP entry and a check in one go (see SETUP.md). The rest of this recipe is the viewer alone.
 
 ```bash
-git clone https://github.com/databar-ai/playbook-master.git
-cd playbook-master
+git clone https://github.com/databar-ai/gtm-blueprint.git
+cd gtm-blueprint
 python3 -m http.server 8000
 ```
 
@@ -258,7 +258,7 @@ For a permanent change, edit the token block at the top of `index.html`'s
 
 ## 18. The credit line
 
-The side panel ends with "Made with playbook-master · runs on Databar". Set
+The side panel ends with "Made with GTM Blueprint · runs on Databar". Set
 `"credit": false` in `brand.json` to remove it from your own deployment.
 
 ## Edit in the page and bring it back

@@ -45,7 +45,7 @@ else
 fi
 
 CLAUDE_MD="$PROJ/CLAUDE.md"
-LINE='- `/playbook <brief>` draws a data system as a shareable playbook (playbook-master). Read its QUICKSTART.md first: `.claude/skills/playbook/../QUICKSTART.md` (the link resolves into the clone). Customer playbooks live in `playbooks/<customer>/`; share only the client copy. `/playbook-from-link <url>` does the same from a Google Doc, Sheet, Slides or web page. Works standalone; with the Databar MCP or CLI connected it can also estimate cost per row and build the system for real.'
+LINE='- `/playbook <brief>` draws a data system as a shareable playbook (GTM Blueprint). Read its QUICKSTART.md first: `.claude/skills/playbook/../QUICKSTART.md` (the link resolves into the clone). Customer playbooks live in `playbooks/<customer>/`; share only the client copy. `/playbook-from-link <url>` does the same from a Google Doc, Sheet, Slides or web page. Works standalone; with the Databar MCP or CLI connected it can also estimate cost per row and build the system for real.'
 if [ -f "$CLAUDE_MD" ] && grep -q '/playbook' "$CLAUDE_MD"; then
   echo "claude.md: already mentions /playbook (left as is)"
 else

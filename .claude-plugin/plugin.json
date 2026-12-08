@@ -5,10 +5,11 @@
   "author": {
     "name": "Databar"
   },
-  "homepage": "https://github.com/databar-ai/playbook-master",
+  "homepage": "https://github.com/databar-ai/gtm-blueprint",
   "keywords": [
     "gtm",
     "playbook",
+    "blueprint",
     "databar",
     "enrichment",
     "diagram"

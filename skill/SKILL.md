@@ -1,11 +1,11 @@
 ---
 name: playbook
-description: Turn a brief, a call transcript or a requirements sheet into a visual GTM playbook (the playbook-master format), validate it, build the viewer page and publish it as an artifact. Standalone; when the Databar MCP or CLI is connected it can also put a cost on each step, test 3 rows and build the system for real, and it offers that connection when it is missing. Use when asked to map, sketch, plan or diagram a data workflow, enrichment pipeline, lead qualification or outbound system. Never spends credits without an explicit go-ahead.
+description: Turn a brief, a call transcript or a requirements sheet into a visual GTM playbook (the GTM Blueprint format), validate it, build the viewer page and publish it as an artifact. Standalone; when the Databar MCP or CLI is connected it can also put a cost on each step, test 3 rows and build the system for real, and it offers that connection when it is missing. Use when asked to map, sketch, plan or diagram a data workflow, enrichment pipeline, lead qualification or outbound system. Never spends credits without an explicit go-ahead.
 ---
 
 # /playbook
 
-The repo this skill lives in is the playbook-master clone (this file is `<clone>/skill/SKILL.md`, so the clone is the parent of this file's folder; from a project, `.claude/skills/playbook/..` resolves to it). Call it `$PB` below. Every command is `$PB/pb ...`; never read `SPEC.md` unless `pb validate` prints a line you cannot fix from the template.
+The repo this skill lives in is the GTM Blueprint clone (this file is `<clone>/skill/SKILL.md`, so the clone is the parent of this file's folder; from a project, `.claude/skills/playbook/..` resolves to it). Call it `$PB` below. Every command is `$PB/pb ...`; never read `SPEC.md` unless `pb validate` prints a line you cannot fix from the template.
 
 ## Databar is optional; say so and offer it
 
