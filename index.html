@@ -4796,7 +4796,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const roleOf = (f) => f.role === 'both' ? 'both' : fieldIsOutput(f) ? 'output' : 'input';
     const roleWord = (r, n) => isClient() ? (r === 'input' ? 'you give' : r === 'both' ? 'you give, we update' : 'we fill') : (r + (n === 1 ? '' : 's'));
     // any playbook on the page edits; a cell's playbook becomes the open one first, so the edit log and the draft land on the right file
-    const canEdit = (bk) => !isClient() && books.some((b) => b.data === bk);
+    const canEdit = (bk) => books.some((b) => b.data === bk);
     // opening a book for the first time may swap its data for a saved draft, so compare by index, not by the object we were handed
     const ensureBook = (bk) => { const i = books.findIndex((b) => b.data === bk); if (i < 0) return false; if (i !== current) { openBook(i); renderTabs(); } return books[i].data === map; };
     const bookOf = (node) => { const tr = node.closest('tr'); const b = tr && books[+tr.dataset.bk]; return b ? b.data : map; };
@@ -4809,12 +4809,12 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const chip = (label, on, attrs) => `<button class="fchip${on ? ' on' : ''}" ${attrs}>${label}</button>`;
     // the columns: key, header, width, client-visible
     const cols = [
-      { k: 'role', h: isClient() ? 'Who fills it' : 'Role', w: 104, client: true },
+      { k: 'role', h: 'Source', w: 104, client: true },
       { k: 'name', h: 'Name', w: 190, client: true },
       { k: 'crm_name', h: 'Internal name', w: 150, client: false },
       { k: 'type', h: 'Type', w: 130, client: true },
       { k: 'example', h: 'Sample', w: 170, client: true },
-      { k: 'source_hint', h: 'Source', w: 200, client: false },
+      { k: 'source_hint', h: 'Source note', w: 200, client: false },
       { k: 'filled_by', h: 'Filled by', w: 210, client: true },
       { k: 'write', h: 'Write rule', w: 140, client: true },
       { k: 'when', h: 'Only when', w: 180, client: true },
@@ -4854,13 +4854,13 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const rowHTML = ({ bk, f }) => { const unfilled = fieldIsOutput(f) && !fieldIsFilled(bk, f);
       return `<tr class="${unfilled ? 'row-unfilled' : ''}" data-bk="${books.findIndex((b) => b.data === bk)}">${cols.map((c, i) => `<td class="${i < 2 ? 'pin' : ''}${c.num ? ' num' : ''}${c.k === 'filled_by' ? ' fb' : ''}"${i < 2 ? ` style="left:${left[i]}px"` : ''}>${cell(bk, f, c)}</td>`).join('')}${addCol ? '<td></td>' : ''}</tr>`; };
     const body = groups.map((g) => { const rs = g.rows.slice().sort((a, b) => order[roleOf(a.f)] - order[roleOf(b.f)]); const nIn = rs.filter((r) => roleOf(r.f) !== 'output').length, nOut = rs.length - nIn;
-      return `<tr class="grp"><td colspan="${cols.length + (addCol ? 1 : 0)}"><span class="grplabel">${esc(g.key)} <span class="muted">· ${roleCounts(nIn, nOut, ' · ')}</span></span></td></tr>` + rs.map(rowHTML).join(''); }).join('');
+      return (groups.length > 1 ? `<tr class="grp"><td colspan="${cols.length + (addCol ? 1 : 0)}"><span class="grplabel">${esc(g.key)} <span class="muted">· ${roleCounts(nIn, nOut, ' · ')}</span></span></td></tr>` : '') + rs.map(rowHTML).join(''); }).join('');
     const lists = allBooks.map((bk) => { const pls = Object.entries(bk.picklists || {}), lks = Object.entries(bk.lookups || {}); if (!pls.length && !lks.length) return '';
       return `${several ? `<h4>${esc(bk.title || '')}</h4>` : ''}${pls.map(([id, pl]) => { const vals = (pl.values || []).map((v) => typeof v === 'string' ? { value: v } : v); const users = fieldsOf(bk).filter((f) => f.options === id); return `<div class="list" id="list-${esc(id)}"><b>${esc(pl.label || id)}</b> <span class="muted">· ${pl.count || vals.length} values${pl.unknown ? ` · "${esc(pl.unknown)}" when nothing fits` : ''}${pl.values_from ? (isClient() ? ' · the full list is kept in a file' : ` · full list in ${esc(pl.values_from)}`) : ''}${users.length ? ` · used by ${users.map((f) => esc(fieldName(f))).join(', ')}` : ''}</span>${vals.length ? `<table class="values"><tr><th>Value</th><th>Means</th><th>For example</th></tr>${vals.map((v) => `<tr><td><b>${esc(v.value)}</b></td><td>${esc(v.definition || '')}</td><td class="muted">${esc((v.examples || []).join(', '))}</td></tr>`).join('')}</table>` : ''}</div>`; }).join('')}${lks.map(([id, lk]) => { const from = fieldById(bk, lk.from), to = fieldById(bk, lk.to); const n = lk.rows ? Object.keys(lk.rows).length : 0; const fn = from ? fieldName(from) : lk.from, tn = to ? fieldName(to) : lk.to; return `<div class="list"><b>${esc(id)}</b> <span class="muted">· ${esc(fn)} → ${esc(tn)}${n ? ` · ${n} rows` : lk.rows_from ? (isClient() ? ' · the table is kept in a file' : ` · rows in ${esc(lk.rows_from)}`) : ''}${lk.default ? ` · otherwise "${esc(lk.default)}"` : ''}</span>${n ? `<table class="values"><tr><th>${esc(fn)}</th><th>${esc(tn)}</th></tr>${Object.entries(lk.rows).slice(0, 40).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}${n > 40 ? `<tr><td colspan="2" class="muted">… ${n - 40} more</td></tr>` : ''}</table>` : ''}</div>`; }).join('')}`; }).join('');
     const prevWrap = el.querySelector('.gridwrap'); const keepLeft = prevWrap ? prevWrap.scrollLeft : 0;
     el.innerHTML = `<div class="doc wide">
       <h1>Fields</h1>
-      <p class="lede">${isClient() ? 'Every field this system reads or fills, with the step that fills it and the rule it follows.' : 'The field registry: one row per field, the step that fills it, the write rule, the condition. Click a cell to edit it, a step to see it on the canvas, a list name to see its values.'}</p>
+      <p class="lede">${isClient() ? 'Every field this system reads or fills, with the step that fills it and the rule it follows. Click a cell to change it, a step to see it on the map.' : 'The field registry: one row per field, the step that fills it, the write rule, the condition. Click a cell to edit it, a step to see it on the canvas, a list name to see its values.'}</p>
       <p class="muted counts">${total} field${total === 1 ? '' : 's'}${total ? ': ' + roleCounts(allIn, allOut, ', ') : ''} · ${open ? `<span class="unfilled">${open} not filled yet</span>` : (isClient() ? 'every one we fill has a step behind it' : 'every output has a step that fills it')}${ff.node ? ` · showing what <b>${esc(nameIn(nodeBook, ff.node))}</b> fills <button class="linkbtn small" data-clearnode>show all</button>` : ''}</p>
       <div class="fieldsbar"><input id="fq" type="search" placeholder="Find a field…" value="${esc(ff.q)}">${objects.length > 1 ? objects.map((o) => chip(esc(objLabel(allBooks.find((bk) => fieldsOf(bk).some((f) => fieldObject(f) === o)), o)), ff.object === o, `data-obj="${esc(o)}"`)).join('') : ''}${chip('inputs', ff.role === 'input', 'data-role="input"')}${chip('outputs', ff.role === 'output', 'data-role="output"')}${chip('not filled', ff.unfilled, 'data-unfilled')}<span class="grow"></span><button id="btnCSV" style="font-size:12px;padding:4px 9px">Copy as CSV</button></div>
       ${rows.length ? `<div class="gridwrap"><table class="fields grid" style="width:${width}px">${colgroup}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>` : `<p class="muted">${total ? 'No field matches.' : 'No fields yet. The agent adds them with pb fields import, or by writing fields[] in the playbook.'}</p>`}

@@ -350,8 +350,9 @@ Rules the validator applies to the registry (R1 to R7 are errors, R8 a note):
 The registry lives on the playbook. Playbooks in one system each carry their own;
 a child object copies from the parent with `inherits`.
 
-**Custom columns.** The Fields tab shows role, name, internal name, type, sample, source,
-filled by, write rule, condition, needs, cost, status and note out of the box. When the
+**Custom columns.** The Fields tab shows source (you give / we fill), name, internal name,
+type, sample, source note, filled by, write rule, condition, needs, cost, status and note out
+of the box. When the
 customer's sheet carries more (an owner, a CRM group, a priority), declare each column once
 and put the value on each field under the same key:
 
