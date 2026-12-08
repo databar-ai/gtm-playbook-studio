@@ -4,7 +4,7 @@ Made by [Databar](https://databar.ai/?utm_source=gtm-blueprint&utm_medium=readme
 
 **Draw a GTM data system before anyone builds it.** One JSON file describes where rows come from, what you find out about each one, how, what you decide and where the result lands. A viewer draws it as a picture a sales leader can read and a builder can follow. A small CLI validates it, a Claude Code skill writes it from a brief, and a library gives you playbooks to copy.
 
-![Three playbooks in one page: tabs, cards, arrows, a folded waterfall and a sidebar that reads like a brief](docs/showcase.png)
+![A work email waterfall drawn as cards and arrows: the list, three sources tried in order, a check, a sort, two destinations and what the client gets, with a sidebar that reads like a brief](docs/showcase.png)
 
 People plan GTM pipelines in docs, calls and chat threads, and build them in tools nobody else can read. This puts the plan in one picture: what you give, what you get, what it costs per row, and where the weak step is.
 
@@ -56,6 +56,10 @@ A **source** card says what each row arrives with. Each **signal** card is one q
 ## Two views, one file
 
 **Engineer view** shows everything: card types, method kinds, attachments, cost per row, risks, the JSON. **Client view** is for the person who has to approve it: every card shows its plain sentence, and the sidebar reads what you get, who we go after, what we say, how it works, what we need from you, things to know. `./pb client-copy` writes a copy with providers, costs and mechanics stripped and tells you what still leaks, so what a client sees never names a vendor or a price per step.
+
+![The walkthrough: step 2 of 5 highlights the three sources and dims the rest, with the step's sentence in a card](docs/walkthrough.png)
+
+*Walk me through it* tells the story one step at a time: each step lights up the cards it is about and says one thing about them in the client's words.
 
 ## Editing in the page
 
