@@ -5387,26 +5387,32 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   function expandFocus(ids) { const out = new Set(); (ids || []).forEach((id) => { out.add(id); const c = containers().find((x) => x.id === id); if (c) (c.holds || []).forEach((n) => out.add(n)); const st = stacks().find((x) => x.id === id); if (st) (st.holds || []).forEach((n) => out.add(n)); }); return out; }
   // The walk reads like the picture, left to right, at one zoom. Every stack a step needs opens before step 1 so the
   // layout never changes mid-walk; each step lights up its cards and slides the view only when they are off screen.
+  // A step whose cards do not fit the screen at that zoom zooms out just enough to show them all, centred; the next
+  // step that fits returns to the walk's zoom and to where the walk had slid to.
   const storyBottom = () => $('#storyCard').getBoundingClientRect().height + 30;
   function storyStart() {
     const W = stage.clientWidth, H = stage.clientHeight - storyBottom();
     const k = Math.max(isPhone() ? .6 : .8, Math.min(1, (H - 40) / bounds.h));
     return { k, x: bounds.w * k <= W - 32 ? (W - bounds.w * k) / 2 : 16, y: bounds.h * k <= H - 32 ? (H - bounds.h * k) / 2 : 16 };
   }
-  function storyTarget(ids, base) {
+  function storyTarget(ids, base, zoom) {
     const rects = []; ids.forEach((id) => { if (pos[id]) rects.push(pos[id]); if (groups[id]) rects.push(groups[id]); });
-    if (!rects.length) return base;
-    const k = base.k, W = stage.clientWidth, H = stage.clientHeight - storyBottom(), pad = 36, ahead = Math.max(pad, Math.round(W * .18));
-    const x0 = Math.min(...rects.map((r) => r.x)) * k, x1 = Math.max(...rects.map((r) => r.x + r.w)) * k;
-    const y0 = Math.min(...rects.map((r) => r.y)) * k, y1 = Math.max(...rects.map((r) => r.y + r.h)) * k;
+    if (!rects.length) return { ...base, k: zoom };
+    const W = stage.clientWidth, H = stage.clientHeight - storyBottom(), pad = 36, ahead = Math.max(pad, Math.round(W * .18));
+    const bx0 = Math.min(...rects.map((r) => r.x)), bx1 = Math.max(...rects.map((r) => r.x + r.w));
+    const by0 = Math.min(...rects.map((r) => r.y)), by1 = Math.max(...rects.map((r) => r.y + r.h));
+    const k = Math.max(.2, Math.min(zoom, (W - 2 * pad) / (bx1 - bx0), (H - 2 * pad) / (by1 - by0))); // the walk's zoom, unless the step's cards need less to fit (.2 is also the manual zoom-out limit)
+    const x0 = bx0 * k, x1 = bx1 * k, y0 = by0 * k, y1 = by1 * k;
+    const centre = { x: (W - (x1 - x0)) / 2 - x0, y: (H - (y1 - y0)) / 2 - y0 };
+    if (k !== base.k) return { k, ...centre }; // a different zoom from the view we start from: the old offsets mean nothing, centre the cards
     let { x, y } = base;
-    if (x1 - x0 > W - pad - ahead) x = pad - x0; else if (x0 + x < pad) x = pad - x0; else if (x1 + x > W - ahead) x = W - ahead - x1;
-    if (y1 - y0 > H - 2 * pad) y = pad - y0; else if (y0 + y < pad) y = pad - y0; else if (y1 + y > H - pad) y = H - pad - y1;
+    if (x1 - x0 > W - pad - ahead) x = centre.x; else if (x0 + x < pad) x = pad - x0; else if (x1 + x > W - ahead) x = W - ahead - x1;
+    if (y1 - y0 > H - 2 * pad) y = centre.y; else if (y0 + y < pad) y = pad - y0; else if (y1 + y > H - pad) y = H - pad - y1;
     return { k, x, y };
   }
   function startStory() {
     const steps = storySteps(); if (!steps) return;
-    story = { steps, i: 0, seen: null, view: null, fresh: true }; selected = null; document.body.classList.add('story'); $('#storyCard').hidden = false; $('#storyEntry').hidden = true; if (isPhone()) setSheet(26);
+    story = { steps, i: 0, seen: null, view: null, zoom: 1, walkView: null, fresh: true }; selected = null; document.body.classList.add('story'); $('#storyCard').hidden = false; $('#storyEntry').hidden = true; if (isPhone()) setSheet(26);
     const all = new Set(); steps.forEach((st) => expandFocus(st.focus).forEach((id) => all.add(id))); openStacksFor(all);
     showStep();
   }
@@ -5417,9 +5423,11 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     $('#storyCount').textContent = `Step ${story.i + 1} of ${story.steps.length}`; $('#storyTitle').textContent = st.title; $('#storyText').textContent = st.text || '';
     $('#storyBar').style.width = `${Math.round(((story.i + 1) / story.steps.length) * 100)}%`;
     $('#storyPrev').disabled = story.i === 0; $('#storyNext').textContent = story.i === story.steps.length - 1 ? 'Finish' : 'Next';
-    if (story.fresh) story.view = storyStart(); // after the caption is set, so the card's height is the real one; the walk starts from its own fit, not from wherever the reader left the camera
-    const base = story.fresh || anim ? story.view : { ...view }; story.fresh = false;
-    story.view = storyTarget(focusSet, base); animateTo(story.view);
+    if (story.fresh) { story.view = storyStart(); story.zoom = story.view.k; story.walkView = story.view; } // after the caption is set, so the card's height is the real one; the walk starts from its own fit, not from wherever the reader left the camera
+    let base = story.fresh || anim ? story.view : { ...view }; story.fresh = false;
+    if (base.k !== story.zoom) base = story.walkView; // coming back from a zoomed-out step (or a wheel zoom): slide from where the walk was, not from the dip
+    story.view = storyTarget(focusSet, base, story.zoom); if (story.view.k === story.zoom) story.walkView = story.view;
+    animateTo(story.view);
   }
   function endStory() { story = null; focusSet = null; document.body.classList.remove('story'); $('#storyCard').hidden = true; applySelection(); renderHeader(); fit(); }
   $('#btnStory').addEventListener('click', startStory);

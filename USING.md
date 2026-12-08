@@ -137,8 +137,10 @@ back to the left (the validator notes it).
 Clients see a "Walk me through it" button. The viewer fits the whole picture
 once at a readable size, opens the stacks the walk needs, then each step
 lights up its cards, fades the rest and slides sideways only when the lit
-cards are off screen; nothing zooms or moves mid-walk, earlier steps stay
-half-lit, and a bar shows progress. `"enabled": false` hides the button.
+cards are off screen; nothing moves mid-walk, and the zoom only changes for a
+step whose cards would not fit the screen (it zooms out just enough to show
+them all, then the next step comes back). Earlier steps stay half-lit, and a
+bar shows progress. `"enabled": false` hides the button.
 `"enabled": true` with no `steps` builds a default walk from the source, the
 containers from left to right, and the outcomes.
 

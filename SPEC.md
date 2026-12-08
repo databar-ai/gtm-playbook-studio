@@ -157,9 +157,11 @@ the picture, left to right: the viewer fits the whole picture once at a
 readable size, opens every stack the steps need before step 1, and then each
 step lights up the ids in `focus` (nodes, stacks or containers), fades the
 rest, and slides the view sideways only when the lit cards are off screen.
-The zoom never changes mid-walk and the cards never move. Cards from earlier
-steps stay half-lit, so the reader sees the path so far, and a bar shows how
-far along the walk is. The operator decides whether a playbook has one:
+The cards never move. The zoom stays the same for the whole walk, with one
+exception: a step whose cards do not fit the screen at that zoom zooms out
+just enough to show them all, centred, and the next step that fits returns to
+the walk's zoom. Cards from earlier steps stay half-lit, so the reader sees
+the path so far, and a bar shows how far along the walk is. The operator decides whether a playbook has one:
 `enabled: false` hides the button, and `enabled: true` with no `steps` builds
 a default walk from the source, the containers from left to right and the
 outcomes.
