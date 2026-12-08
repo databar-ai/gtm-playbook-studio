@@ -6,38 +6,114 @@
   "version": "0.1",
   "status": "draft",
   "approver": null,
-  "tags": ["template"],
+  "tags": [
+    "template"
+  ],
   "goal": "Replace this with the outcome in the user's words, one sentence.",
   "client": {
     "headline": "What the client gets, in their words, one line.",
     "summary": "Two or three sentences a client can read: where we start, what we find out, what they get."
   },
-  "rows": {"count": 100, "unit": "companies"},
+  "rows": {
+    "count": 100,
+    "unit": "companies"
+  },
+  "scope": "",
   "brief": "## Who this is for\nOne line.\n\n## When to use it\nOne line.\n\n## Inputs\nThe columns each row arrives with.\n\n## How to read the output\nWhat each added field means.\n\n## What to adjust\nThe knobs a team sets before running.",
-  "assumptions": ["One thing taken as true."],
-  "risks": [{"text": "The weakest step, honestly, and what happens when it misses.", "nodes": ["m_lookup"]}],
+  "assumptions": [
+    "One thing taken as true."
+  ],
+  "risks": [
+    {
+      "text": "The weakest step, honestly, and what happens when it misses.",
+      "nodes": [
+        "m_lookup"
+      ]
+    }
+  ],
   "parameters": [],
+  "objects": [],
+  "fields": [],
+  "questions": [],
   "nodes": [
-    {"id": "src_list", "type": "source", "label": "The list as it arrives",
-     "fields": [{"id": "company", "label": "Company", "example": "Acme Air & Heat"}, {"id": "domain", "label": "Website", "example": "acmeair.example"}],
-     "plain": "Your list, one company per row."},
-    {"id": "sig_size", "type": "signal", "label": "How many people work there?",
-     "answer": "A number, or Unknown", "example": "45",
-     "plain": "How big the company is."},
-    {"id": "m_lookup", "type": "method", "kind": "database", "label": "Company data by website",
-     "detail": "A company database keyed on the website. Unknown when the website is missing.",
-     "plain": "We look the company up by its website."},
-    {"id": "dst_sheet", "type": "destination", "label": "Back to the sheet",
-     "fields": [{"id": "employees", "label": "Employees", "example": "45"}],
-     "plain": "The answer goes back next to each row."},
-    {"id": "out_list", "type": "outcome", "label": "A list you can sort by size",
-     "plain": "A list you can sort by size."}
+    {
+      "id": "src_list",
+      "type": "source",
+      "label": "The list as it arrives",
+      "fields": [
+        {
+          "id": "company",
+          "label": "Company",
+          "example": "Acme Air & Heat"
+        },
+        {
+          "id": "domain",
+          "label": "Website",
+          "example": "acmeair.example"
+        }
+      ],
+      "plain": "Your list, one company per row."
+    },
+    {
+      "id": "sig_size",
+      "type": "signal",
+      "label": "How many people work there?",
+      "answer": "A number, or Unknown",
+      "example": "45",
+      "plain": "How big the company is."
+    },
+    {
+      "id": "m_lookup",
+      "type": "method",
+      "kind": "database",
+      "label": "Company data by website",
+      "detail": "A company database keyed on the website. Unknown when the website is missing.",
+      "plain": "We look the company up by its website."
+    },
+    {
+      "id": "dst_sheet",
+      "type": "destination",
+      "label": "Back to the sheet",
+      "fields": [
+        {
+          "id": "employees",
+          "label": "Employees",
+          "example": "45"
+        }
+      ],
+      "plain": "The answer goes back next to each row."
+    },
+    {
+      "id": "out_list",
+      "type": "outcome",
+      "label": "A list you can sort by size",
+      "plain": "A list you can sort by size."
+    }
   ],
   "edges": [
-    {"from": "src_list", "to": "sig_size", "kind": "asks"},
-    {"from": "sig_size", "to": "m_lookup", "kind": "answered_by"},
-    {"from": "m_lookup", "to": "dst_sheet", "kind": "feeds"},
-    {"from": "dst_sheet", "to": "out_list", "kind": "yields"}
+    {
+      "from": "src_list",
+      "to": "sig_size",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_size",
+      "to": "m_lookup",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_lookup",
+      "to": "dst_sheet",
+      "kind": "feeds"
+    },
+    {
+      "from": "dst_sheet",
+      "to": "out_list",
+      "kind": "yields"
+    }
   ],
-  "storyline": {"enabled": false, "steps": []}
+  "storyline": {
+    "enabled": false,
+    "steps": []
+  }
 }

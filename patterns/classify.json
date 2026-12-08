@@ -1,0 +1,106 @@
+{
+  "name": "classify",
+  "summary": "AI picks one value from a named list (with definitions and examples); a clear match goes on, an unclear one lands in a review queue.",
+  "params": [
+    {
+      "id": "question",
+      "label": "The question",
+      "example": "Lead type?"
+    },
+    {
+      "id": "picklist",
+      "label": "The id of the picklist to choose from (its values, definitions and examples go into the prompt)",
+      "example": "lead_types"
+    },
+    {
+      "id": "inputs",
+      "label": "What the AI reads, in plain words",
+      "example": "the website and the company description"
+    },
+    {
+      "id": "matched_to",
+      "label": "Id of the card a clear match goes to",
+      "example": "dst_crm"
+    },
+    {
+      "id": "review_to",
+      "label": "Id of the review destination for unclear rows",
+      "example": "dst_review"
+    },
+    {
+      "id": "plain",
+      "label": "The question in a client's words",
+      "example": "Which kind of company this is."
+    }
+  ],
+  "defaults": {
+    "source": "src_list",
+    "field": ""
+  },
+  "nodes": [
+    {
+      "id": "sig_{id}",
+      "type": "signal",
+      "label": "{question}",
+      "answer": "One of the {picklist} values, or Unknown",
+      "plain": "{plain}"
+    },
+    {
+      "id": "m_{id}",
+      "type": "method",
+      "kind": "ai",
+      "label": "AI picks from the {picklist} list",
+      "card": "titled",
+      "detail": "The prompt lists every value of {picklist} with its definition and examples, says facts about THIS record only, never substitute another, and that Unknown is a valid answer. The compiler adds a check column that flags any answer outside the list.",
+      "plain": "We read {inputs} and pick the closest value from your list; when nothing fits we say so instead of guessing.",
+      "picklist": "{picklist}"
+    },
+    {
+      "id": "dec_{id}",
+      "type": "decision",
+      "label": "Clear match?",
+      "branches": [
+        "Matched",
+        "Unknown"
+      ],
+      "plain": "Did one value clearly fit, or does a person need to look?"
+    }
+  ],
+  "edges": [
+    {
+      "from": "{source}",
+      "to": "sig_{id}",
+      "kind": "asks"
+    },
+    {
+      "from": "sig_{id}",
+      "to": "m_{id}",
+      "kind": "answered_by"
+    },
+    {
+      "from": "m_{id}",
+      "to": "dec_{id}",
+      "kind": "decides"
+    },
+    {
+      "from": "dec_{id}",
+      "to": "{matched_to}",
+      "kind": "routes",
+      "label": "Matched"
+    },
+    {
+      "from": "dec_{id}",
+      "to": "{review_to}",
+      "kind": "routes",
+      "label": "Unknown"
+    }
+  ],
+  "risks": [
+    {
+      "text": "The AI can pick a plausible value for a lookalike record; the definitions and examples in the prompt limit it and the review queue catches the rest.",
+      "nodes": [
+        "m_{id}"
+      ]
+    }
+  ]
+}

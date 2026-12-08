@@ -242,6 +242,282 @@
     },
     "logo_alt": {
       "type": "string"
+    },
+    "scope": {
+      "type": "string",
+      "description": "what the run covers: a one-off backlog with a row count, or an ongoing feed; e.g. 'backlog: 4,200 companies once, then ~300 new a month'"
+    },
+    "questions": {
+      "type": "array",
+      "description": "things someone still has to decide; the client view shows open ones as 'We need you to decide'",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "for": {
+            "enum": [
+              "client",
+              "team",
+              "both"
+            ],
+            "description": "who decides; client view hides 'team'"
+          },
+          "pins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "node, container, stack or field ids the question hangs on"
+          },
+          "default": {
+            "type": "string",
+            "description": "what happens if nobody answers"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "decided"
+            ]
+          }
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "description": "the record types the fields belong to (company, contact, deal)",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "crm_name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string",
+            "description": "the object this one hangs off (contact -> company)"
+          },
+          "plain": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "description": "the field registry: every column the system reads or writes, one row each; ids read <object>.<name>",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "crm_name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "number",
+              "currency",
+              "date",
+              "url",
+              "email",
+              "phone",
+              "picklist",
+              "multi_picklist",
+              "bool"
+            ]
+          },
+          "format": {
+            "type": "string"
+          },
+          "options": {
+            "type": "string",
+            "description": "picklist id, for picklist and multi_picklist fields"
+          },
+          "example": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "input",
+              "output",
+              "both"
+            ]
+          },
+          "write": {
+            "enum": [
+              "never",
+              "if_blank",
+              "always",
+              "append"
+            ]
+          },
+          "when": {
+            "type": "object",
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "type": "string"
+              },
+              "in": {
+                "type": "array",
+                "items": {}
+              },
+              "not_in": {
+                "type": "array",
+                "items": {}
+              },
+              "blank": {
+                "type": "boolean"
+              }
+            },
+            "description": "fill only when another field has (or lacks) a value"
+          },
+          "filled_by": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "node ids that produce this field"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "fields that must be filled first"
+          },
+          "inherits": {
+            "type": "string",
+            "description": "field id on the parent object this one copies"
+          },
+          "source_hint": {
+            "type": "string",
+            "description": "where the value comes from, in the team's words; stripped from client copies"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "attached",
+              "tested",
+              "live"
+            ]
+          }
+        }
+      }
+    },
+    "picklists": {
+      "type": "object",
+      "description": "named value lists; a field's options names one",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "definition": {
+                  "type": "string"
+                },
+                "examples": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "values_from": {
+            "type": "string",
+            "description": "a CSV next to the playbook with the full list"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "unknown": {
+            "type": "string",
+            "description": "the value used when nothing matches"
+          }
+        }
+      }
+    },
+    "lookups": {
+      "type": "object",
+      "description": "named from -> to tables; a formula method names one",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "rows_from": {
+            "type": "string"
+          },
+          "default": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -355,23 +631,39 @@
         },
         "fields": {
           "type": "array",
-          "description": "source: the columns each row arrives with; destination: the columns that land there",
+          "description": "source: the columns each row arrives with; destination: the columns that land there; items are registry field ids or inline {id, label, example}",
           "items": {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "a registry field id"
               },
-              "label": {
-                "type": "string"
-              },
-              "example": {
-                "type": "string"
+              {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "example": {
+                    "type": "string"
+                  },
+                  "write": {
+                    "enum": [
+                      "never",
+                      "if_blank",
+                      "always",
+                      "append"
+                    ]
+                  }
+                }
               }
-            }
+            ]
           }
         },
         "plain": {
@@ -388,6 +680,45 @@
             "type": "string"
           },
           "description": "message: the touches, in order"
+        },
+        "review": {
+          "type": "boolean",
+          "description": "destination: a person checks these rows before anything else happens"
+        },
+        "mode": {
+          "enum": [
+            "create",
+            "update",
+            "upsert"
+          ],
+          "description": "destination: how rows land in an existing system"
+        },
+        "match_on": {
+          "type": "string",
+          "description": "destination: the field that finds the existing record (update/upsert)"
+        },
+        "updates": {
+          "type": "string",
+          "description": "destination: the source node this one writes back to (a round trip)"
+        },
+        "fills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "signal: registry field ids this answer fills"
+        },
+        "picklist": {
+          "type": "string",
+          "description": "method: the picklist the answer must come from"
+        },
+        "lookup": {
+          "type": "string",
+          "description": "method (formula): the lookup table it applies"
+        },
+        "inherits": {
+          "type": "string",
+          "description": "method (formula): the parent-object field it copies"
         }
       }
     },

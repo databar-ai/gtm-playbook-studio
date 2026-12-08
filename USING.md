@@ -263,6 +263,23 @@ GTM Playbook Studio · runs on Databar", linking to the repo and to databar.ai. 
 every built page, published copies included. Set `"credit": false` in `brand.json`
 to remove it from your own deployment.
 
+## 19. Start from a field list (the Fields tab)
+
+Most briefs arrive as a sheet of fields: "fill these 25 HubSpot properties". Put the sheet into the playbook's field registry instead of folding it into card text:
+
+```bash
+./pb fields import brief/fields.csv playbooks/<id>.json --object company   # one row per field; header names matched by synonym
+./pb fields check playbooks/<id>.json                                       # what nothing fills, bad ids, picklist gaps
+./pb fields scaffold playbooks/<id>.json --into tbl_companies               # a signal and a method per unfilled field
+./pb fields export playbooks/<id>.json --out fields.csv                     # back to a sheet
+```
+
+`import` reads Field / Property name, Internal name, Type, Options, Example, Write rule, Condition, Source and Notes columns (pass `--map "My column=label"` for an odd header); an Options cell becomes a named picklist, a Condition like "Lead type is Advertiser" becomes a `when`, and ids read `<object>.<name>`. It never touches a field that already exists. `scaffold` guesses the method kind from the source hint (AI, data provider, formula, a person) and marks "copy from the company" fields as inherited. Then fix the words on the new cards and merge the signals one lookup answers together.
+
+The built page gets a **Fields** tab (the table icon next to Summary) when a playbook has fields: one row per field with its type, example, write rule, condition, the step that fills it (click it to jump to the card), what it needs, a cost per row once steps are attached, and the lists (picklists and lookups) underneath. Filter by object, inputs or outputs, "not filled"; search; Copy as CSV; click a write rule to change it, click a label, example or note to edit it. A signal or method card shows "N fields", and its panel lists them with a link into the tab filtered to that card. In the client view the source notes, status and cost columns are hidden.
+
+Questions sit beside assumptions: `questions[]` with `text`, `for` (client, team, both), `pins` (card, group or field ids), `default`, `status`. Open ones show as "Open questions" (engineer) or "We need you to decide" (client), the pinned card carries a `?`, and the Summary tab lists them across playbooks. A destination can carry `review: true` (a person checks every row that lands there), `mode` (create, update, upsert) with `match_on`, and `updates: <source id>` for a round trip; the compiler reads them as exporter settings.
+
 ## Edit in the page and bring it back
 
 Double-click any box to change its words (Enter saves, Escape cancels); the panel's "Edit text" opens label, plain sentence and detail. The gear (Settings) has scroll behaviour, where the panel sits, the canvas pattern (plain by default, dots or grid, kept per browser), colour palettes, title and description, the Databar status and the save buttons. On a Claude artifact with the `artifact` capability declared, "Save to this page" writes a new version for everyone with the link; otherwise edits stay in the browser and "Download JSON" keeps them. Back in the project: `pb pull <page.html or file.json> --into playbooks/<customer>` rewrites the playbook files and lists what changed.

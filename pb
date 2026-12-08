@@ -4,9 +4,12 @@
   pb new <id> [--dir <folder>] [--title "..."]     copy the template to <folder>/playbooks/<id>.json (default: ./playbooks)
   pb init-customer <name> [--root <folder>]       make <root>/<name>/{system.json, playbooks/, build/, README.md} (default root: ./playbooks)
   pb validate <file.json> [...]                    spec + critique rules; exit 1 on problems
-  pb build <system.json | playbook.json> [--engineer] [--out <file.html>]
-                                                   bundle the viewer; default out: build/<id>.html next to the input;
-                                                   stamps whether Databar is connected here and writes databar-status.json beside it
+  pb build <system.json | playbook.json> [--engineer] [--out <file.html>] [--databar mcp|cli|none]
+                                                   bundle the viewer; default out: build/<id>.html next to the input; writes the
+                                                   search line (<meta name="claude:search">) from the title and summary; stamps the
+                                                   Databar status: --databar says what the agent sees in its session (the script can
+                                                   only see this project's .mcp.json and PATH, so without the flag an absent
+                                                   connection is stamped "not checked", never "not connected"); prints layout facts
   pb pull <page.html | playbook.json> [--into <folder or playbook.json>] [--prefer page|file]
                                                    merge the edits made in a saved page (or a downloaded JSON) into the playbook files,
                                                    field by field; a field changed on both sides is reported and kept from the file
@@ -14,15 +17,37 @@
   pb status [<project>]                            print the Databar connection status as JSON
   pb log <system.json | playbook.json> "what changed" [--version 1.2]
                                                    append a dated entry to the version log shown in the summary view
+  pb outline <system.json | playbook.json> [...]  the playbook as indented text in reading order: source, each question with its
+                                                   ways, forks with branches, destinations, outcomes, then fields, lists, questions,
+                                                   risks; cards no arrow reaches are listed last. Read it instead of opening the page
   pb patterns                                      list the patterns (several parts drawn at once)
   pb pattern <name> <playbook.json> --id <prefix> [--set key=value ...] [--into <group id>]
                                                    drop a pattern into a playbook with consistent ids
+  pb apply <recipe.json> <playbook.json>           many patterns and raw parts in one call, checked together before anything is
+                                                   written: {"patterns": [{"pattern", "id", "set": {}, "into"}], "nodes": [], "edges": [],
+                                                   "stacks": [], "containers": [], "fields": [], "objects": [], "picklists": {},
+                                                   "lookups": {}, "questions": [], "risks": []}
   pb client-copy <playbook.json> [--out <file>] [--deny <words.txt>]
                                                    strip attach, parameters, notes, cost text; report words a client must not see
   pb check-client <file.json> [--deny <words.txt>] only the word check
   pb doctor [<project>]                            check python, tools, skill link, MCP entry, template
-  pb fetch <url> [...] [--out <folder>]           save a Google Doc (text), Sheet (one CSV per tab), Slides (text) or web page
-                                                   into <folder> (default ./brief); Google files must be shared "Anyone with the link"
+  pb fetch <url> [...] [--out <folder>] [--fill-down <n>]
+                                                   save a Google Doc (text), Sheet (one CSV per tab), Slides (text) or web page
+                                                   into <folder> (default ./brief); Google files must be shared "Anyone with the link";
+                                                   --fill-down n copies a blank cell in the first n columns from the row above (merged
+                                                   group cells); every save is listed in <folder>/manifest.json
+  pb fields import <sheet.csv> <playbook.json> [--object <id>] [--map col=key] [--dry-run]
+                                                   read a field list (a CRM setup sheet) into fields[]: one row per field, header
+                                                   names matched by synonym (Field / Property name, Type, Options, Example, Write rule,
+                                                   Condition, Source, Notes); options cells become picklists; existing ids are never touched
+  pb fields export <playbook.json> [--out f.csv]  the registry as a CSV, one row per field
+  pb fields check <playbook.json>                  only the registry rules (R1-R8): what nothing fills, bad ids, picklist gaps
+  pb fields scaffold <playbook.json> [--into <group>] [--kind ...] [--dry-run]
+                                                   one signal and one method per output field nothing fills yet, wired from the
+                                                   source into the group; placeholder words, fix them, merge signals one lookup answers
+  pb fetch --stdin --name <tab or title> [--out <folder>] [--fill-down <n>]
+                                                   save pasted rows or text (what you read in a browser or a connector) the same way:
+                                                   tab-separated or comma-separated lines become a CSV, anything else a .txt
 """
 import json, os, re, shutil, subprocess, sys, pathlib, datetime
 
@@ -99,9 +124,11 @@ def cmd_validate(args):
 
 
 def cmd_build(args):
-    if not args: die("pb build <system.json|playbook.json> [--engineer] [--out file.html]")
+    if not args: die("pb build <system.json|playbook.json> [--engineer] [--out file.html] [--databar mcp|cli|none]")
     mode = "engineer" if flag(args, "--engineer") else "client"
     out = opt(args, "--out")
+    seen = opt(args, "--databar")
+    if seen is not None and seen not in ("mcp", "cli", "none"): die("--databar takes mcp, cli or none: what the agent sees in its own session")
     src = pathlib.Path(args[0]).resolve()
     if not src.exists(): die(f"not found: {src}")
     data = json.load(open(src))
@@ -111,14 +138,52 @@ def cmd_build(args):
         (base / "build").mkdir(exist_ok=True)
         out = base / "build" / f"{data.get('id') or src.stem}.html"
     status = databar_status(src.parent)
-    stamp = {k: status[k] for k in ("connected", "via", "checked")}  # never the local project path: the page may be shared
+    now = status["checked"]
+    if seen is not None:
+        # the agent knows its session (MCP tools present, CLI on PATH, or neither); the script cannot see user-level connections
+        stamp = {"connected": seen != "none", "via": {"mcp": "MCP", "cli": "CLI"}.get(seen), "checked": now}
+    elif status["connected"]:
+        stamp = {"connected": True, "via": status["via"], "checked": now}
+    else:
+        # nothing found in this project's .mcp.json or on PATH, which proves nothing about a user-level MCP or an app connector
+        stamp = {"connected": None, "via": None, "checked": now}
     argv = [str(out)] + (["--system", str(src)] if is_system else [str(src)]) + ["--mode", mode, "--databar-status", json.dumps(stamp)]
     rc = run_tool("build-artifact.py", argv)
     if rc == 0:
         (pathlib.Path(out).parent / "databar-status.json").write_text(json.dumps(stamp) + "\n")
-        print(f"databar: {'connected via ' + status['via'] if status['connected'] else 'not connected'} (stamped into the page)")
+        word = "not checked (pass --databar mcp|cli|none with what your session has)" if stamp["connected"] is None else ("connected via " + stamp["via"] if stamp["connected"] else "not connected")
+        print(f"databar: {word} (stamped into the page)")
+        for line in layout_facts(data, src): print("layout: " + line)
         print(f"open it: file://{pathlib.Path(out).resolve()}")
     sys.exit(rc)
+
+
+def _books_of(data, src):
+    if str(data.get("spec", "")).startswith("system/"):
+        out = []
+        for p in data.get("playbooks", []):
+            f = src.parent / (p if isinstance(p, str) else p["file"])
+            try: out.append(json.load(open(f)))
+            except Exception: pass
+        return out
+    return [data]
+
+
+def layout_facts(data, src):
+    """Plain facts an agent can read without a browser: cards per tab, the biggest group, groups worth splitting."""
+    lines = []
+    for pb in _books_of(data, src):
+        nodes = pb.get("nodes", []); conts = pb.get("containers", []) or []
+        sizes = sorted(((len(c.get("holds", [])), c.get("label", c.get("id"))) for c in conts), reverse=True)
+        big = [f"{lab} ({n} cards)" for n, lab in sizes if n > 12]
+        line = f"{pb.get('title', pb.get('id'))}: {len(nodes)} cards, {len(pb.get('edges', []))} arrows, {len(conts)} groups, {len(pb.get('stacks', []) or [])} stacks"
+        if sizes: line += f"; biggest group {sizes[0][1]} with {sizes[0][0]} cards"
+        if big: line += "; consider splitting " + ", ".join(big)
+        if pb.get("fields"): line += f"; {len(pb['fields'])} fields in the registry (Fields tab)"
+        q = [x for x in pb.get("questions", []) or [] if (x.get("status") or "open") == "open"]
+        if q: line += f"; {len(q)} open question(s)"
+        lines.append(line)
+    return lines
 
 
 def project_root(start):
@@ -152,11 +217,19 @@ SYSTEM_KEYS = ("title", "description", "summary", "references", "changelog")
 TEXT_KEYS = ("title", "goal", "label", "plain", "detail", "answer", "example", "client", "palette", "brief")
 
 
+def _by_id(pb, parts):
+    """nodes.<id>.<key>, containers.<id>.<key>, questions.<id>.<key>, fields.<id>.<key> (a field id may itself contain dots)."""
+    if parts[0] in ("nodes", "containers", "questions", "fields", "objects") and len(parts) >= 3:
+        iid = ".".join(parts[1:-1])
+        return next((x for x in pb.get(parts[0], []) or [] if isinstance(x, dict) and x.get("id") == iid), None), parts[-1]
+    return None, None
+
+
 def get_path(pb, path):
     parts = path.split(".")
-    if parts[0] in ("nodes", "containers") and len(parts) == 3:
-        item = next((x for x in pb.get(parts[0], []) if x.get("id") == parts[1]), None)
-        return (item.get(parts[2]) if item else None), item is not None
+    item, key = _by_id(pb, parts)
+    if key is not None:
+        return (item.get(key) if item else None), item is not None
     cur = pb
     for k in parts:
         if not isinstance(cur, dict) or k not in cur: return None, True
@@ -166,11 +239,11 @@ def get_path(pb, path):
 
 def set_path(pb, path, value):
     parts = path.split(".")
-    if parts[0] in ("nodes", "containers") and len(parts) == 3:
-        item = next((x for x in pb.get(parts[0], []) if x.get("id") == parts[1]), None)
+    item, key = _by_id(pb, parts)
+    if key is not None:
         if item is None: return False
-        if value in (None, "", []): item.pop(parts[2], None)
-        else: item[parts[2]] = value
+        if value in (None, "", []): item.pop(key, None)
+        else: item[key] = value
         return True
     cur = pb
     for k in parts[:-1]:
@@ -269,7 +342,7 @@ def cmd_pull(args):
             before = target
             target_path.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
             changes = []
-            for k in ("title", "goal", "palette", "brief", "assumptions", "risks", "client"):
+            for k in ("title", "goal", "palette", "brief", "assumptions", "risks", "client", "questions", "fields"):
                 if not same(before.get(k), pb.get(k)): changes.append(k)
             bn = {n["id"]: n for n in before.get("nodes", [])}
             for n in pb.get("nodes", []):
@@ -292,7 +365,7 @@ def load_deny(path):
 
 
 VISIBLE_KEYS = {"title", "label", "detail", "plain", "goal", "brief", "summary", "headline", "text", "answer", "example",
-                "criteria", "description", "notes", "sequence", "branches", "assumptions"}
+                "criteria", "description", "notes", "sequence", "branches", "assumptions", "default", "definition", "comment", "format"}
 
 
 def visible_text(obj, key=None, out=None):
@@ -368,6 +441,12 @@ def cmd_client_copy(args):
     for st in (pb.get("storyline") or {}).get("steps", []):
         st["focus"] = [f for f in st.get("focus", []) if f in keep_ids]
     pb["risks"] = [r for r in pb.get("risks", []) if not any(w in r.get("text", "").lower() for w in MECHANIC_WORDS)]
+    # questions for the team stay inside; the client sees only what they must decide
+    if pb.get("questions"): pb["questions"] = [q for q in pb["questions"] if (q.get("for") or "client") != "team"]
+    # the field registry travels, minus what names a provider or a cost
+    for f in pb.get("fields", []) or []:
+        for k in ("source_hint", "crm_name", "status"): f.pop(k, None)
+    pb.pop("lookups", None) if any("provider" in json.dumps(v).lower() for v in (pb.get("lookups") or {}).values()) else None
     pb.pop("platform", None)
     out = pathlib.Path(out) if out else src.with_name(src.stem + ".client.json")
     out.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
@@ -390,7 +469,7 @@ def cmd_doctor(args):
     print("GTM Playbook Studio doctor")
     v = sys.version_info
     line(f"python {v.major}.{v.minor}", v >= (3, 9), "needs 3.9+")
-    for t in ("validate.py", "build-artifact.py", "compile-databar.py"):
+    for t in ("validate.py", "build-artifact.py", "compile-databar.py", "outline.py"):
         line(f"tools/{t}", (TOOLS / t).exists())
     line("index.html (viewer)", (ROOT / "index.html").exists())
     line("playbooks/_template.json", TEMPLATE.exists())
@@ -453,6 +532,57 @@ def fill(value, ctx):
     return value
 
 
+PART_LISTS = ("nodes", "edges", "stacks", "fields", "objects", "questions", "risks", "containers")
+PART_MAPS = ("picklists", "lookups")
+
+
+def expand_pattern(pats, name, prefix, sets):
+    """One pattern with its parameters filled in. Returns ({part: [...] or {...}}, [errors])."""
+    errs = []
+    if name not in pats: return {}, [f"unknown pattern {name}; ./pb patterns lists them"]
+    if not prefix or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", prefix): return {}, [f"pattern {name}: id prefix is required: lowercase letters, digits, - or _"]
+    pat = pats[name]
+    ctx = dict(pat.get("defaults", {})); ctx.update(sets or {}); ctx["id"] = prefix
+    missing = [prm["id"] for prm in pat.get("params", []) if prm["id"] not in ctx]
+    if missing:
+        errs.append(f"pattern {name} (id {prefix}) missing: " + ", ".join(f"{m}=\"...\"" for m in missing) + "\n" + "\n".join(f"    {prm['id']}: {prm.get('label','')}  e.g. {prm.get('example','')}" for prm in pat.get("params", []) if prm["id"] in missing))
+        return {}, errs
+    out = {k: fill(pat.get(k, []), ctx) for k in PART_LISTS if pat.get(k)}
+    for k in PART_MAPS:
+        if pat.get(k): out[k] = fill(pat[k], ctx)
+    return out, errs
+
+
+def merge_parts(pb, parts, into=None):
+    """Add expanded parts to a playbook in memory. Returns (added ids, dangling edge ends, errors). Nothing is overwritten."""
+    errs, added = [], []
+    have = {n["id"] for n in pb.get("nodes", [])}
+    new_nodes = parts.get("nodes", [])
+    clash = [n["id"] for n in new_nodes if n["id"] in have]
+    if clash: errs.append("these card ids already exist: " + ", ".join(clash))
+    dup = [i for i in {n["id"] for n in new_nodes} if sum(1 for n in new_nodes if n["id"] == i) > 1]
+    if dup: errs.append("the same card id appears twice in what is being added: " + ", ".join(sorted(dup)))
+    for k in ("stacks", "containers", "objects", "fields", "questions"):
+        have_k = {x.get("id") for x in (pb.get(k) or [])}
+        c2 = [x.get("id") for x in parts.get(k, []) if x.get("id") in have_k]
+        if c2: errs.append(f"these {k} ids already exist: " + ", ".join(map(str, c2)))
+    for k in PART_MAPS:
+        c3 = [i for i in (parts.get(k) or {}) if i in (pb.get(k) or {})]
+        if c3: errs.append(f"these {k} already exist: " + ", ".join(c3))
+    if into and not any(c.get("id") == into for c in pb.get("containers", []) + parts.get("containers", [])): errs.append(f"no group with id {into}")
+    if errs: return added, [], errs
+    for k in PART_LISTS:
+        if parts.get(k): pb.setdefault(k, []).extend(parts[k]); added += [x.get("id") for x in parts[k] if isinstance(x, dict) and x.get("id")]
+    for k in PART_MAPS:
+        if parts.get(k): pb.setdefault(k, {}).update(parts[k]); added += list(parts[k].keys())
+    known = have | {n["id"] for n in new_nodes}
+    dangling = sorted({e[k] for e in parts.get("edges", []) for k in ("from", "to") if e.get(k) not in known})
+    if into:
+        c = next((c for c in pb.get("containers", []) if c.get("id") == into), None)
+        c.setdefault("holds", []).extend([n["id"] for n in new_nodes if n["type"] not in ("outcome", "note")])
+    return added, dangling, errs
+
+
 def cmd_pattern(args):
     if len(args) < 2: die("pb pattern <name> <playbook.json> --id <prefix> [--set key=value ...] [--into <group id>]")
     sets = {}
@@ -462,32 +592,50 @@ def cmd_pattern(args):
         k, v = kv.split("=", 1); sets[k] = v
     prefix = opt(args, "--id"); into = opt(args, "--into")
     name, path = args[0], pathlib.Path(args[1])
-    pats = load_patterns()
-    if name not in pats: die(f"unknown pattern {name}; ./pb patterns lists them")
-    if not prefix or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", prefix): die("--id <prefix> is required: lowercase letters, digits, - or _")
-    pat = pats[name]
-    ctx = dict(pat.get("defaults", {})); ctx.update(sets); ctx["id"] = prefix
-    missing = [prm["id"] for prm in pat.get("params", []) if prm["id"] not in ctx]
-    if missing:
-        die("missing: " + ", ".join(f"--set {m}=\"...\"" for m in missing) + "\n" + "\n".join(f"  {prm['id']}: {prm.get('label','')}  e.g. {prm.get('example','')}" for prm in pat.get("params", []) if prm["id"] in missing))
+    parts, errs = expand_pattern(load_patterns(), name, prefix, sets)
+    if errs: die("\n".join(errs))
     pb = json.load(open(path))
-    nodes = fill(pat.get("nodes", []), ctx); edges = fill(pat.get("edges", []), ctx)
-    have = {n["id"] for n in pb.get("nodes", [])}
-    clash = [n["id"] for n in nodes if n["id"] in have]
-    if clash: die(f"these ids already exist in {path.name}: {', '.join(clash)}; pick another --id")
-    pb.setdefault("nodes", []).extend(nodes); pb.setdefault("edges", []).extend(edges)
-    stks = fill(pat.get("stacks", []), ctx)
-    if stks: pb.setdefault("stacks", []).extend(stks)
-    known = have | {n["id"] for n in nodes}
-    dangling = sorted({e[k] for e in edges for k in ("from", "to") if e[k] not in known})
-    if into:
-        c = next((c for c in pb.get("containers", []) if c.get("id") == into), None)
-        if not c: die(f"no group with id {into} in {path.name}")
-        c.setdefault("holds", []).extend([n["id"] for n in nodes if n["type"] not in ("outcome", "note")])
+    added, dangling, errs = merge_parts(pb, parts, into)
+    if errs: die("\n".join(f"{path.name}: {e}" for e in errs) + "; pick another --id")
     path.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
-    print(f"added to {path}: " + ", ".join(n["id"] for n in nodes) + (f" (into {into})" if into else ""))
+    print(f"added to {path}: " + ", ".join(added) + (f" (into {into})" if into else ""))
     if dangling: print("these arrows point at ids that do not exist yet, add those cards or fix the --set values: " + ", ".join(dangling))
     print(f"next: ./pb validate {path}")
+
+
+def cmd_apply(args):
+    """Many patterns and raw parts from one recipe file, checked together, written once."""
+    if len(args) < 2: die("pb apply <recipe.json> <playbook.json>")
+    rpath, path = pathlib.Path(args[0]), pathlib.Path(args[1])
+    recipe = json.load(open(rpath)); pb = json.load(open(path))
+    pats = load_patterns()
+    errs, steps = [], []
+    # raw parts go first so a pattern's `into` can name a group the same recipe creates
+    raw = {k: recipe[k] for k in PART_LISTS + PART_MAPS if recipe.get(k)}
+    if raw: steps.append(("raw parts", raw, recipe.get("into")))
+    for i, p in enumerate(recipe.get("patterns", []) or []):
+        parts, e = expand_pattern(pats, p.get("pattern", ""), p.get("id", ""), p.get("set") or {})
+        if e: errs += [f"patterns[{i}]: {x}" for x in e]; continue
+        steps.append((f"{p.get('pattern')} ({p.get('id')})", parts, p.get("into")))
+    if not steps and not errs: die(f"{rpath.name}: nothing to apply (no patterns, nodes, edges, fields …)")
+    # dry run on a copy so one bad entry stops the whole recipe before the file changes
+    trial = json.loads(json.dumps(pb)); report = []; dangling_all = set()
+    for label, parts, into in steps:
+        added, dangling, e = merge_parts(trial, parts, into)
+        if e: errs += [f"{label}: {x}" for x in e]
+        else: report.append(f"  {label}: " + ", ".join(added) + (f" (into {into})" if into else "")); dangling_all |= set(dangling)
+    if errs: die(f"{rpath.name}: nothing written, fix these first:\n" + "\n".join("  " + x for x in errs))
+    known = {n["id"] for n in trial.get("nodes", [])}
+    dangling_all = sorted(d for d in dangling_all if d not in known)
+    path.write_text(json.dumps(trial, indent=2, ensure_ascii=False) + "\n")
+    print(f"applied {rpath.name} to {path}:\n" + "\n".join(report))
+    if dangling_all: print("these arrows point at ids that do not exist: " + ", ".join(dangling_all))
+    print(f"next: ./pb validate {path} && ./pb outline {path}")
+
+
+def cmd_outline(args):
+    if not args: die("pb outline <system.json | playbook.json> [...]")
+    sys.exit(run_tool("outline.py", args))
 
 
 def cmd_log(args):
@@ -628,21 +776,380 @@ def fetch_one(url, out_dir):
     return saved
 
 
+def _fill_down(path, ncols):
+    """Merged group cells arrive as blanks under the first row of the group: copy the value down in the first ncols columns."""
+    import csv
+    rows = list(csv.reader(open(path, newline="", encoding="utf-8")))
+    last = {}
+    for r in rows[1:]:
+        for i in range(min(ncols, len(r))):
+            if r[i].strip(): last[i] = r[i]
+            elif i in last: r[i] = last[i]
+    with open(path, "w", newline="", encoding="utf-8") as f: csv.writer(f).writerows(rows)
+
+
+def _manifest_add(out_dir, path, source, kind):
+    """brief/manifest.json: every file saved here, where it came from, how many rows, when. The playbook's references can cite it."""
+    import csv
+    mf = out_dir / "manifest.json"
+    try: data = json.load(open(mf))
+    except Exception: data = {"files": []}
+    rows = None
+    if path.suffix == ".csv":
+        try: rows = max(0, sum(1 for _ in csv.reader(open(path, newline="", encoding="utf-8"))) - 1)
+        except Exception: rows = None
+    entry = {"file": path.name, "source": source, "kind": kind, "saved_at": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()}
+    if rows is not None: entry["rows"] = rows
+    data["files"] = [e for e in data.get("files", []) if e.get("file") != path.name] + [entry]
+    data["updated"] = entry["saved_at"]
+    mf.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+
+def _save_stdin(out_dir, name):
+    """Rows or text an agent read some other way (a browser, a Drive connector, a paste), saved in the same brief layout."""
+    import csv, io
+    text = sys.stdin.read().replace("\r\n", "\n").strip("\n")
+    if not text.strip(): die("nothing on stdin")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    lines = [l for l in text.split("\n") if l.strip()]
+    tabs = sum(1 for l in lines if "\t" in l); commas = sum(1 for l in lines if "," in l)
+    base = _slug(name)
+    if tabs >= max(2, len(lines) * 0.6):
+        grid = [l.split("\t") for l in text.split("\n")]
+        path = out_dir / f"{base}.csv"
+        with open(path, "w", newline="", encoding="utf-8") as f: csv.writer(f).writerows(grid)
+        return path, f"pasted table \"{name}\" ({len(grid)} rows, tab-separated)", grid[:3]
+    if name.lower().endswith(".csv") or (commas >= max(2, len(lines) * 0.8) and len({l.count(",") for l in lines[:5]}) <= 2):
+        grid = list(csv.reader(io.StringIO(text)))
+        path = out_dir / f"{base.replace('-csv', '')}.csv"
+        with open(path, "w", newline="", encoding="utf-8") as f: csv.writer(f).writerows(grid)
+        return path, f"pasted table \"{name}\" ({len(grid)} rows)", grid[:3]
+    path = out_dir / f"{base}.txt"
+    path.write_text(text + "\n", encoding="utf-8")
+    return path, f"pasted text \"{name}\"", lines[:3]
+
+
 def cmd_fetch(args):
     out_dir = pathlib.Path(opt(args, "--out", "brief"))
-    if not args: die("usage: pb fetch <url> [...] [--out <folder>]")
+    fill = opt(args, "--fill-down")
+    if fill is not None and not fill.isdigit(): die("--fill-down takes a number of leading columns, e.g. --fill-down 1")
+    use_stdin = flag(args, "--stdin"); name = opt(args, "--name")
+    if use_stdin:
+        if not name: die("pb fetch --stdin needs --name <tab or title> so the file has a name")
+        path, kind, preview = _save_stdin(out_dir, name)
+        if fill and path.suffix == ".csv": _fill_down(path, int(fill))
+        _manifest_add(out_dir, path, "pasted", kind)
+        print(f"saved {path}  ({kind})")
+        for line in preview: print(f"    {(', '.join(line) if isinstance(line, list) else line)[:160]}")
+        print(f"listed in {out_dir / 'manifest.json'}")
+        return
+    if not args: die("usage: pb fetch <url> [...] [--out <folder>] [--fill-down <n>]   or   pb fetch --stdin --name <tab> [--out <folder>]")
     for url in args:
         for path, kind, preview in fetch_one(url, out_dir):
+            if fill and path.suffix == ".csv": _fill_down(path, int(fill))
+            _manifest_add(out_dir, path, url, kind)
             print(f"saved {path}  ({kind})")
             for line in preview:
                 line = ", ".join(line) if isinstance(line, list) else line
                 print(f"    {line[:160]}")
+    print(f"listed in {out_dir / 'manifest.json'}")
     print(f"\nnext: read the saved file(s), write the brief, and add the link to system.json references as {{\"title\": ..., \"url\": \"{args[0]}\", \"note\": \"the source sheet/doc\"}}")
 
 
+
+# ---- pb fields: the registry from and to a sheet ----
+HEADER_KEYS = {
+    "id": ("id", "field id", "key", "field key"),
+    "label": ("field", "field name", "name", "label", "property", "property name", "column", "column name", "attribute"),
+    "crm_name": ("internal name", "crm name", "api name", "hubspot name", "salesforce name", "internal", "slug", "internal value"),
+    "object": ("object", "entity", "record", "record type", "table", "group", "section", "tab"),
+    "type": ("type", "field type", "data type", "format"),
+    "options": ("options", "picklist", "values", "allowed values", "list", "choices", "dropdown values", "picklist values"),
+    "example": ("example", "sample", "e.g.", "example value", "sample value"),
+    "role": ("role", "direction", "in/out", "input/output"),
+    "write": ("write", "write rule", "overwrite", "update rule", "fill rule", "overwrite?", "rule"),
+    "when": ("when", "condition", "only when", "applies when", "if"),
+    "source_hint": ("source", "source hint", "where from", "data source", "provider", "how to fill", "logic", "fill logic", "how", "method", "enrichment"),
+    "comment": ("comment", "comments", "notes", "note", "description", "definition", "meaning", "what it means"),
+    "status": ("status",),
+    "needs": ("needs", "depends on", "requires", "dependencies"),
+}
+TYPE_WORDS = [(r"multi.?line|long text|rich text|textarea|paragraph|free text|string", "text"), (r"multi|checkboxes|multiple", "multi_picklist"), (r"dropdown|select|picklist|enum|single.?select|list|category|radio", "picklist"), (r"bool|yes.?no|checkbox|true.?false|flag", "bool"),
+              (r"currency|money|amount|revenue|\$", "currency"), (r"number|numeric|int|float|count|score|percent", "number"), (r"date|time", "date"), (r"url|link|website|domain", "url"), (r"e-?mail", "email"), (r"phone|tel", "phone")]
+WRITE_WORDS_IN = [(r"never|read.?only|do not|don't|no\b", "never"), (r"append|add to|multi", "append"), (r"always|overwrite|replace|refresh", "always"), (r"blank|empty|missing|only if|fill", "if_blank")]
+
+def _slug_(text):
+    return re.sub(r"[^a-z0-9]+", "_", (text or "").lower()).strip("_")[:50] or "field"
+
+def _norm_type(t):
+    t = (t or "").strip().lower()
+    if not t: return None
+    if t in ("text", "number", "currency", "date", "url", "email", "phone", "picklist", "multi_picklist", "bool"): return t
+    for pat, out in TYPE_WORDS:
+        if re.search(pat, t): return out
+    return "text"
+
+def _norm_write(w):
+    w = (w or "").strip().lower()
+    if not w: return None
+    if w in ("never", "if_blank", "always", "append"): return w
+    for pat, out in WRITE_WORDS_IN:
+        if re.search(pat, w): return out
+    return None
+
+def _split_values(s):
+    parts = [p.strip().strip('"\'') for p in re.split(r"\s*(?:\n|;|\||,|\bor\b)\s*", s or "") if p.strip()]
+    return [p for p in parts if p]
+
+def _parse_when(text, labels):
+    """'Lead type is Advertiser', 'if Industry in SaaS, Fintech', 'Website is blank' -> when{}; None when it cannot be read."""
+    t = (text or "").strip().rstrip(".")
+    if not t: return None
+    m = re.match(r"(?i)^(?:if|when|only when|only if)\s+(.*)$", t); t = m.group(1) if m else t
+    def fid(name):
+        return labels.get(name.strip().strip('"\'').lower())
+    for pat, build in [
+        (r"(?i)^(.+?)\s+(?:is|=|==)\s+(?:blank|empty|missing)$", lambda m: {"field": fid(m.group(1)), "blank": True}),
+        (r"(?i)^(.+?)\s+(?:is set|is filled|is present|is not blank|is not empty|!=\s*\"\"|exists)$", lambda m: {"field": fid(m.group(1)), "blank": False}),
+        (r"(?i)^(.+?)\s+(?:is not|isn't|not in|!=|<>)\s+(.+)$", lambda m: {"field": fid(m.group(1)), "not_in": _split_values(m.group(2))}),
+        (r"(?i)^(.+?)\s+(?:is|=|==|in|equals|is one of|one of)\s+(.+)$", lambda m: {"field": fid(m.group(1)), "in": _split_values(m.group(2))}),
+    ]:
+        m = re.match(pat, t)
+        if m:
+            w = build(m)
+            if w.get("field"): return w
+    return None
+
+def _header_map(headers, overrides):
+    """column name -> field key, by the HEADER_KEYS synonyms, then --map col=key overrides."""
+    out, used = {}, set()
+    for h in headers:
+        hl = re.sub(r"\s+", " ", (h or "").strip().lower().replace("_", " "))
+        for key, names in HEADER_KEYS.items():
+            if key in used: continue
+            if hl in names: out[h] = key; used.add(key); break
+    for col, key in overrides.items():
+        if key not in HEADER_KEYS: die(f"--map {col}={key}: key must be one of {', '.join(HEADER_KEYS)}")
+        out[col] = key
+    return out
+
+def _load_pb(path):
+    try: return json.load(open(path))
+    except FileNotFoundError: die(f"{path}: no such playbook")
+
+def _save_pb(path, pb):
+    pathlib.Path(path).write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
+
+def _fields_import(args):
+    import csv
+    dry = flag(args, "--dry-run"); obj_opt = opt(args, "--object"); overrides = {}
+    while "--map" in args:
+        v = opt(args, "--map"); col, _, key = v.partition("=")
+        if not key: die("--map takes col=key, e.g. --map \"Property name=label\"")
+        overrides[col] = key
+    if len(args) < 2: die("pb fields import <sheet.csv> <playbook.json> [--object <id>] [--map col=key ...] [--dry-run]")
+    csv_path, path = args[0], args[1]
+    try: rows = list(csv.DictReader(open(csv_path, newline="", encoding="utf-8-sig")))
+    except FileNotFoundError: die(f"{csv_path}: no such file")
+    if not rows: die(f"{csv_path}: no rows under the header")
+    headers = list(rows[0].keys()); hm = _header_map(headers, overrides)
+    keys = set(hm.values())
+    if "label" not in keys and "crm_name" not in keys and "id" not in keys:
+        die(f"{csv_path}: cannot tell which column names the field. Headers: {', '.join(h for h in headers if h)}\n       pass --map \"<column>=label\"")
+    pb = _load_pb(path)
+    fields = pb.setdefault("fields", []); objects = pb.setdefault("objects", []); pls = pb.setdefault("picklists", {})
+    have = {f.get("id") for f in fields if isinstance(f, dict)}
+    added, skipped, new_pls, blank, conds_text = [], [], [], 0, []
+    last_obj = None
+    for r in rows:
+        g = {hm[h]: (r.get(h) or "").strip() for h in headers if h in hm}
+        label = g.get("label") or g.get("crm_name") or g.get("id")
+        if not label: blank += 1; continue
+        obj = obj_opt or g.get("object") or last_obj or "record"
+        obj = _slug_(obj); last_obj = obj
+        fid = g.get("id") or f"{obj}.{_slug_(g.get('crm_name') or label)}"
+        if "." not in fid: fid = f"{obj}.{fid}"
+        if fid in have: skipped.append(fid); continue
+        f = {"id": fid, "object": obj, "label": label}
+        if g.get("crm_name"): f["crm_name"] = g["crm_name"]
+        t = _norm_type(g.get("type"))
+        if t: f["type"] = t
+        if g.get("example"): f["example"] = g["example"]
+        role = (g.get("role") or "").lower()
+        if role.startswith("in") or role in ("given", "source", "provided"): f["role"] = "input"
+        elif role.startswith("out"): f["role"] = "output"
+        elif role == "both": f["role"] = "both"
+        w = _norm_write(g.get("write"))
+        if w: f["write"] = w
+        if w == "never" and "role" not in f: f["role"] = "input"
+        if g.get("options"):
+            vals = _split_values(g["options"])
+            if len(vals) == 1 and vals[0] in pls: f["options"] = vals[0]
+            elif vals:
+                pid = _slug_(label); n = 2
+                while pid in pls and pid not in new_pls: pid = f"{_slug_(label)}_{n}"; n += 1
+                if pid not in pls: pls[pid] = {"label": label, "values": [{"value": v} for v in vals]}; new_pls.append(pid)
+                f["options"] = pid
+                if f.get("type") not in ("picklist", "multi_picklist"): f["type"] = "picklist"
+            if f.get("type") in ("picklist", "multi_picklist") and "options" not in f: pass
+        if g.get("source_hint"): f["source_hint"] = g["source_hint"]
+        if g.get("comment"): f["comment"] = g["comment"]
+        if g.get("status") and g["status"].lower() in ("planned", "attached", "tested", "live"): f["status"] = g["status"].lower()
+        if g.get("when"): f["_when_text"] = g["when"]
+        if g.get("needs"): f["_needs_text"] = g["needs"]
+        fields.append(f); have.add(fid); added.append(f)
+    # second pass: conditions and needs name other fields by label, which may come later in the sheet
+    labels = {}
+    for f in fields:
+        if not isinstance(f, dict): continue
+        for k in ("label", "crm_name", "id"):
+            if f.get(k): labels.setdefault(str(f[k]).lower(), f["id"])
+        if "." in f["id"]: labels.setdefault(f["id"].split(".", 1)[1].replace("_", " "), f["id"])
+    for f in added:
+        wt = f.pop("_when_text", None)
+        if wt:
+            w = _parse_when(wt, labels)
+            if w: f["when"] = w
+            else: f["comment"] = (f.get("comment", "") + (" " if f.get("comment") else "") + f"Condition: {wt}").strip(); conds_text.append(f"{f['id']}: {wt}")
+        nt = f.pop("_needs_text", None)
+        if nt:
+            ids = [labels.get(x.lower()) for x in _split_values(nt)]
+            if all(ids): f["needs"] = ids
+            else: f["comment"] = (f.get("comment", "") + (" " if f.get("comment") else "") + f"Needs: {nt}").strip()
+    for oid in sorted({f["object"] for f in added}):
+        if not any(o.get("id") == oid for o in objects): objects.append({"id": oid, "label": oid.replace("_", " ").capitalize()})
+    unmapped = [h for h in headers if h and h not in hm]
+    print(f"{'would add' if dry else 'added'} {len(added)} field(s) to {path}" + (f", skipped {len(skipped)} already there" if skipped else "") + (f", {blank} row(s) with no name" if blank else ""))
+    print("  columns read as: " + ", ".join(f"{h} → {k}" for h, k in hm.items()))
+    if unmapped: print("  columns not used: " + ", ".join(unmapped) + "   (pass --map \"<column>=<key>\" to use one)")
+    if new_pls: print("  picklists made from the options column: " + ", ".join(new_pls))
+    if conds_text: print("  conditions I could not read, kept as comments:\n    " + "\n    ".join(conds_text))
+    objs = sorted({f["object"] for f in added})
+    if objs: print("  objects: " + ", ".join(objs))
+    if dry: return
+    _save_pb(path, pb)
+    print(f"next: ./pb fields check {path}   then   ./pb fields scaffold {path} --into <group>   for the fields nothing fills yet")
+
+def _fields_export(args):
+    import csv, io
+    out = opt(args, "--out")
+    if not args: die("pb fields export <playbook.json> [--out fields.csv]")
+    pb = _load_pb(args[0]); fields = [f for f in pb.get("fields") or [] if isinstance(f, dict)]
+    cols = ["object", "id", "label", "crm_name", "type", "options", "example", "role", "write", "when", "filled_by", "needs", "inherits", "source_hint", "status", "comment"]
+    def when_text(w):
+        if not w: return ""
+        if w.get("blank") is True: return f"{w['field']} is blank"
+        if w.get("blank") is False: return f"{w['field']} is set"
+        if w.get("in"): return f"{w['field']} in {', '.join(map(str, w['in']))}"
+        if w.get("not_in"): return f"{w['field']} not in {', '.join(map(str, w['not_in']))}"
+        return w.get("field", "")
+    buf = io.StringIO(); wr = csv.writer(buf); wr.writerow(cols)
+    for f in fields:
+        fb = f.get("filled_by"); fb = fb if isinstance(fb, list) else ([fb] if fb else [])
+        wr.writerow([f.get("object") or (f["id"].split(".")[0] if "." in f["id"] else ""), f["id"], f.get("label", ""), f.get("crm_name", ""), f.get("type", ""), f.get("options", ""), f.get("example", ""),
+                     f.get("role", ""), f.get("write", ""), when_text(f.get("when")), "; ".join(fb), "; ".join(f.get("needs") or []), f.get("inherits", ""), f.get("source_hint", ""), f.get("status", ""), f.get("comment", "")])
+    if out: pathlib.Path(out).write_text(buf.getvalue()); print(f"wrote {len(fields)} field(s) to {out}")
+    else: sys.stdout.write(buf.getvalue())
+
+def _fields_check(args):
+    if not args: die("pb fields check <playbook.json>")
+    sys.path.insert(0, str(TOOLS)); import validate as V
+    pb = _load_pb(args[0]); ids = {n["id"]: n for n in pb.get("nodes", []) if isinstance(n, dict) and n.get("id")}
+    probs = V.validate_registry(pb, ids, str(pathlib.Path(args[0]).resolve().parent))
+    notes = [x for x in V.notes(pb) if x.startswith(("R8", "registry"))]
+    fields = [f for f in pb.get("fields") or [] if isinstance(f, dict)]
+    if not fields: print(f"{args[0]}: no fields[] yet"); return
+    for x in probs: print("  - " + x)
+    for x in notes: print("  note: " + x)
+    print(f"{args[0]}: {len(fields)} field(s), {len(probs)} problem(s)")
+    sys.exit(1 if probs else 0)
+
+def _fields_scaffold(args):
+    """One signal and one method per output field nothing fills yet, wired from the source into a group; the words are placeholders to fix."""
+    dry = flag(args, "--dry-run"); into = opt(args, "--into"); kind_opt = opt(args, "--kind")
+    if not args: die("pb fields scaffold <playbook.json> [--into <group id>] [--kind ai|database|formula|human|scraper] [--dry-run]")
+    path = args[0]; pb = _load_pb(path)
+    sys.path.insert(0, str(TOOLS)); import validate as V
+    ids = {n["id"]: n for n in pb.get("nodes", []) if isinstance(n, dict) and n.get("id")}
+    fields = [f for f in pb.get("fields") or [] if isinstance(f, dict) and f.get("id")]
+    if not fields: die(f"{path}: no fields[]; run pb fields import first")
+    filled = set()
+    for f in fields:
+        fb = f.get("filled_by"); fb = fb if isinstance(fb, list) else ([fb] if fb else [])
+        if fb or f.get("inherits"): filled.add(f["id"])
+    for n in ids.values():
+        for fid in n.get("fills") or []: filled.add(fid)
+    for lk in (pb.get("lookups") or {}).values():
+        if (lk or {}).get("to"): filled.add(lk["to"])
+    todo = [f for f in fields if (f.get("role") or "output") != "input" and (f.get("write") or "if_blank") != "never" and f["id"] not in filled]
+    if not todo: print(f"{path}: every output field is already filled by something"); return
+    cont = None
+    if into:
+        cont = next((c for c in pb.get("containers", []) if c.get("id") == into), None)
+        if not cont: die(f"--into {into}: no group with that id (groups: {', '.join(c.get('id', '?') for c in pb.get('containers', []))})")
+    src = next((n for n in pb["nodes"] if n.get("type") == "source" and (not cont or n["id"] in cont.get("holds", []))), None) or next((n for n in pb["nodes"] if n.get("type") == "source"), None)
+    dests = [n for n in pb["nodes"] if n.get("type") == "destination" and (not cont or n["id"] in cont.get("holds", []))]
+    def guess_kind(f):
+        if kind_opt: return kind_opt
+        h = " ".join([f.get("source_hint", ""), f.get("comment", "")]).lower()
+        if re.search(r"\bai\b|gpt|claude|llm|classif|infer|summar|read the (web)?site|judge|assess", h): return "ai"
+        if re.search(r"lookup|look up|map(ped)? from|deriv|formula|calculat|concat|copy from|same as|based on the", h): return "formula"
+        if re.search(r"manual|by hand|sales rep|a person|ask the", h): return "human"
+        if re.search(r"scrape|crawl|homepage|website text", h): return "scraper"
+        if f.get("type") in ("picklist", "multi_picklist") and f.get("options"): return "ai"
+        return "database"
+    # "copy from the company" on a field that exists on another object is an inherit, not a step
+    inherited = []
+    for f in list(todo):
+        h = " ".join([f.get("source_hint", ""), f.get("comment", "")]).lower()
+        if not re.search(r"copy from|copied from|same as|inherit|from the (company|parent|account|organi[sz]ation)", h): continue
+        name = f["id"].split(".", 1)[-1]
+        parent = next((g for g in fields if g["id"] != f["id"] and g["id"].split(".", 1)[-1] == name and (g.get("object") or g["id"].split(".")[0]) != (f.get("object") or f["id"].split(".")[0])), None)
+        if parent: f["inherits"] = parent["id"]; inherited.append(f"{f['id']} ← {parent['id']}"); todo.remove(f)
+    listed = list(todo) + [f for f in fields if any(x.startswith(f["id"] + " ") for x in inherited)]  # the destination lists inherited fields too
+    added_nodes, added_edges, risks = [], [], []
+    for f in todo:
+        base = _slug_(f["id"].split(".", 1)[-1]); sid, mid = f"s_{base}", f"m_{base}"
+        n = 2
+        while sid in ids or mid in ids: sid, mid = f"s_{base}_{n}", f"m_{base}_{n}"; n += 1
+        label = f.get("label") or f["id"]; kind = guess_kind(f)
+        sig = {"id": sid, "type": "signal", "label": f"{label}?"[:90], "answer": f.get("comment") or f"The {label.lower()} of this {f.get('object') or 'record'}.", "fills": [f["id"]], "plain": f"We find out the {label.lower()}."}
+        if f.get("example"): sig["example"] = f["example"]
+        how = {"ai": f"AI reads what we have and picks the {label.lower()}", "formula": f"Work out the {label.lower()} from other fields", "human": f"A person fills in the {label.lower()}", "scraper": f"Read the {label.lower()} off the website", "database": f"Look up the {label.lower()} in a data provider"}[kind]
+        met = {"id": mid, "type": "method", "kind": kind, "label": how[:90], "plain": how + ".", "detail": (f"Source hint from the sheet: {f['source_hint']}\n\n" if f.get("source_hint") else "") + ("Facts about THIS record only; never substitute another. Unknown is a valid answer." if kind == "ai" else "TODO: say how.")}
+        if kind == "ai" and f.get("options"): met["picklist"] = f["options"]
+        added_nodes += [sig, met]; ids[sid] = sig; ids[mid] = met
+        if src: added_edges.append({"from": src["id"], "to": sid, "kind": "asks"})
+        added_edges.append({"from": sid, "to": mid, "kind": "answered_by"})
+        for d in dests[:1]: added_edges.append({"from": mid, "to": d["id"], "kind": "feeds"})
+        if kind == "ai": risks.append({"text": f"The AI may pick the wrong {label.lower()}; keep Unknown as an answer and spot-check a sample.", "nodes": [mid]})
+    pb["nodes"] = pb.get("nodes", []) + added_nodes; pb["edges"] = pb.get("edges", []) + added_edges
+    if risks: pb["risks"] = pb.get("risks", []) + risks
+    if cont: cont["holds"] = list(dict.fromkeys(cont.get("holds", []) + [n["id"] for n in added_nodes]))
+    # the one destination of the object lists the new fields, so rule 3 holds
+    for d in dests[:1]:
+        fl = d.get("fields") or []; have_ids = {x if isinstance(x, str) else (x or {}).get("id") for x in fl}
+        d["fields"] = fl + [f["id"] for f in listed if f["id"] not in have_ids]
+    print(f"{'would add' if dry else 'added'} {len(added_nodes)} card(s) and {len(added_edges)} arrow(s) for {len(todo)} unfilled field(s)" + (f" into {into}" if into else "") + (f", fed into {dests[0]['label']}" if dests else ", no destination to feed (add one)"))
+    for f, i in zip(todo, range(0, len(added_nodes), 2)): print(f"  {f['id']}: {added_nodes[i]['id']} → {added_nodes[i + 1]['id']} ({added_nodes[i + 1]['kind']})")
+    for x in inherited: print(f"  {x}  (inherits: copied from the parent record, no step)")
+    if not src: print("  no source card: the new signals hang loose until one asks them")
+    if dry: return
+    _save_pb(path, pb)
+    print(f"next: fix the words on each new card, merge signals one lookup answers together, then ./pb validate {path} && ./pb outline {path}")
+
+def cmd_fields(args):
+    sub = args[0] if args else ""
+    fn = {"import": _fields_import, "export": _fields_export, "check": _fields_check, "scaffold": _fields_scaffold}.get(sub)
+    if not fn: die("pb fields import <sheet.csv> <playbook.json> [--object <id>] [--map col=key ...] [--dry-run]\n"
+                   "pb fields export <playbook.json> [--out fields.csv]\n"
+                   "pb fields check <playbook.json>\n"
+                   "pb fields scaffold <playbook.json> [--into <group id>] [--kind ai|database|formula|human|scraper] [--dry-run]")
+    fn(args[1:])
+
 CMDS = {"new": cmd_new, "init-customer": cmd_init_customer, "validate": cmd_validate, "build": cmd_build,
         "client-copy": cmd_client_copy, "check-client": cmd_check_client, "doctor": cmd_doctor, "pull": cmd_pull, "status": cmd_status,
-        "patterns": cmd_patterns, "pattern": cmd_pattern, "log": cmd_log, "fetch": cmd_fetch}
+        "patterns": cmd_patterns, "pattern": cmd_pattern, "apply": cmd_apply, "outline": cmd_outline, "log": cmd_log, "fetch": cmd_fetch, "fields": cmd_fields}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"): print(__doc__); sys.exit(0)

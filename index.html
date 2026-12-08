@@ -116,6 +116,24 @@
   #summary .books .what { color: var(--muted); font-size: 13px; margin-top: 2px; }
   #summary th.num, #summary td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #summary td a { color: var(--accent); }
+  /* the Fields tab */
+  #summary .doc.wide { max-width: 1320px; }
+  #summary .counts { margin: 0 0 10px; }
+  #summary .fieldsbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; }
+  #summary .fieldsbar input { flex: 0 1 240px; min-width: 140px; font-size: 13px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }
+  #summary .fieldsbar .grow { flex: 1; }
+  #summary .fchip { font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+  #summary .fchip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
+  #summary table.fields { font-size: 12.5px; }
+  #summary table.fields td { vertical-align: top; }
+  #summary table.fields tr.row-unfilled td:first-child { box-shadow: inset 2px 0 var(--warn); }
+  #summary .unfilled { color: var(--warn); font-weight: 600; }
+  #summary .linkbtn.small { font-size: 12.5px; font-weight: 500; }
+  #summary .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  #summary .list { margin: 0 0 14px; }
+  #summary table.values { width: auto; min-width: 50%; }
+  #summary td .editable.empty { color: var(--muted); font-style: italic; }
+  .node .badge.fields { color: var(--muted); font-weight: 600; }
   body.summary-open #canvasTools, body.summary-open .canvas-tools, body.summary-open .zoomcluster, body.summary-open .legend, body.summary-open #storyEntry { display: none; }
   .canvas-tools { position: absolute; top: 10px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .canvas-tools.right { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -168,6 +186,11 @@
   .node .label { font-size: 13px; font-weight: 500; line-height: 1.3; }
   .node .badge { font-size: 11px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
   .node .warnmark { color: var(--warn); font-weight: 700; }
+  .node .qmark { color: var(--accent); font-weight: 700; margin-left: 4px; }
+  aside .question { border-left: 2px solid var(--accent); padding-left: 8px; margin-bottom: 10px; }
+  aside .question.editable, aside .question .editable { margin-left: -6px; }
+  #summary .question { border-left: 2px solid var(--accent); padding-left: 10px; margin: 0 0 10px; }
+  #summary .question .muted { font-size: 13px; }
   .node.source { background: var(--src); color: var(--src-fg); border-color: var(--src); }
   .node.signal { background: var(--sig-bg); border-color: var(--sig-line); }
   .node.method { background: var(--met-bg); border-color: var(--met-line); }
@@ -4288,7 +4311,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
 
   // ---- icons: a small set from Lucide (MIT, lucide.dev), inlined so the page needs no network for them.
   //      icon('settings') gives an <svg>; add a name by pasting the inner paths of lucide-static/icons/<name>.svg ----
-  const ICONS = {"chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "chevron-up": "<path d=\"m18 15-6-6-6 6\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 16v-4\" /><path d=\"M12 8h.01\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" /><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" /><path d=\"M3 16v3a2 2 0 0 0 2 2h3\" /><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />", "minus": "<path d=\"M5 12h14\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />"};
+  const ICONS = {"chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "chevron-up": "<path d=\"m18 15-6-6-6 6\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 16v-4\" /><path d=\"M12 8h.01\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" /><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" /><path d=\"M3 16v3a2 2 0 0 0 2 2h3\" /><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />", "minus": "<path d=\"M5 12h14\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />", "table": "<path d=\"M12 3v18\" /><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"M3 9h18\" /><path d=\"M3 15h18\" />"};
   // The Databar mark (a trademark of Databar, not part of the Apache grant): the Build button only.
   const DATABAR_MARK = "M30.317 7.99C33.535 6.173 36.753 6.173 39.972 7.99L59.731 19.151C62.953 20.97 64.564 23.7 64.564 27.34L64.564 49.66C64.564 53.3 62.953 56.03 59.731 57.849L39.972 69.01C36.753 70.827 33.535 70.827 30.317 69.01L10.557 57.849C7.336 56.03 5.725 53.3 5.725 49.66L5.725 27.34C5.725 23.7 7.336 20.97 10.557 19.151ZM32.058 63.304C32.281 51.651 35.227 42.391 40.896 35.525C41.279 35.06 41.678 34.602 42.093 34.151C31.14 35.508 20.989 34.207 11.638 30.247L11.638 49.66C11.638 51.067 12.261 52.123 13.508 52.828ZM37.02 13.012C35.769 12.306 34.519 12.306 33.269 13.012L13.508 24.172C13.454 24.203 13.4 24.235 13.347 24.268C22.621 28.421 32.834 29.563 43.987 27.692C47.645 27.079 51.182 26.173 54.598 24.975C55.355 24.709 56.077 24.438 56.764 24.163ZM38.478 63.164L56.78 52.828C58.027 52.123 58.651 51.067 58.651 49.66L58.651 30.092C53.116 32.674 48.878 35.745 45.938 39.306C41.196 45.05 38.709 53.003 38.478 63.164Z";
   function databarMark(size) { const h = size || 16; const w = Math.round(h * 0.926); return `<svg class="ic" xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="4.72 5.63 60.84 65.74" fill="currentColor" aria-hidden="true"><path d="${DATABAR_MARK}"/></svg>`; }
@@ -4305,6 +4328,15 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   function isClient() { return mode === 'client'; }
   function text(n) { return isClient() && n.plain ? n.plain : n.label; }
   function risksFor(id) { return (map.risks || []).filter((r) => (r.nodes || []).includes(id)); }
+  // questions: what only the customer can decide, apart from assumptions (what we decided); `for: team` ones stay out of the client view
+  function questions(bk) { return ((bk || map).questions || []).filter((q) => q && q.text); }
+  function openQuestions(bk) { return questions(bk).filter((q) => (q.status || 'open') === 'open' && (!isClient() || (q.for || 'client') !== 'team')); }
+  function questionsFor(id) { return openQuestions().filter((q) => (q.pins || []).includes(id)); }
+  function questionHTML(q, i, withPins) {
+    const pins = (q.pins || []).filter((p) => nodeById(p) || isContainer(p) || isStack(p));
+    const fieldPins = (q.pins || []).filter((p) => !nodeById(p) && !isContainer(p) && !isStack(p));
+    return `<div class="question">${editable('questions.' + q.id + '.text', 'line', esc(q.text) || 'Click to write the question.', !q.text)}${q.default || !isClient() ? editable('questions.' + q.id + '.default', 'line', q.default ? `<span class="muted">Our default: ${esc(q.default)}</span>` : 'Click to add the default we work with until it is decided.', !q.default) : ''}${withPins === false ? '' : (!isClient() ? editable('questions.' + q.id + '.pins', 'ids', `<span class="pins">touches: ${pins.length || fieldPins.length ? pins.map(go).concat(fieldPins.map((f) => `<span class="muted">${esc(f)}</span>`)).join(', ') : 'nothing yet'}</span>`, false) : (pins.length ? `<span class="pins">touches: ${pins.map(go).join(', ')}</span>` : ''))}${!isClient() && q.for && q.for !== 'client' ? ` <span class="chip">${esc(q.for)}</span>` : ''}</div>`;
+  }
   function containers() { return map.containers || []; }
   function containerOf(nid) { return containers().find((c) => (c.holds || []).includes(nid)); }
   function isContainer(id) { return containers().some((c) => c.id === id); }
@@ -4354,9 +4386,11 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       return `<div class="node stack titled" data-id="${esc(st.id)}" tabindex="0" role="button" aria-expanded="false"><div class="eyebrow"><span>${kids.length} ways, in order</span><span class="chev">${icon('chevron-down', 12)}</span></div><div class="label">${esc(st.label)}</div>${st.plain ? `<div class="text">${esc(st.plain)}</div>` : ''}${kids.length ? `<div class="ways">${kids.map((k) => esc(k.label)).join(' · ')}</div>` : ''}</div>`; }
     const kind = !isClient() && n.type === 'method' && n.kind ? ' · ' + n.kind : '';
     const badge = !isClient() && showAttach && n.attach && n.attach.cost_per_row != null ? `<span class="badge">${fmt(n.attach.cost_per_row)} ${esc(n.attach.unit || '')}</span>` : '';
-    const warn = !isClient() && risksFor(n.id).length ? '<span class="warnmark" title="has a listed risk">!</span>' : '';
-    const eyebrowText = isClient() ? ROLE[n.type] : n.type + kind;
-    const eyebrow = n.type === 'note' ? '' : `<div class="eyebrow"><span>${esc(eyebrowText)}</span><span>${badge}${warn}</span></div>`;
+    const warn = (!isClient() && risksFor(n.id).length ? '<span class="warnmark" title="has a listed risk">!</span>' : '') + (questionsFor(n.id).length ? '<span class="qmark" title="an open question touches this">?</span>' : '');
+    const nf = (n.type === 'signal' || n.type === 'method') ? fieldsOfNode(map, n).length : 0;
+    const fchip = nf ? `<span class="badge fields" title="fills ${nf} field${nf === 1 ? '' : 's'}; the Fields tab lists them">${nf} field${nf === 1 ? '' : 's'}</span>` : '';
+    const eyebrowText = (isClient() ? ROLE[n.type] : n.type + kind) + (n.type === 'destination' && n.review ? (isClient() ? ' · a person checks' : ' · review') : '');
+    const eyebrow = n.type === 'note' ? '' : `<div class="eyebrow"><span>${esc(eyebrowText)}</span><span>${badge}${fchip}${warn}</span></div>`;
     const shape = shapeOf(n);
     if (shape === 'diamond') return `<div class="node ${n.type} shape-diamond" data-id="${esc(n.id)}" tabindex="0" role="button"><div class="dtext">${eyebrow}<div class="label">${esc(text(n))}</div></div></div>`;
     const body = titledText(n);
@@ -4600,19 +4634,33 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   function renderTabs() {
     const nav = $('#tabs'); nav.hidden = !books.length;
     if (!books.length) return;
-    nav.innerHTML = `<button class="icon-tab ${summaryOpen ? 'on' : ''}" data-summary role="tab" aria-selected="${summaryOpen}" data-tip="Summary: what this system is, the tables and flows it needs, costs, references, versions" aria-label="Summary">${icon('box')}</button>`
+    const sumOn = summaryOpen && summaryKind === 'summary', fldOn = summaryOpen && summaryKind === 'fields';
+    nav.innerHTML = `<button class="icon-tab ${sumOn ? 'on' : ''}" data-summary role="tab" aria-selected="${sumOn}" data-tip="Summary: what this system is, the tables and flows it needs, costs, references, versions" aria-label="Summary">${icon('box')}</button>`
+      + (anyFields() ? `<button class="icon-tab ${fldOn ? 'on' : ''}" data-fields role="tab" aria-selected="${fldOn}" data-tip="Fields: every field the system reads or fills, as a table, with the step that fills it" aria-label="Fields">${icon('table')}</button>` : '')
       + books.map((b, i) => `<button class="${!summaryOpen && i === current ? 'on' : ''}" data-i="${i}" role="tab" aria-selected="${!summaryOpen && i === current}" data-tip="${esc(b.title || ('Playbook ' + (i + 1)))}">${esc(b.title || ('Playbook ' + (i + 1)))}</button>`).join('');
     nav.querySelectorAll('button[data-i]').forEach((b) => b.addEventListener('click', () => { closeSummary(); openBook(+b.dataset.i); }));
     nav.querySelector('[data-summary]').addEventListener('click', openSummary);
+    const ft = nav.querySelector('[data-fields]'); if (ft) ft.addEventListener('click', () => openFields());
   }
   function meta() { return system || map; }           // where summary, references and changelog live: the system when there is one
   function metaPath(k) { return (system ? 'system.' : '') + k; }
-  function openSummary() { if (story) endStory(); summaryOpen = true; document.body.classList.add('summary-open'); $('#summary').hidden = false; renderSummary(); renderTabs(); }
+  function openSummary() { if (story) endStory(); summaryKind = 'summary'; summaryOpen = true; document.body.classList.add('summary-open'); $('#summary').hidden = false; renderSummary(); renderTabs(); }
   function closeSummary() { if (!summaryOpen) return; summaryOpen = false; document.body.classList.remove('summary-open'); $('#summary').hidden = true; renderTabs(); }
+  // which steps will carry the cost before anything is attached: paid lookups, AI and scraping, with a row count when there is one
+  function costDrivers(bks) {
+    const by = {}; let rows = 0, unit = '';
+    bks.forEach((bk) => { (bk.nodes || []).forEach((n) => { if (n.type === 'method' && ['database', 'ai', 'scraper'].includes(n.kind)) by[n.kind] = (by[n.kind] || 0) + 1; }); if (bk.rows && bk.rows.count) { rows += bk.rows.count; unit = unit || bk.rows.unit || 'rows'; } });
+    const words = { database: ['paid lookup', 'paid lookups'], ai: ['AI step', 'AI steps'], scraper: ['scraping step', 'scraping steps'] };
+    const parts = ['database', 'ai', 'scraper'].filter((k) => by[k]).map((k) => `${by[k]} ${words[k][by[k] === 1 ? 0 : 1]}`);
+    if (!parts.length) return 'Nothing here spends money per row: the steps are formulas, hand work or free checks.';
+    return `The cost will come from ${parts.join(', ')} per row` + (rows ? `, over ${fmtN(rows)} ${esc(unit)}.` : '. No row count is set yet, so there is no total to show.');
+  }
   function containerCost(book, c) { const by = {}; (book.nodes || []).forEach((n) => { by[n.id] = n; }); return (c.holds || []).reduce((t, id) => t + ((by[id] && by[id].attach && by[id].attach.cost_per_row) || 0), 0); }
   function renderSummary() {
     const m = meta(); const el = $('#summary'); if (el.hidden) return; const keep = el.scrollTop;
+    if (summaryKind === 'fields') { renderFields(el); el.scrollTop = keep; return; }
     const allBooks = books.map((b) => b.data).filter(Boolean);
+    const nFields = allBooks.reduce((t, bk) => t + fieldsOf(bk).length, 0), nUnfilled = allBooks.reduce((t, bk) => t + fieldsOf(bk).filter((f) => fieldIsOutput(f) && !fieldIsFilled(bk, f)).length, 0);
     const rows = []; const counts = {};
     allBooks.forEach((bk) => (bk.containers || []).forEach((c) => { counts[c.type] = (counts[c.type] || 0) + 1;
       rows.push({ book: bk, c, cost: containerCost(bk, c) }); }));
@@ -4628,12 +4676,15 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     el.innerHTML = `<div class="doc">
       <h1>${esc((system && system.title) || map.title || 'Playbook')}</h1>
       <p class="lede">${esc((system && system.description) || map.goal || '')}</p>
+      ${allBooks.filter((bk) => bk.scope).map((bk) => `<p class="muted">${allBooks.length > 1 ? esc(bk.title || '') + ': ' : 'Scope: '}${esc(bk.scope)}</p>`).join('')}
       ${editable(metaPath('summary'), 'md', m.summary ? md(m.summary) : 'Click to write the summary: two to four lines on what this system does, what the reader gives and gets, and the one thing to decide.', !m.summary)}
+      ${(() => { const qs = []; books.forEach((b) => { if (b.data) openQuestions(b.data).forEach((q) => qs.push({ q, b })); }); return qs.length ? `<h2>${isClient() ? 'We need you to decide' : 'Open questions'}</h2>${qs.map(({ q, b }) => `<div class="question"><div>${esc(q.text)}${allBooks.length > 1 ? ` <span class="muted">· ${esc(b.title || '')}</span>` : ''}</div>${q.default ? `<div class="muted">Our default: ${esc(q.default)}</div>` : ''}</div>`).join('')}` : ''; })()}
       ${allBooks.length > 1 ? `<h2>Playbooks</h2><ul class="books">${books.map((b, i) => { const d = b.data || {}; const what = d.summary || (d.client && d.client.headline) || ''; return `<li><button class="linkbtn" data-open="${i}">${esc(b.title || 'Playbook ' + (i + 1))}</button>${d.status === 'live' ? '<span class="chip live">live</span>' : ''}${what ? `<div class="what">${esc(what)}</div>` : ''}</li>`; }).join('')}</ul>` : ''}
       <h2>What the system needs</h2>
       ${rows.length ? `<p class="muted">${esc(countLine)}.</p><table class="needs"><tr><th>Kind</th><th>Name</th><th>Purpose</th>${anyAttach ? `<th class="num">~${esc(cr)} per row</th>` : ''}</tr>${rows.map((r) => { const link = r.c.url && /^https:\/\//.test(r.c.url); const name = link ? `<a href="${esc(r.c.url)}" target="_blank" rel="noopener"><b>${esc(r.c.label)}</b></a>` : `<b>${esc(r.c.label)}</b>`; return `<tr><td>${esc(r.c.type)}</td><td>${name}${allBooks.length > 1 ? `<div class="muted">${esc(r.book.title)}</div>` : ''}</td><td>${esc(r.c.plain || r.c.detail || (r.c.grain ? 'One row is one ' + one(r.c.grain) + '.' : ''))}</td>${anyAttach ? `<td class="num">${r.cost ? '~' + fmt(r.cost) : '<span class="muted">—</span>'}</td>` : ''}</tr>`; }).join('')}</table>` : '<p class="muted">No tables or flows are drawn yet: the playbooks have no groups.</p>'}
+      ${nFields ? `<h2>Fields</h2><p>${nFields} field${nFields === 1 ? '' : 's'} ${isClient() ? 'read or filled' : 'in the registry'}${nUnfilled ? `, <span class="unfilled">${nUnfilled} not filled by any step yet</span>` : ', every output has a step that fills it'}. <button class="linkbtn" data-openfields style="font-size:14px">Open the Fields tab</button></p>` : ''}
       <h2>Costs</h2>
-      ${anyAttach ? `<table class="costs"><tr><th>Playbook</th><th class="num">~${esc(cr)} per row</th><th class="num">Rows</th><th class="num">~${esc(cr)} for the run</th></tr>${costRows}</table><p class="muted" style="font-size:12px">Per row adds up the attached steps. A run that stops early costs less.</p>` : `<p class="muted">No platform is attached yet, so there is no cost per row. ${databarStatus && databarStatus.connected ? 'Databar is connected: ask the agent to attach the steps and the costs appear here.' : 'Connect Databar and the agent can put a cost on every step.'}</p>`}
+      ${anyAttach ? `<table class="costs"><tr><th>Playbook</th><th class="num">~${esc(cr)} per row</th><th class="num">Rows</th><th class="num">~${esc(cr)} for the run</th></tr>${costRows}</table><p class="muted" style="font-size:12px">Per row adds up the attached steps. A run that stops early costs less.</p>` : `<p><b>Not priced yet.</b> <span class="muted">${esc(costDrivers(allBooks))}</span></p><p class="muted" style="font-size:12px">${databarStatus && databarStatus.connected ? 'Databar is connected: ask the agent to attach the steps and the costs appear here.' : 'Connect Databar and the agent can put a cost on every step.'}</p>`}
       <h2>References</h2>
       ${editable(metaPath('references'), 'refs', refs.length ? `<ul class="refs">${refs.map((r) => `<li>${r.url && /^https:\/\//.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a>` : esc(r.title || '')}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ''}</li>`).join('')}</ul>` : 'Click to add references: the sheet this came from, the call notes, the brief. One per line as title | https://link | note.', !refs.length)}
       <h2>Versions</h2>
@@ -4642,6 +4693,85 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     </div>`;
     el.scrollTop = keep;
     el.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { closeSummary(); openBook(+b.dataset.open); }));
+    const of = el.querySelector('[data-openfields]'); if (of) of.addEventListener('click', () => openFields());
+    el.querySelectorAll('.editable').forEach((e) => e.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) return; startBlockEdit(e); }));
+  }
+  // ---- the Fields tab: the registry as a spreadsheet, one row per field, with the step that fills it and the rule it follows ----
+  let summaryKind = 'summary'; // summary | fields: which document the overlay shows
+  let fieldsFilter = { q: '', object: null, role: null, unfilled: false, node: null };
+  function fieldsOf(bk) { return (((bk || map) || {}).fields || []).filter((f) => f && f.id); }
+  function anyFields() { return books.some((b) => b.data && fieldsOf(b.data).length) || (map && fieldsOf(map).length > 0); }
+  function fieldObject(f) { return f.object || (String(f.id).includes('.') ? String(f.id).split('.')[0] : ''); }
+  function fieldName(f) { return f.label || (String(f.id).includes('.') ? String(f.id).split('.').slice(1).join('.') : f.id); }
+  function fieldById(bk, id) { return fieldsOf(bk).find((f) => f.id === id); }
+  function fbList(f) { return Array.isArray(f.filled_by) ? f.filled_by : (f.filled_by ? [f.filled_by] : []); }
+  function nodeIn(bk, id) { return ((bk || map).nodes || []).find((x) => x.id === id); }
+  // a source/destination fields[] entry is a registry id or an inline {id, label, example}
+  function fieldRef(f) { if (typeof f === 'string') { const r = fieldById(map, f); return r ? { id: f, label: fieldName(r), example: r.example } : { id: f, label: f }; } return f || {}; }
+  // the methods that produce a field: filled_by, every method answering a signal whose fills[] names it (following fallbacks), and the formula applying a lookup to it
+  function fillersOf(bk, f) {
+    const out = new Set(); fbList(f).forEach((id) => { if (nodeIn(bk, id)) out.add(id); });
+    (bk.nodes || []).filter((n) => n.type === 'signal' && (n.fills || []).includes(f.id)).forEach((s) => {
+      const queue = (bk.edges || []).filter((e) => e.from === s.id && e.kind === 'answered_by').map((e) => e.to); const seen = new Set();
+      while (queue.length) { const id = queue.shift(); if (seen.has(id) || !nodeIn(bk, id)) continue; seen.add(id); out.add(id); (bk.edges || []).filter((e) => e.from === id && e.kind === 'fallback').forEach((e) => queue.push(e.to)); } });
+    Object.entries(bk.lookups || {}).forEach(([k, lk]) => { if (lk && lk.to === f.id) (bk.nodes || []).filter((n) => n.lookup === k).forEach((n) => out.add(n.id)); });
+    return [...out];
+  }
+  function fieldsFilledBy(bk, nid) { return fieldsOf(bk).filter((f) => fillersOf(bk, f).includes(nid)); }
+  // what a card fills: a signal lists them in fills[]; a method is whatever its signals (or filled_by) say
+  function fieldsOfNode(bk, n) { if (!n || !fieldsOf(bk).length) return []; return n.type === 'signal' ? fieldsOf(bk).filter((f) => (n.fills || []).includes(f.id) || fbList(f).includes(n.id)) : fieldsFilledBy(bk, n.id); }
+  function fieldIsFilled(bk, f) { return fillersOf(bk, f).length > 0 || !!f.inherits || Object.values(bk.lookups || {}).some((lk) => lk && lk.to === f.id); }
+  function fieldIsOutput(f) { return (f.role || 'output') !== 'input' && (f.write || 'if_blank') !== 'never'; }
+  // cost of a field: each filling method's cost per row, split across the fields that method fills
+  function fieldCost(bk, f) { return fillersOf(bk, f).reduce((t, id) => { const n = nodeIn(bk, id); const c = n && n.attach && n.attach.cost_per_row; if (!c) return t; return t + c / Math.max(1, fieldsFilledBy(bk, id).length); }, 0); }
+  const WRITE_WORDS = { never: 'never written', if_blank: 'only if blank', always: 'always overwrite', append: 'add to what is there' };
+  function whenWords(w, bk) { if (!w || !w.field) return ''; const f = fieldById(bk, w.field); const name = f ? fieldName(f) : w.field; if (w.blank === true) return `${name} is blank`; if (w.blank === false) return `${name} is set`; if (w.in && w.in.length) return `${name} is ${w.in.join(' or ')}`; if (w.not_in && w.not_in.length) return `${name} is not ${w.not_in.join(' or ')}`; return name; }
+  function nameIn(bk, id) { const n = nodeIn(bk, id); return n ? (isClient() && n.plain ? n.plain : n.label) : id; }
+  function openFields(filter) { if (story) endStory(); summaryKind = 'fields'; fieldsFilter = Object.assign({ q: '', object: null, role: null, unfilled: false, node: null }, filter || {}); summaryOpen = true; document.body.classList.add('summary-open'); $('#summary').hidden = false; renderSummary(); renderTabs(); }
+  function fieldsCSV(rows) { const cell = (v) => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }; const head = ['object', 'field', 'id', 'type', 'example', 'write', 'when', 'filled_by', 'needs', 'source_hint', 'status', 'comment']; return [head.join(',')].concat(rows.map(({ bk, f }) => [fieldObject(f), fieldName(f), f.id, f.type || '', f.example || '', f.write || 'if_blank', whenWords(f.when, bk), fillersOf(bk, f).map((id) => nameIn(bk, id)).join('; '), (f.needs || []).join('; '), f.source_hint || '', f.status || '', f.comment || ''].map(cell).join(','))).join('\n'); }
+  function downloadText(name, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  // from the Fields tab to a card on the canvas: close the overlay, open the right playbook, select the card
+  function jumpTo(i, id) { closeSummary(); if (i !== current && books[i]) openBook(i); if (!map || !nodeById(id)) return; openStacksFor(new Set([id])); selected = id; applySelection(); revealSheet(); }
+  function renderFields(el) {
+    const allBooks = books.map((b) => b.data).filter(Boolean); const several = allBooks.length > 1;
+    let rows = []; allBooks.forEach((bk) => fieldsOf(bk).forEach((f) => rows.push({ bk, f })));
+    const objects = [...new Set(rows.map((r) => fieldObject(r.f)).filter(Boolean))];
+    const objLabel = (bk, oid) => { const o = ((bk && bk.objects) || []).find((x) => x.id === oid); return o ? o.label : oid; };
+    const total = rows.length, filled = rows.filter((r) => fieldIsFilled(r.bk, r.f)).length, open = rows.filter((r) => fieldIsOutput(r.f) && !fieldIsFilled(r.bk, r.f)).length;
+    const ff = fieldsFilter; const q = ff.q.trim().toLowerCase();
+    const nodeBook = ff.node ? (allBooks.find((bk) => nodeIn(bk, ff.node)) || map) : null;
+    rows = rows.filter(({ bk, f }) => (!ff.object || fieldObject(f) === ff.object) && (!ff.role || (ff.role === 'input' ? (f.role === 'input' || f.role === 'both') : (f.role || 'output') !== 'input')) && (!ff.unfilled || (fieldIsOutput(f) && !fieldIsFilled(bk, f))) && (!ff.node || fieldsOfNode(bk, nodeIn(bk, ff.node)).some((x) => x.id === f.id)) && (!q || [fieldName(f), f.id, f.crm_name, f.example, f.comment, f.source_hint, f.type].join(' ').toLowerCase().includes(q)));
+    const anyCost = !isClient() && allBooks.some((bk) => (bk.nodes || []).some((n) => n.attach && n.attach.cost_per_row != null));
+    const unit = (() => { const n = allBooks.flatMap((bk) => bk.nodes || []).find((x) => x.attach && x.attach.unit); return n ? n.attach.unit : 'credits'; })();
+    const nodeLink = (bk, id) => `<button class="linkbtn small" data-jump="${books.findIndex((b) => b.data === bk)}:${esc(id)}">${esc(nameIn(bk, id))}</button>`;
+    const canEdit = (bk) => bk === map;
+    const cellEdit = (bk, f, key, html, empty) => canEdit(bk) ? editable('fields.' + f.id + '.' + key, 'line', html, empty, 'span') : html;
+    const chip = (label, on, attrs) => `<button class="fchip${on ? ' on' : ''}" ${attrs}>${label}</button>`;
+    const head = ['Object', 'Field', 'Type', 'Example', 'Write rule', 'Only when', 'Filled by', 'Needs'].concat(isClient() ? [] : ['Source note']).concat(anyCost ? [`~${esc(unit === 'credits' ? 'cr.' : unit)} / row`] : []).concat(isClient() ? [] : ['Status']).concat(several ? ['Playbook'] : []);
+    const body = rows.map(({ bk, f }) => { const fl = fillersOf(bk, f); const out = fieldIsOutput(f); const unfilled = out && !fieldIsFilled(bk, f);
+      const fills = fl.length ? fl.map((id, i) => `<div>${i ? '<span class="muted">then </span>' : ''}${nodeLink(bk, id)}</div>`).join('') : f.inherits ? `<span class="muted">copied from ${esc(fieldName(fieldById(bk, f.inherits) || { id: f.inherits }))}</span>` : out ? '<span class="unfilled">nothing yet</span>' : '<span class="muted">arrives with the row</span>';
+      const w = f.write || (out ? 'if_blank' : 'never');
+      return `<tr class="${unfilled ? 'row-unfilled' : ''}"><td class="muted">${esc(objLabel(bk, fieldObject(f)))}</td><td><b>${cellEdit(bk, f, 'label', esc(fieldName(f)), false)}</b>${f.crm_name && !isClient() ? `<div class="muted mono">${esc(f.crm_name)}</div>` : ''}${f.comment || canEdit(bk) ? `<div class="muted">${cellEdit(bk, f, 'comment', f.comment ? esc(f.comment) : 'add a note', !f.comment)}</div>` : ''}</td><td class="muted">${esc(f.type || '')}${f.options ? `<div><button class="linkbtn small" data-list="${esc(f.options)}">${esc(f.options)}</button></div>` : ''}</td><td>${cellEdit(bk, f, 'example', f.example ? esc(f.example) : 'e.g.', !f.example)}</td><td>${out ? (canEdit(bk) ? `<button class="linkbtn small" data-cycle="${esc(f.id)}" title="Click to change the write rule">${esc(WRITE_WORDS[w] || w)}</button>` : esc(WRITE_WORDS[w] || w)) : '<span class="muted">read only</span>'}</td><td class="muted">${esc(whenWords(f.when, bk))}</td><td>${fills}</td><td class="muted">${(f.needs || []).map((id) => esc(fieldName(fieldById(bk, id) || { id }))).join(', ')}</td>${isClient() ? '' : `<td class="muted">${esc(f.source_hint || '')}</td>`}${anyCost ? `<td class="num">${fieldCost(bk, f) ? '~' + fmt(fieldCost(bk, f)) : '<span class="muted">—</span>'}</td>` : ''}${isClient() ? '' : `<td class="muted">${esc(f.status || 'planned')}</td>`}${several ? `<td class="muted">${esc(bk.title || '')}</td>` : ''}</tr>`; }).join('');
+    const lists = allBooks.map((bk) => { const pls = Object.entries(bk.picklists || {}), lks = Object.entries(bk.lookups || {}); if (!pls.length && !lks.length) return '';
+      return `${several ? `<h4>${esc(bk.title || '')}</h4>` : ''}${pls.map(([id, pl]) => { const vals = (pl.values || []).map((v) => typeof v === 'string' ? { value: v } : v); return `<div class="list" id="list-${esc(id)}"><b>${esc(pl.label || id)}</b> <span class="muted">· ${pl.count || vals.length} values${pl.unknown ? ` · "${esc(pl.unknown)}" when nothing fits` : ''}${pl.values_from ? (isClient() ? ' · the full list is kept in a file' : ` · full list in ${esc(pl.values_from)}`) : ''}</span>${vals.length ? `<table class="values"><tr><th>Value</th><th>Means</th><th>For example</th></tr>${vals.map((v) => `<tr><td><b>${esc(v.value)}</b></td><td>${esc(v.definition || '')}</td><td class="muted">${esc((v.examples || []).join(', '))}</td></tr>`).join('')}</table>` : ''}</div>`; }).join('')}${lks.map(([id, lk]) => { const from = fieldById(bk, lk.from), to = fieldById(bk, lk.to); const n = lk.rows ? Object.keys(lk.rows).length : 0; const fn = from ? fieldName(from) : lk.from, tn = to ? fieldName(to) : lk.to; return `<div class="list"><b>${esc(id)}</b> <span class="muted">· ${esc(fn)} → ${esc(tn)}${n ? ` · ${n} rows` : lk.rows_from ? (isClient() ? ' · the table is kept in a file' : ` · rows in ${esc(lk.rows_from)}`) : ''}${lk.default ? ` · otherwise "${esc(lk.default)}"` : ''}</span>${n ? `<table class="values"><tr><th>${esc(fn)}</th><th>${esc(tn)}</th></tr>${Object.entries(lk.rows).slice(0, 40).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}${n > 40 ? `<tr><td colspan="2" class="muted">… ${n - 40} more</td></tr>` : ''}</table>` : ''}</div>`; }).join('')}`; }).join('');
+    el.innerHTML = `<div class="doc wide">
+      <h1>Fields</h1>
+      <p class="lede">${isClient() ? 'Every field this system reads or fills, with the step that fills it and the rule it follows.' : 'The field registry: one row per field, the step that fills it, the write rule, the condition. Click a step to see it on the canvas.'}</p>
+      <p class="muted counts">${total} field${total === 1 ? '' : 's'} · ${filled} filled by a step · ${open ? `<span class="unfilled">${open} not filled yet</span>` : 'nothing left unfilled'}${ff.node ? ` · showing what <b>${esc(nameIn(nodeBook, ff.node))}</b> fills <button class="linkbtn small" data-clearnode>show all</button>` : ''}</p>
+      <div class="fieldsbar"><input id="fq" type="search" placeholder="Find a field…" value="${esc(ff.q)}">${objects.length > 1 ? objects.map((o) => chip(esc(objLabel(allBooks.find((bk) => fieldsOf(bk).some((f) => fieldObject(f) === o)), o)), ff.object === o, `data-obj="${esc(o)}"`)).join('') : ''}${chip('inputs', ff.role === 'input', 'data-role="input"')}${chip('outputs', ff.role === 'output', 'data-role="output"')}${chip('not filled', ff.unfilled, 'data-unfilled')}<span class="grow"></span><button id="btnCSV" style="font-size:12px;padding:4px 9px">Copy as CSV</button></div>
+      ${rows.length ? `<table class="fields"><tr>${head.map((h) => `<th${/row$/.test(h) ? ' class="num"' : ''}>${h}</th>`).join('')}</tr>${body}</table>` : `<p class="muted">${total ? 'No field matches.' : 'No fields yet. The agent adds them with pb fields import, or by writing fields[] in the playbook.'}</p>`}
+      ${lists ? '<h2>Lists</h2>' + lists : ''}
+      ${creditHTML() ? `<div class="credit">${creditHTML()}</div>` : ''}
+    </div>`;
+    const fq = el.querySelector('#fq'); fq.addEventListener('input', () => { fieldsFilter.q = fq.value; const pos = fq.selectionStart; renderSummary(); const n = el.querySelector('#fq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
+    el.querySelectorAll('[data-obj]').forEach((b) => b.addEventListener('click', () => { fieldsFilter.object = fieldsFilter.object === b.dataset.obj ? null : b.dataset.obj; renderSummary(); }));
+    el.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => { fieldsFilter.role = fieldsFilter.role === b.dataset.role ? null : b.dataset.role; renderSummary(); }));
+    const un = el.querySelector('[data-unfilled]'); if (un) un.addEventListener('click', () => { fieldsFilter.unfilled = !fieldsFilter.unfilled; renderSummary(); });
+    const cn = el.querySelector('[data-clearnode]'); if (cn) cn.addEventListener('click', () => { fieldsFilter.node = null; renderSummary(); });
+    el.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => { const [i, id] = b.dataset.jump.split(/:(.*)/); jumpTo(+i, id); }));
+    el.querySelectorAll('[data-list]').forEach((b) => b.addEventListener('click', () => { const t = el.querySelector('#list-' + CSS.escape(b.dataset.list)); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
+    el.querySelectorAll('[data-cycle]').forEach((b) => b.addEventListener('click', () => { const f = fieldById(map, b.dataset.cycle); if (!f) return; const order = ['if_blank', 'always', 'append', 'never']; const next = order[(order.indexOf(f.write || 'if_blank') + 1) % order.length]; setField(f, 'fields.' + f.id + '.write', 'write', next); markDirty(); renderSummary(); }));
+    const csv = el.querySelector('#btnCSV'); if (csv) csv.addEventListener('click', () => { const txt = fieldsCSV(rows); const done = () => toast('Copied ' + rows.length + ' rows as CSV'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => downloadText('fields.csv', txt)); else downloadText('fields.csv', txt); });
     el.querySelectorAll('.editable').forEach((e) => e.addEventListener('click', (ev) => { if (ev.target.closest('a, button')) return; startBlockEdit(e); }));
   }
   function openBook(i) {
@@ -4705,6 +4835,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       <h2>${esc(map.title)}</h2>
       <p class="muted">${esc(map.owner ? 'for ' + map.owner : '')}${map.rows ? (map.owner ? ' · ' : '') + map.rows.count + ' ' + esc(map.rows.unit || 'rows') : ''}${map.approver ? ' · approved by ' + esc(map.approver) : ''}</p>
       <p>${esc(map.goal)}</p>
+      ${map.scope ? `<p class="muted">Scope: ${esc(map.scope)}</p>` : ''}
       <h3>Brief</h3>${editable('brief', 'md', map.brief ? `<div class="brief">${md(map.brief)}</div>` : 'Click to write the brief.', !map.brief)}
       ${containers().length ? `<h3>Where it runs</h3><ul>${containers().map((c) => `<li>${go(c.id)} <span class="muted">${esc(c.type)}${c.grain ? ' of ' + esc(c.grain) : ''}${c.trigger ? ' · ' + esc(c.trigger) : ''}</span></li>`).join('')}</ul>${map.platform ? `<p class="muted" style="font-size:12px">Bound to ${esc(map.platform)}. Attachments name the exact steps; a compiler turns this into tables and flows.</p>` : ''}` : ''}
       ${map.storyline ? `<h3>Storyline</h3><p class="muted">${map.storyline.enabled === false ? 'Off.' : `On, ${(storySteps() || []).length} steps${map.storyline.steps && map.storyline.steps.length ? '' : ' (built from the containers; add storyline.steps to write your own)'}. Clients get a "Walk me through it" button.`}</p>` : ''}
@@ -4713,7 +4844,8 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       <p class="muted">${['source', 'segment', 'signal', 'method', 'message', 'decision', 'destination', 'outcome'].filter((x) => count(x)).map((x) => `${count(x)} ${x}${count(x) === 1 ? '' : 's'}`).join(' · ')}</p>
       <h3>Assumptions</h3>${editable('assumptions', 'lines', map.assumptions && map.assumptions.length ? `<ul>${map.assumptions.map((a) => `<li>${mdi(a)}</li>`).join('')}</ul>` : 'Click to add assumptions, one per line.', !(map.assumptions && map.assumptions.length))}
       <h3>Risks</h3>${(map.risks || []).map((r, i) => `<div class="risk">${editable('risks.' + i + '.text', 'md', mdi(r.text) || 'Click to describe the risk.', !r.text)}${editable('risks.' + i + '.nodes', 'ids', `<span class="pins">pinned to: ${r.nodes && r.nodes.length ? r.nodes.map(go).join(', ') : 'nothing yet'}</span>`, false)}</div>`).join('')}<p><button class="linkbtn" id="btnAddRisk" style="font-size:12px">+ Add a risk</button></p>
-      ${showAttach && t.per ? `<h3>Attachments</h3><p>${esc(map.platform || 'platform')}: <b class="cost">${fmt(t.per)} ${esc(t.unit)} per row</b>${t.total ? `, about <b class="cost">${fmt(t.total)}</b> for ${t.rows} ${esc(map.rows.unit || 'rows')}` : ''}.</p>` : '<h3>Attachments</h3><p class="muted">Switched off. The playbook stands on its own; attachments only say what each method would cost on a given platform.</p>'}
+      <h3>Open questions</h3>${questions().length ? questions().map((q, i) => questionHTML(q, i)).join('') : '<p class="muted">None. A question is what only the customer can decide; an assumption is what we decided.</p>'}<p><button class="linkbtn" id="btnAddQuestion" style="font-size:12px">+ Add a question</button></p>
+      ${showAttach && t.per ? `<h3>Attachments</h3><p>${esc(map.platform || 'platform')}: <b class="cost">${fmt(t.per)} ${esc(t.unit)} per row</b>${t.total ? `, about <b class="cost">${fmt(t.total)}</b> for ${t.rows} ${esc(map.rows.unit || 'rows')}` : ''}.</p>` : map.nodes.some((n) => n.attach) ? '<h3>Attachments</h3><p class="muted">Switched off. The playbook stands on its own; attachments only say what each method would cost on a given platform.</p>' : `<h3>Cost</h3><p class="muted">Not priced yet. ${costDrivers([map])}</p>`}
       ${footnote(libraryHTML() + `<h3>How to read it</h3><p class="muted">Left to right: where rows come from, who we treat differently, what we need to know, how we find it out, what we say, what we decide, where it lands, what comes out. Click a node to see its details and the connected steps. Switch to Client view to see what a stakeholder sees.</p>`)}${nodesById()}`;
     wire();
   }
@@ -4723,10 +4855,11 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const src = map.nodes.find((n) => n.type === 'source'); const segs = map.nodes.filter((n) => n.type === 'segment'); const msgs = map.nodes.filter((n) => n.type === 'message');
     const steps = containers().length ? containers().map((c) => ({ title: c.label, text: c.plain || c.detail || '', id: c.id })) :
       map.nodes.filter((n) => ['source', 'segment', 'signal', 'message', 'decision', 'destination'].includes(n.type)).map((n) => ({ title: text(n), text: '', id: n.id }));
-    const need = [].concat((src && src.fields || []).map((f) => `${f.label || f.id}${f.example ? ' (for example ' + f.example + ')' : ''}`), (map.parameters || []).map((p) => `${p.label}${p.example ? ' (for example ' + p.example + ')' : ''}`));
+    const need = [].concat((src && src.fields || []).map((f) => fieldRef(f)).map((f) => `${f.label || f.id}${f.example ? ' (for example ' + f.example + ')' : ''}`), (map.parameters || []).map((p) => `${p.label}${p.example ? ' (for example ' + p.example + ')' : ''}`));
     panel.innerHTML = `
       <h2>${esc((map.client && map.client.headline) || map.title)}</h2>
       <p>${esc((map.client && map.client.summary) || map.goal)}</p>
+      ${map.scope ? `<p class="muted">${esc(map.scope)}</p>` : ''}
       <h3>What you get</h3>
       <ul>${(outs.length ? outs : dsts).map((n) => `<li>${go(n.id)}${n.detail && !n.plain ? '' : ''}</li>`).join('')}</ul>
       ${segs.length ? `<h3>Who we go after</h3><ul>${segs.map((n) => `<li>${go(n.id)}${n.criteria ? ` <span class="muted">${esc(n.criteria)}</span>` : ''}</li>`).join('')}</ul>` : ''}
@@ -4734,6 +4867,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       <h3>How it works</h3>
       ${steps.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.title)}</b><span class="muted">${esc(s.text)}</span> ${containers().length ? `<button class="linkbtn" data-go="${esc(s.id)}" style="font-size:12px">see steps</button>` : ''}</div></div>`).join('')}
       ${need.length ? `<h3>What we need from you</h3><ul>${need.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${openQuestions().length ? `<h3>We need you to decide</h3>${openQuestions().map((q, i) => questionHTML(q, i)).join('')}` : ''}
       ${(map.assumptions || []).length || (map.risks || []).length ? `<h3>Things to know</h3>${editable('assumptions', 'lines', `<ul>${(map.assumptions || []).map((a) => `<li>${mdi(a)}</li>`).join('')}</ul>`, !(map.assumptions || []).length)}${(map.risks || []).map((r, i) => editable('risks.' + i + '.text', 'md', `<ul><li>${mdi(r.text)}</li></ul>`, false)).join('')}` : ''}
       ${footnote(libraryHTML() + `<h3>How to read it</h3><p class="muted">Click any box in the picture to read what it does. Press "Walk me through it" for a guided tour. Switch to Engineer view for the technical detail.</p>`)}`;
     wire();
@@ -4759,7 +4893,8 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       ${isClient() ? editable('containers.' + c.id + '.plain', 'line', c.plain ? `<p>${esc(c.plain)}</p>` : 'Click to say what this does, in plain words.', !c.plain) : editable('containers.' + c.id + '.detail', 'md', c.detail ? md(c.detail) : 'Click to add detail.', !c.detail)}
       ${previewHTML(c)}
       ${steps.length ? `<h3>Steps in order</h3><ol>${steps.map((n) => `<li>${go(n.id)}${!isClient() && n.attach && showAttach ? ` <span class="cost muted">${fmt(n.attach.cost_per_row || 0)} ${esc(n.attach.unit || '')}</span>` : ''}</li>`).join('')}</ol>` : ''}
-      ${held.filter((n) => n.type === 'destination').length ? `<h3>${isClient() ? 'Where it ends up' : 'Goes to'}</h3><ul>${held.filter((n) => n.type === 'destination').map((d) => `<li>${go(d.id)}</li>`).join('')}</ul>` : ''}`;
+      ${held.filter((n) => n.type === 'destination').length ? `<h3>${isClient() ? 'Where it ends up' : 'Goes to'}</h3><ul>${held.filter((n) => n.type === 'destination').map((d) => `<li>${go(d.id)}</li>`).join('')}</ul>` : ''}
+      ${questionsFor(c.id).length ? `<h3>${isClient() ? 'To decide' : 'Open questions'}</h3>${questionsFor(c.id).map((q, i) => questionHTML(q, i, false)).join('')}` : ''}`;
     wire();
   }
   function renderNode(n) {
@@ -4774,11 +4909,15 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       ${n.type === 'segment' ? `<h3>Who is in it</h3>${editable('nodes.' + n.id + '.criteria', 'line', n.criteria ? `<p>${esc(n.criteria)}</p>` : 'Click to say who is in this segment.', !n.criteria)}` : ''}
       ${n.sequence && n.sequence.length ? `<h3>The touches, in order</h3><ol>${n.sequence.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
       ${n.type === 'signal' ? editable('nodes.' + n.id + '.example', 'line', n.example ? `<p class="muted">Example: ${esc(n.example)}</p>` : 'Click to add an example answer.', !n.example) : ''}
-      ${n.fields && n.fields.length ? `<h3>${n.type === 'destination' ? 'Each row that lands here has' : 'Each row arrives with'}</h3><ul>${n.fields.map((f) => `<li>${esc(f.label || f.id)}${f.example ? ` <span class="muted">e.g. ${esc(f.example)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      ${n.fields && n.fields.length ? `<h3>${n.type === 'destination' ? 'Each row that lands here has' : 'Each row arrives with'}</h3><ul>${n.fields.map((f) => fieldRef(f)).map((f) => `<li>${esc(f.label || f.id)}${f.example ? ` <span class="muted">e.g. ${esc(f.example)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      ${(() => { const fs = fieldsOfNode(map, n); return fs.length ? `<h3>${isClient() ? 'Fields it fills' : 'Fills'}</h3><ul>${fs.map((f) => `<li>${esc(fieldName(f))}${f.example ? ` <span class="muted">e.g. ${esc(f.example)}</span>` : ''}${!isClient() && f.write && f.write !== 'if_blank' ? ` <span class="muted">· ${esc(WRITE_WORDS[f.write] || f.write)}</span>` : ''}${f.when ? ` <span class="muted">· only when ${esc(whenWords(f.when, map))}</span>` : ''}</li>`).join('')}</ul><p><button class="linkbtn" data-fields-of="${esc(n.id)}" style="font-size:12px">See in the Fields tab</button></p>` : ''; })()}
+      ${!isClient() && (n.picklist || n.lookup || n.inherits) ? `<p class="muted" style="font-size:12px">${n.picklist ? `Answers come from the <b>${esc(n.picklist)}</b> list.` : ''}${n.lookup ? ` Applies the <b>${esc(n.lookup)}</b> lookup.` : ''}${n.inherits ? ` Copies ${esc(n.inherits)} from the parent record.` : ''}</p>` : ''}
       ${n.type === 'signal' ? `<h3>A good answer looks like</h3>${editable('nodes.' + n.id + '.answer', 'line', n.answer ? `<p>${esc(n.answer)}</p>` : 'Click to say what a good answer looks like.', !n.answer)}` : ''}
       ${n.branches ? `<h3>${isClient() ? 'Possible outcomes' : 'Branches'}</h3><ul>${n.branches.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
+      ${n.type === 'destination' && (n.review || n.mode || n.updates) ? `<p class="muted" style="font-size:12px">${[n.review ? 'A person looks at every row that lands here before anything else happens.' : '', n.mode ? ({ create: 'New records are created here.', update: 'Existing records are updated here', upsert: 'Existing records are updated here, new ones created' }[n.mode] + (n.match_on ? `, matched on ${esc(Array.isArray(n.match_on) ? n.match_on.join(', ') : n.match_on)}.` : (n.mode === 'create' ? '' : '.'))) : '', n.updates && nodeById(n.updates) ? `The same records as ${nameOf(n.updates)}: a round trip.` : ''].filter(Boolean).join(' ')}</p>` : ''}
       ${!isClient() ? `<h3>Notes</h3>${editable('nodes.' + n.id + '.notes', 'lines', n.notes && n.notes.length ? `<ul>${n.notes.map((x) => `<li>${mdi(x)}</li>`).join('')}</ul>` : 'Click to add notes, one per line.', !(n.notes && n.notes.length))}` : ''}
       ${rs.length ? `<h3>${isClient() ? 'Good to know' : 'Risks'}</h3>${rs.map((r) => `<div class="risk">${mdi(r.text)}</div>`).join('')}` : ''}
+      ${questionsFor(n.id).length ? `<h3>${isClient() ? 'To decide' : 'Open questions'}</h3>${questionsFor(n.id).map((q, i) => questionHTML(q, i, false)).join('')}` : ''}
       ${!isClient() && n.attach ? `<h3>Attachment</h3><div class="attach"><b>${esc(n.attach.provider)}</b> · ${esc(n.attach.name || n.attach.ref)}<br><span class="muted">${esc(n.attach.ref)}</span>${n.attach.cost_per_row != null ? `<br><span class="cost">${fmt(n.attach.cost_per_row)} ${esc(n.attach.unit || '')}</span> per row${n.attach.basis ? ` <span class="muted">(${esc(n.attach.basis)})</span>` : ''}` : ''}${n.attach.inputs ? `<div style="margin-top:6px;font-size:12px">${Object.entries(n.attach.inputs).map(([k, v]) => `<div><b>${esc(k)}</b>: ${esc(v)}</div>`).join('')}</div>` : ''}</div>` : ''}
       ${ins.length ? `<h3>${isClient() ? 'Comes after' : 'Comes from'}</h3><ul>${ins.map((e) => `<li>${go(e.from)} <span class="muted">${esc(EDGE_WORDS[e.kind] || e.kind)}${e.label ? ' · ' + esc(e.label) : ''}</span></li>`).join('')}</ul>` : ''}
       ${outs.length ? `<h3>${isClient() ? 'Leads to' : 'Goes to'}</h3><ul>${outs.map((e) => `<li>${go(e.to)} <span class="muted">${esc(EDGE_WORDS[e.kind] || e.kind)}${e.label ? ' · ' + esc(e.label) : ''}</span></li>`).join('')}</ul>` : ''}`;
@@ -4787,8 +4926,10 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   function wire() {
     const close = $('#btnClose'); if (close) close.addEventListener('click', () => { selected = null; applySelection(); });
     panel.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { selected = b.dataset.go; applySelection(); }));
+    panel.querySelectorAll('[data-fields-of]').forEach((b) => b.addEventListener('click', () => openFields({ node: b.dataset.fieldsOf })));
     bindEditables();
     const add = $('#btnAddRisk'); if (add) add.addEventListener('click', () => { const before = JSON.parse(JSON.stringify(map.risks || [])); map.risks = (map.risks || []).concat([{ text: '' }]); recordEdit('risks', before, map.risks); markDirty(); renderPanel(); const el = panel.querySelector(`[data-field="risks.${map.risks.length - 1}.text"]`); if (el) startBlockEdit(el); });
+    const addQ = $('#btnAddQuestion'); if (addQ) addQ.addEventListener('click', () => { const before = JSON.parse(JSON.stringify(map.questions || [])); let i = (map.questions || []).length + 1; while ((map.questions || []).some((q) => q.id === 'q' + i)) i++; const id = 'q' + i; map.questions = (map.questions || []).concat([{ id, text: '', for: 'client', status: 'open' }]); recordEdit('questions', before, map.questions); markDirty(); renderPanel(); const el = panel.querySelector(`[data-field="questions.${id}.text"]`); if (el) startBlockEdit(el); });
   }
 
   // ---- drafts, the change list, toasts, and double-click editing of a box ----
@@ -4856,6 +4997,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     const parts = path.split('.');
     if ((parts[0] === 'nodes' || parts[0] === 'containers') && parts.length === 3) { const obj = (parts[0] === 'nodes' ? map.nodes : containers()).find((x) => x.id === parts[1]); return obj ? { obj, key: parts[2] } : null; }
     if (parts[0] === 'risks' && parts.length === 3) { const r = (map.risks || [])[+parts[1]]; return r ? { obj: r, key: parts[2], risk: true } : null; }
+    if ((parts[0] === 'questions' || parts[0] === 'fields' || parts[0] === 'objects') && parts.length >= 3) { const iid = parts.slice(1, -1).join('.'); const obj = (map[parts[0]] || []).find((x) => x && x.id === iid); return obj ? { obj, key: parts[parts.length - 1], question: parts[0] === 'questions' } : null; }
     if (parts[0] === 'client' && parts.length === 2) { map.client = map.client || {}; return { obj: map.client, key: parts[1] }; }
     if (parts[0] === 'system' && parts.length === 2 && system) return { obj: system, key: parts[1], sys: true };
     return parts.length === 1 ? { obj: map, key: parts[0] } : null;
@@ -4887,15 +5029,16 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
         if (kind === 'lines') v = v.split('\n').map((x) => x.trim()).filter(Boolean);
         else if (kind === 'refs') v = v.split('\n').map((x) => x.trim()).filter(Boolean).map((line) => { const [title, url, note] = line.split('|').map((x) => x.trim()); const o = { title: title || url || '' }; if (url) o.url = url; if (note) o.note = note; return o; });
         else if (kind === 'log') v = v.split('\n').map((x) => x.trim()).filter(Boolean).map((line) => { const i = line.indexOf('|'); const date = i >= 0 ? line.slice(0, i).trim() : ''; let summary = i >= 0 ? line.slice(i + 1).trim() : line; const o = { date: date || new Date().toISOString().slice(0, 10) }; const vm = summary.match(/^v(\S+)\s+(.*)$/); if (vm) { o.version = vm[1]; summary = vm[2]; } o.summary = summary; return o; });
-        else if (kind === 'ids') { v = v.split(',').map((x) => x.trim()).filter(Boolean); const bad = v.filter((id) => !nodeById(id)); if (bad.length) { toast('Unknown card id: ' + bad.join(', ')); v = v.filter((id) => nodeById(id)); } }
+        else if (kind === 'ids') { v = v.split(',').map((x) => x.trim()).filter(Boolean); const okId = (id) => nodeById(id) || (r.question && (isContainer(id) || isStack(id) || (map.fields || []).some((f) => f.id === id))); const bad = v.filter((id) => !okId(id)); if (bad.length) { toast('Unknown id: ' + bad.join(', ')); v = v.filter(okId); } }
         else v = kind === 'md' ? v.replace(/\s+$/, '') : v.trim();
         const changed = JSON.stringify(v) !== JSON.stringify(cur === undefined ? (kind === 'lines' || kind === 'ids' || kind === 'refs' || kind === 'log' ? [] : '') : cur);
         if (changed) {
           if (r.risk) { const before = JSON.parse(JSON.stringify(map.risks)); if (v === '' || (Array.isArray(v) && !v.length)) delete r.obj[r.key]; else r.obj[r.key] = v; map.risks = map.risks.filter((x) => x.text); recordEdit('risks', before, map.risks); }
+          else if (r.question && r.key === 'text' && v === '') { const before = JSON.parse(JSON.stringify(map.questions)); map.questions = map.questions.filter((x) => x !== r.obj); recordEdit('questions', before, map.questions); }
           else setField(r.obj, path, r.key, v);
           if (r.key === 'label' && !r.obj.label) r.obj.label = 'Untitled';
           markDirty();
-          if (r.key === 'label' || r.key === 'plain' || path === 'title' || r.risk) { render(); if (path === 'title') { const b = books[current]; if (b) b.title = map.title; } }
+          if (r.key === 'label' || r.key === 'plain' || path === 'title' || r.risk || r.question) { render(); if (path === 'title') { const b = books[current]; if (b) b.title = map.title; } }
         }
       }
       const sc = summaryOpen ? $('#summary') : $('#panel'); const keepScroll = sc.scrollTop; if (summaryOpen) renderSummary(); else renderPanel(); sc.scrollTop = keepScroll;
@@ -4949,7 +5092,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   function renderSettings() {
     const s = $('#settings'); if (s.hidden || !map) return;
     const pal = map.palette || 'violet', theme = root.dataset.theme || 'system', db = databarStatus;
-    const dbLine = db && db.connected != null ? (db.connected ? `Connected${db.via ? ' via ' + esc(db.via) : ''}` : 'Not connected') : 'Unknown';
+    const dbLine = db && db.connected != null ? (db.connected ? `Connected${db.via ? ' via ' + esc(db.via) : ''}` : 'Not connected') : 'Not checked';
     s.innerHTML = `
       <button class="close" id="setClose" aria-label="Close settings">${icon('x')}</button>
       <h4>Trackpad and mouse wheel</h4>
@@ -5014,7 +5157,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   function renderBuild() {
     const b = $('#buildpop'); if (b.hidden || !map) return;
     const db = databarStatus;
-    const line = db && db.connected != null ? (db.connected ? `Connected${db.via ? ' via ' + esc(db.via) : ''}` : 'Not connected') : 'Unknown';
+    const line = db && db.connected != null ? (db.connected ? `Connected${db.via ? ' via ' + esc(db.via) : ''}` : 'Not connected') : 'Not checked';
     const dot = db && db.connected != null ? (db.connected ? 'ok' : 'off') : '';
     b.innerHTML = `
       <button class="close" id="buildClose" aria-label="Close">${icon('x')}</button>

@@ -12,11 +12,11 @@ The picture is drawn from these parts and nothing else. Open the sheet to see th
 | `method` | light violet card | one way of answering a signal | `label`, `kind`: `database` / `scraper` / `ai` / `formula` / `human` |
 | `message` | pink card | what we say to a segment | `label`, `sequence[]` (the touches, in order) |
 | `decision` | **diamond**, amber | a fork on the answers: yes / no, keep / drop, primary / secondary | `label`, `branches[]`; an unknown branch, or a note saying why not |
-| `destination` | dark card | where a finished row lands: sheet, CRM, sequencer, agent | `label`; `fields[]` for the columns that land there |
+| `destination` | dark card | where a finished row lands: sheet, CRM, sequencer, agent | `label`; `fields[]` for the columns that land there; `review: true` when a person looks at every row (the eyebrow says so); `mode` create / update / upsert with `match_on` |
 | `outcome` | green card | what the client actually gets: meetings, a list they can call | `label` |
 | `note` | yellow sticky | a constraint, a trap, a thing someone said on a call | `label` |
 
-Every card may carry `detail` (a short paragraph), `plain` (one sentence a client understands; the client view shows it instead of the label), `notes[]` (short bullets) and `attach` (what runs it on a platform).
+Every card may carry `detail` (a short paragraph), `plain` (one sentence a client understands; the client view shows it instead of the label), `notes[]` (short bullets) and `attach` (what runs it on a platform). A card with a listed risk shows `!` in its corner; a card an open question touches shows `?`. A signal that `fills` registry fields shows a "7 fields" chip, and the Fields tab lists every field with the step that fills it.
 
 A card shows one text by default: the label, or in client view the plain sentence. `"card": "titled"` draws two: the label as a short bold title and, under it in smaller secondary type, the plain sentence (or the first paragraph of the detail when there is no plain). Use it when the sentence a reader needs is longer than a name: a step in a waterfall, a method with a condition. Keep the label under 60 characters then.
 

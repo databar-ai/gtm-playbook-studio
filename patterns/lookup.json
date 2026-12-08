@@ -1,0 +1,23 @@
+{
+  "name": "lookup",
+  "summary": "A free, exact mapping from one field to another through a table the customer owns (country to region, title to seniority). No credits.",
+  "params": [
+    {"id": "question", "label": "The question", "example": "Office region?"},
+    {"id": "from_field", "label": "The field the table is keyed on (a field id or a column name)", "example": "company.country"},
+    {"id": "to_field", "label": "The field the answer lands in", "example": "company.office_tag"},
+    {"id": "table", "label": "The table, as a file next to the playbook", "example": "brief/office-tag.csv"},
+    {"id": "plain", "label": "The question in a client's words", "example": "Which office looks after this company."}
+  ],
+  "defaults": {"source": "src_list", "default": "Unknown", "answer": "One value from the table, or {default}"},
+  "nodes": [
+    {"id": "sig_{id}", "type": "signal", "label": "{question}", "answer": "{answer}", "plain": "{plain}", "fills": ["{to_field}"]},
+    {"id": "m_{id}", "type": "method", "kind": "formula", "label": "Look up {from_field} in the {table} table",
+     "detail": "Exact match on {from_field} against {table}; {default} when nothing matches. Free, no credits, and the customer owns the table.",
+     "plain": "We read the answer off a table you gave us.", "lookup": "{id}", "notes": ["free", "exact"]}
+  ],
+  "edges": [
+    {"from": "{source}", "to": "sig_{id}", "kind": "asks"},
+    {"from": "sig_{id}", "to": "m_{id}", "kind": "answered_by"}
+  ],
+  "lookups": {"{id}": {"from": "{from_field}", "to": "{to_field}", "rows_from": "{table}", "default": "{default}"}}
+}

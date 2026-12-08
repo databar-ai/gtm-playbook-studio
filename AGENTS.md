@@ -8,7 +8,7 @@ Read `QUICKSTART.md` (300 words). Do not open `SPEC.md` unless `./pb validate` p
 
 ## Commands
 
-`./pb new <id> --dir <folder>` · `./pb validate <file.json>` · `./pb build <system.json|file.json>` (writes `build/<id>.html` next to it; `--engineer` for the full view) · `./pb pattern <name> <file> --id <prefix>` · `./pb client-copy <file.json>` · `./pb log <system.json> "what changed" --version x` · `./pb fetch <url> --out <folder>/brief` · `./pb doctor`.
+`./pb new <id> --dir <folder>` · `./pb validate <file.json>` · `./pb outline <file.json>` (the playbook as indented text in reading order; read it after every change) · `./pb build <system.json|file.json>` (writes `build/<id>.html` next to it; `--engineer` for the full view; `--databar mcp|cli|none` with what your session has) · `./pb pattern <name> <file> --id <prefix>` · `./pb apply <recipe.json> <file.json>` (many patterns at once) · `./pb fields import <sheet.csv> <file.json> --object <id>` / `check` / `scaffold --into <group>` / `export` (a field list in, the registry out) · `./pb client-copy <file.json>` · `./pb log <system.json> "what changed" --version x` · `./pb fetch <url> --out <folder>/brief` (`--stdin --name <tab>` for rows you read some other way) · `./pb doctor`.
 
 ## Skills
 

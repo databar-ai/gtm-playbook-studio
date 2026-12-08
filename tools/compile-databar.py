@@ -14,7 +14,11 @@ with the ids Databar returned, which fills containers[].ref in the playbook.
 
 Reference syntax in attach.inputs: {field} = source column or playbook parameter,
 {node_id.port} = another step's output, anything else = literal, mixed = template.
-Standard library only.
+
+With a field registry (fields[], picklists{}, lookups{}) the plan gets one column per
+output field (type, example, write rule, run condition), the AI prompt line that pins a
+picklist plus a check column, lookups as formula columns, exporters with mode / match_on
+and per-field write rules, and a cost per field. Standard library only.
 """
 import json, re, sys, pathlib
 
@@ -55,33 +59,123 @@ def attach_ref(n):
     kind, _, ident = (a.get("ref") or "").partition(":")
     return a, kind, ident
 
+# ---- the field registry ----
+FIELD_TYPES = {"text": "text", "number": "number", "currency": "number", "date": "date", "url": "link", "email": "email", "phone": "phone", "picklist": "select", "multi_picklist": "multi_select", "bool": "checkbox"}
+
+def registry(pb):
+    return {f["id"]: f for f in pb.get("fields") or [] if isinstance(f, dict) and f.get("id")}
+
+def fillers_of(pb, f, by):
+    """Methods that produce a field: filled_by, the methods answering a signal that fills it (following fallbacks), the formula applying a lookup to it."""
+    out = []
+    fb = f.get("filled_by"); fb = fb if isinstance(fb, list) else ([fb] if fb else [])
+    out += [i for i in fb if i in by]
+    for s in pb["nodes"]:
+        if s.get("type") != "signal" or f["id"] not in (s.get("fills") or []): continue
+        queue = [e["to"] for e in pb["edges"] if e["from"] == s["id"] and e["kind"] == "answered_by"]; seen = set()
+        while queue:
+            i = queue.pop(0)
+            if i in seen or i not in by: continue
+            seen.add(i); out.append(i)
+            queue += [e["to"] for e in pb["edges"] if e["from"] == i and e["kind"] == "fallback"]
+    for k, lk in (pb.get("lookups") or {}).items():
+        if (lk or {}).get("to") == f["id"]: out += [n["id"] for n in pb["nodes"] if n.get("lookup") == k]
+    seen = set()
+    return [i for i in out if not (i in seen or seen.add(i))]
+
+def col_name(reg, fid):
+    return (reg.get(fid) or {}).get("label") or fid
+
+def when_formula(w, reg):
+    """A field's when{} as a Databar condition formula over the column it names."""
+    if not w or not w.get("field"): return None
+    col = col_name(reg, w["field"])
+    if w.get("blank") is True: return f'{{{{{col}}}}} == ""'
+    if w.get("blank") is False: return f'{{{{{col}}}}} != ""'
+    if w.get("in"): return " || ".join(f'{{{{{col}}}}} == "{v}"' for v in w["in"])
+    if w.get("not_in"): return " && ".join(f'{{{{{col}}}}} != "{v}"' for v in w["not_in"])
+    return None
+
+def picklist_values(pb, pid):
+    pl = (pb.get("picklists") or {}).get(pid) or {}
+    vals = [v.get("value") if isinstance(v, dict) else v for v in pl.get("values") or []]
+    return [v for v in vals if v], pl.get("unknown")
+
+def field_ref(reg, f):
+    """A source/destination fields[] entry: a registry id or an inline {id, label, example}."""
+    if isinstance(f, str): return reg.get(f) or {"id": f}
+    return f or {}
+
 def compile_table(pb, c, by):
     held = [by[i] for i in c.get("holds", []) if i in by]
     src = next((n for n in held if n["type"] == "source"), None)
+    reg = registry(pb); held_ids = {n["id"] for n in held}
     columns, steps, exporters = [], [], []
     for f in (src or {}).get("fields", []):
-        columns.append({"name": f.get("label") or f["id"], "key": f["id"], "type": "text", "from": "input", "example": f.get("example")})
+        f = field_ref(reg, f)
+        columns.append({"name": f.get("label") or f["id"], "key": f["id"], "type": FIELD_TYPES.get(f.get("type"), "text"), "from": "input", "example": f.get("example")})
+    # registry: one column per output field that a step held here fills, carrying its type, example, write rule and run condition
+    fills_by_method = {}
+    for f in reg.values():
+        fl = [i for i in fillers_of(pb, f, by) if i in held_ids]
+        for i in fl: fills_by_method.setdefault(i, []).append(f["id"])
+        if not fl and not f.get("inherits"): continue
+        col = {"name": f.get("label") or f["id"], "key": f["id"], "type": FIELD_TYPES.get(f.get("type"), "text"), "from": "step", "example": f.get("example"),
+               "write": f.get("write") or "if_blank", "filled_by": fl}
+        if f.get("options"): col["options"] = f["options"]
+        w = when_formula(f.get("when"), reg)
+        if w: col["run_when"] = w
+        if f.get("inherits"): col.update({"from": "formula", "expression": f"copy {{{{{col_name(reg, f['inherits'])}}}}} from the parent record"})
+        columns.append(col)
     for n in held:
         if n["type"] != "method": continue
         a, kind, ident = attach_ref(n)
         step = {"node": n["id"], "label": n["label"], "column": n["label"], "inputs": a.get("inputs", {}), "cost_per_row": a.get("cost_per_row")}
+        fills = fills_by_method.get(n["id"]) or []
+        if fills: step["fills"] = fills; step["column"] = col_name(reg, fills[0]) if len(fills) == 1 else n["label"]
+        conds = sorted({x for x in (when_formula((reg.get(fid) or {}).get("when"), reg) for fid in fills) if x})
+        if conds: step["run_when"] = conds[0] if len(conds) == 1 else "(" + ") || (".join(conds) + ")"
+        if n.get("picklist"):
+            vals, unknown = picklist_values(pb, n["picklist"])
+            step["constraint"] = {"picklist": n["picklist"], "values": vals, "unknown": unknown,
+                                  "prompt_line": "Answer with exactly one of: " + ", ".join(vals) + f". If none fits, answer {unknown or 'Unknown'}."}
         if kind == "enrichment": step.update({"action": "add_table_enrichment", "enrichment_id": int(ident)})
         elif kind == "waterfall": step.update({"action": "add_table_waterfall", "waterfall_identifier": ident})
+        elif n.get("lookup"):
+            lk = (pb.get("lookups") or {}).get(n["lookup"]) or {}
+            frm = col_name(reg, lk.get("from", "")); rows = lk.get("rows") or {}
+            expr = (" ".join(f'{{{{{frm}}}}} == "{k}" ? "{v}" :' for k, v in rows.items()) + f' "{lk.get("default", "")}"') if rows else f"lookup {n['lookup']} ({lk.get('rows_from') or 'rows'}) on {{{{{frm}}}}}"
+            step.update({"action": "create_column", "column_type": "formula", "expression": expr, "lookup": n["lookup"]})
+        elif n.get("inherits"):
+            step.update({"action": "create_column", "column_type": "formula", "expression": f"copy {{{{{col_name(reg, n['inherits'])}}}}} from the parent record"})
         elif kind == "feature" and ident == "formula": step.update({"action": "create_column", "column_type": "formula", "expression": a.get("inputs", {}).get("expression", "")})
         else: step.update({"action": "manual", "note": f"no Databar attachment on {n['id']}; attach one or do this step by hand"})
         steps.append(step)
+        if step.get("constraint"):  # a constrained AI answer gets a check column next to it
+            cn = step["column"]; allowed = step["constraint"]["values"] + ([step["constraint"]["unknown"]] if step["constraint"].get("unknown") else [])
+            steps.append({"node": n["id"] + "_check", "label": f"{cn} · in list?", "column": f"{cn} · in list?", "action": "create_column", "column_type": "formula", "inputs": {},
+                          "expression": " || ".join(f'{{{{{cn}}}}} == "{v}"' for v in allowed), "cost_per_row": None, "check_for": n["id"]})
     for n in held:
         if n["type"] == "destination":
-            exporters.append({"node": n["id"], "label": n["label"], "action": "add_table_exporter or export_table", "note": n.get("detail", "")})
+            x = {"node": n["id"], "label": n["label"], "action": "add_table_exporter or export_table", "note": n.get("detail", "")}
+            for k in ("mode", "match_on", "review", "updates"):
+                if n.get(k): x[k] = n[k]
+            fl = [field_ref(reg, f) for f in n.get("fields") or []]
+            if fl: x["fields"] = [{"key": f["id"], "name": f.get("label") or f["id"], "write": f.get("write") or ("never" if f.get("role") == "input" else "if_blank")} for f in fl]
+            exporters.append(x)
     signals = [n for n in held if n["type"] == "signal"]
-    if not signals and not columns:
-        for d in held:
-            if d["type"] == "destination":
-                for f in d.get("fields", []) or []:
-                    columns.append({"name": f.get("label") or f["id"], "key": f["id"], "type": "text", "from": "flow", "example": f.get("example")})
-    for s in signals:
-        columns.append({"name": s["label"], "key": s["id"], "type": "text", "from": "signal", "example": s.get("example")})
-        columns.append({"name": f"{s['label']} · source", "key": s["id"] + "_source", "type": "link", "from": "signal_source"})
+    if not reg:
+        if not signals and not columns:
+            for d in held:
+                if d["type"] == "destination":
+                    for f in d.get("fields", []) or []:
+                        f = field_ref(reg, f); columns.append({"name": f.get("label") or f["id"], "key": f["id"], "type": "text", "from": "flow", "example": f.get("example")})
+        for s in signals:
+            columns.append({"name": s["label"], "key": s["id"], "type": "text", "from": "signal", "example": s.get("example")})
+            columns.append({"name": f"{s['label']} · source", "key": s["id"] + "_source", "type": "link", "from": "signal_source"})
+    else:
+        for s in signals:  # a signal that fills no registry field still gets its own column
+            if not s.get("fills"): columns.append({"name": s["label"], "key": s["id"], "type": "text", "from": "signal", "example": s.get("example")})
     return {"container": c["id"], "name": c["label"], "grain": c.get("grain"), "trigger": c.get("trigger"),
             "ref": c.get("ref"), "columns": columns, "steps": steps, "exporters": exporters}
 
@@ -155,15 +249,29 @@ def compile_flow(pb, c, by):
 def param_desc(pb, pid):
     for p in pb.get("parameters", []):
         if p["id"] == pid: return p.get("label", "") + (f" (e.g. {p['example']})" if p.get("example") else "")
+    reg = registry(pb)
     for n in pb["nodes"]:
         for f in n.get("fields", []) or []:
-            if f["id"] == pid: return f.get("label", "") + (f" (e.g. {f['example']})" if f.get("example") else "")
+            f = field_ref(reg, f)
+            if f.get("id") == pid: return f.get("label", "") + (f" (e.g. {f['example']})" if f.get("example") else "")
     return ""
 
 def estimate(pb):
     per = sum((n.get("attach") or {}).get("cost_per_row") or 0 for n in pb["nodes"])
     rows = (pb.get("rows") or {}).get("count")
-    return {"credits_per_row": per, "rows": rows, "total_credits": per * rows if rows else None, "usd_at_1c": round(per * rows / 100, 2) if rows else None}
+    out = {"credits_per_row": per, "rows": rows, "total_credits": per * rows if rows else None, "usd_at_1c": round(per * rows / 100, 2) if rows else None}
+    reg = registry(pb); by = {n["id"]: n for n in pb["nodes"]}
+    if reg:  # cost per field: each filling method's cost, split across the fields it fills
+        fillers = {fid: fillers_of(pb, f, by) for fid, f in reg.items()}
+        share = {}
+        for fl in fillers.values():
+            for i in fl: share[i] = share.get(i, 0) + 1
+        pf = {}
+        for fid, fl in fillers.items():
+            c = sum(((by[i].get("attach") or {}).get("cost_per_row") or 0) / share[i] for i in fl)
+            if c: pf[fid] = round(c, 2)
+        out["per_field"] = pf
+    return out
 
 def compile_pb(pb):
     if pb.get("platform") not in (None, "databar"):
@@ -178,22 +286,44 @@ def compile_pb(pb):
     steps.append("write the returned ids into build/<id>.refs.json as {container_id: 'table:<uuid>' | 'flow:<id>'} and run --write-back")
     return {"playbook": pb.get("id"), "title": pb.get("title"), "platform": "databar", "parameters": pb.get("parameters", []),
             "estimate": estimate(pb), "tables": tables, "flows": flows, "other_containers": other, "apply_in_order": steps,
-            "not_compiled": ["sources (attach a dataset or upload CSV by hand)", "formula expressions (written in prose; translate)", "column UUID bindings for table_add_row (after tables exist)"]}
+            "picklists": {k: {"label": v.get("label"), "values": picklist_values(pb, k)[0], "unknown": v.get("unknown"), "values_from": v.get("values_from")} for k, v in (pb.get("picklists") or {}).items()},
+            "not_compiled": ["sources (attach a dataset or upload CSV by hand)", "formula expressions (written in prose; translate)", "column UUID bindings for table_add_row (after tables exist)"]
+                + (["picklist prompt lines: paste each step's constraint.prompt_line into the AI step's prompt", "exporter write rules per field (if_blank / always / append): set them in the exporter's field mapping"] if registry(pb) else [])
+                + (["review queues (destination review: true): a table a person reads; nothing automates the review"] if any(n.get("review") for n in pb["nodes"]) else [])}
 
 def one(grain):
     g = (grain or "record").strip()
     if g == "people": return "person"
     return g[:-3] + "y" if g.endswith("ies") else (g[:-1] if g.endswith("s") else g)
 
+WRITE_WORDS = {"never": "never written", "if_blank": "only if blank", "always": "always overwrite", "append": "add to what is there"}
+
 def to_md(plan):
     L = [f"# Build plan: {plan['title']}", "", f"Estimated {plan['estimate']['credits_per_row']} credits per row" + (f", about {plan['estimate']['total_credits']} for {plan['estimate']['rows']} rows (${plan['estimate']['usd_at_1c']})" if plan['estimate'].get('rows') else ""), ""]
     if plan["parameters"]:
         L += ["## Set before running", ""] + [f"- **{p['label']}** (e.g. {p.get('example','')})" for p in plan["parameters"]] + [""]
     for t in plan["tables"]:
-        L += [f"## Table: {t['name']}", f"one row = one {one(t.get('grain'))} · runs: {t.get('trigger') or 'manual'}" + (f" · deployed as {t['ref']}" if t.get('ref') else ""), "", "| column | from | example |", "|---|---|---|"]
-        L += [f"| {c['name']} | {c['from']} | {c.get('example') or ''} |" for c in t["columns"]]
-        L += ["", "Steps:"] + [f"{i+1}. **{s['label']}** → {s['action']}" + (f" {s.get('enrichment_id') or s.get('waterfall_identifier') or ''}" ) + (f" · {s['cost_per_row']} cr/row" if s.get('cost_per_row') is not None else "") + (("  \n   inputs: " + ", ".join(f"`{k}` = `{v}`" for k, v in s['inputs'].items())) if s.get('inputs') else "") for i, s in enumerate(t["steps"])]
-        if t["exporters"]: L += ["", "Sends to:"] + [f"- {x['label']}" for x in t["exporters"]]
+        reg_cols = any(c.get("write") for c in t["columns"])
+        L += [f"## Table: {t['name']}", f"one row = one {one(t.get('grain'))} · runs: {t.get('trigger') or 'manual'}" + (f" · deployed as {t['ref']}" if t.get('ref') else ""), ""]
+        if reg_cols:
+            L += ["| column | type | from | rule | example |", "|---|---|---|---|---|"]
+            L += [f"| {c['name']} | {c.get('type') or 'text'} | {c['from']}" + (f" ({', '.join(c['filled_by'])})" if c.get('filled_by') else "") + f" | {WRITE_WORDS.get(c.get('write'), c.get('write') or '')}" + (f", only when `{c['run_when']}`" if c.get('run_when') else "") + (f", values from {c['options']}" if c.get('options') else "") + f" | {c.get('example') or ''} |" for c in t["columns"]]
+        else:
+            L += ["| column | from | example |", "|---|---|---|"]
+            L += [f"| {c['name']} | {c['from']} | {c.get('example') or ''} |" for c in t["columns"]]
+        L += ["", "Steps:"] + [f"{i+1}. **{s['label']}** → {s['action']}" + (f" {s.get('enrichment_id') or s.get('waterfall_identifier') or ''}" ) + (f" · {s['cost_per_row']} cr/row" if s.get('cost_per_row') is not None else "")
+                               + (f" · fills {', '.join(s['fills'])}" if s.get('fills') else "") + (f" · only when `{s['run_when']}`" if s.get('run_when') else "")
+                               + (("  \n   inputs: " + ", ".join(f"`{k}` = `{v}`" for k, v in s['inputs'].items())) if s.get('inputs') else "")
+                               + (f"  \n   prompt line: {s['constraint']['prompt_line']}" if s.get('constraint') else "") + (f"  \n   formula: `{s['expression']}`" if s.get('expression') and s.get('action') == 'create_column' else "") for i, s in enumerate(t["steps"])]
+        if t["exporters"]:
+            L += ["", "Sends to:"]
+            for x in t["exporters"]:
+                how = []
+                if x.get("mode"): how.append({"create": "creates records", "update": "updates existing records", "upsert": "updates or creates records"}[x["mode"]] + (f", matched on {x['match_on']}" if x.get("match_on") else ""))
+                if x.get("review"): how.append("a person reviews every row first")
+                if x.get("updates"): how.append(f"writes back to {x['updates']}")
+                L.append(f"- **{x['label']}**" + (" · " + "; ".join(how) if how else ""))
+                for f in x.get("fields") or []: L.append(f"  - {f['name']}: {WRITE_WORDS.get(f['write'], f['write'])}")
         L.append("")
     for f in plan["flows"]:
         cfg = f["config"]
@@ -201,6 +331,11 @@ def to_md(plan):
               "Inputs: " + ", ".join(f"`{i['id']}`" for i in cfg["inputs"]), "", "Nodes:"]
         L += [f"- `{n['id']}` {n['type']}: {n.get('label','')}" for n in cfg["nodes"]]
         L += ["", "Returns: " + ", ".join(f"`{o['key']}`" for o in cfg["output_fields"]), "", "Apply with: " + " → ".join(f["apply_with"]), ""]
+    pf = plan["estimate"].get("per_field") or {}
+    if pf:
+        L += ["## Cost per field", "", "| field | ~credits per row |", "|---|---|"] + [f"| {k} | {v} |" for k, v in sorted(pf.items(), key=lambda kv: -kv[1])] + ["", "A method that fills several fields has its cost split across them.", ""]
+    if plan.get("picklists"):
+        L += ["## Lists", ""] + [f"- **{k}**" + (f" ({v['label']})" if v.get('label') else "") + f": {len(v['values'])} values" + (f", \"{v['unknown']}\" when nothing fits" if v.get('unknown') else "") + (f", full list in {v['values_from']}" if v.get('values_from') else "") for k, v in plan["picklists"].items()] + [""]
     L += ["## Apply in order", ""] + [f"{i+1}. {s}" for i, s in enumerate(plan["apply_in_order"])] + ["", "## Not compiled (do by hand)", ""] + [f"- {x}" for x in plan["not_compiled"]]
     return "\n".join(L) + "\n"
 

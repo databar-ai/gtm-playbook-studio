@@ -10,9 +10,9 @@ People plan GTM pipelines in docs, calls and chat threads, and build them in too
 
 ## What is in the box
 
-- **A format.** `playbooks/<name>.json`: cards (source, signal, method, decision, destination, outcome, segment, message, note), arrows between them, groups (a table, a flow, a sheet, a tool), stacks (several ways of one job, folded into one card), a written brief, risks pinned to steps, a client-facing storyline. [SPEC.md](SPEC.md) has every field; you will not need it to start.
-- **A viewer.** `index.html`, one file, no build step, nothing loaded from the network except a font. Pan, zoom, click a card, walk through the storyline, switch between the engineer view (everything) and the client view (plain sentences). Readers can edit words in the page and pull the edits back into the file.
-- **A CLI.** `./pb`: `new`, `validate`, `build`, `pattern`, `client-copy`, `log`, `fetch`, `doctor`. Python 3.9 or newer, standard library only.
+- **A format.** `playbooks/<name>.json`: cards (source, signal, method, decision, destination, outcome, segment, message, note), arrows between them, groups (a table, a flow, a sheet, a tool), stacks (several ways of one job, folded into one card), a written brief, risks pinned to steps, open questions for the customer, a client-facing storyline, and a field registry (every CRM field, the step that fills it, the write rule, the condition, the picklists). [SPEC.md](SPEC.md) has every field; you will not need it to start.
+- **A viewer.** `index.html`, one file, no build step, nothing loaded from the network except a font. Pan, zoom, click a card, walk through the storyline, switch between the engineer view (everything) and the client view (plain sentences), open the Fields tab to see the registry as a spreadsheet with a jump to the card that fills each field. Readers can edit words in the page and pull the edits back into the file.
+- **A CLI.** `./pb`: `new`, `validate`, `build`, `outline`, `apply`, `pattern`, `fields` (import a field sheet, check, scaffold, export), `client-copy`, `log`, `fetch`, `doctor`. Python 3.9 or newer, standard library only.
 - **A skill for Claude Code.** `/playbook <brief>` turns a brief, a call transcript or a requirements sheet into a validated playbook and a built page; `/playbook-from-link <url>` does the same from a Google Doc, Sheet or web page.
 - **A library.** Ready playbooks to copy, below.
 
@@ -34,6 +34,7 @@ To write your own: `./pb new my-playbook --dir .` copies the template, `./pb val
 - Skills CLI: `npx skills add databar-ai/gtm-playbook-studio` (the `/playbook` and `/playbook-from-link` skills)
 - Any project: `./install.sh /path/to/project --databar`
 - [AGENTS.md](AGENTS.md) is the briefing for an agent working in this repo; [llms.txt](llms.txt) is the index
+- Install the plugin to use it; clone to contribute (a plugin's folder is replaced on update, so library playbooks only make sense in a clone). Customer work lives in your own project either way
 
 ## The showcase: three common jobs, one tab each
 

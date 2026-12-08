@@ -1,0 +1,20 @@
+{
+  "name": "review-queue",
+  "summary": "Where a person looks at the rows the steps could not settle: a destination marked review, with the reason each row is there, and the outcome it gives.",
+  "params": [
+    {"id": "label", "label": "The queue, as the card reads", "example": "Needs a look"},
+    {"id": "plain", "label": "The queue in a client's words", "example": "Rows we could not settle land on one sheet for a quick look."},
+    {"id": "reason_example", "label": "One real reason a row would be here", "example": "two companies share the name"},
+    {"id": "outcome", "label": "What the client gets from it", "example": "A short list of judgment calls"},
+    {"id": "outcome_plain", "label": "The outcome in a client's words", "example": "A short list of judgment calls, with our best guess on each."}
+  ],
+  "defaults": {},
+  "nodes": [
+    {"id": "dst_{id}", "type": "destination", "label": "{label}", "plain": "{plain}", "review": true,
+     "fields": [{"id": "reason", "label": "Why it is here", "example": "{reason_example}"}, {"id": "best_guess", "label": "Best guess", "example": ""}]},
+    {"id": "out_{id}", "type": "outcome", "label": "{outcome}", "plain": "{outcome_plain}", "shape": "round"}
+  ],
+  "edges": [
+    {"from": "dst_{id}", "to": "out_{id}", "kind": "yields"}
+  ]
+}

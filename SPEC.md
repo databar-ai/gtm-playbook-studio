@@ -55,6 +55,15 @@ playbook keeps its own description in the panel.
 | `outcome` | what the client actually gets: meetings, signups, a list they can call | `label` |
 | `note` | a sticky note: a constraint, a trap, a thing someone said on a call | `label` |
 
+A `destination` may also carry `review: true` (a person looks at every row that
+lands there before anything else happens; give it a "why it is here" field), `mode`
+(`create` | `update` | `upsert`: what happens to the record in the tool it writes to;
+`update` and `upsert` need `match_on`, the field id or ids the record is matched on)
+and `updates: <source id>` when the rows go back to the same records they came from
+(a round trip; the viewer says so). `human` stays a method kind for a step a person
+performs per row (a call, a manual check); "unknown → human review" is a destination
+with `review: true`, which is how it was always used in practice.
+
 Every node also accepts `detail` (a short paragraph), `notes[]` (bullet strings
 like "cheap", "needs LinkedIn", "unreliable"), `plain` (one sentence a client
 understands; see Modes), `shape` (`rect`, `round`, `diamond`; a decision is a
@@ -229,10 +238,118 @@ brief       Markdown: who it is for, when to use it, inputs, how to read the
             output, what to adjust per team (headings, bullets, bold only)
 owner       who asked for it (maps only; playbooks leave it out)
 rows        {"count": 30, "unit": "companies"}   (optional, drives cost totals)
-assumptions[]  things taken as true
+scope          optional {"kind": "backlog" | "ongoing" | "both", "backlog_rows": 2000,
+               "ongoing_rows": "about 50 a week"}: existing records once, new ones as
+               they arrive, or both
+assumptions[]  things taken as true (what we decided)
+questions[]    what only the customer can decide; see below
 risks[]        {"text": "...", "nodes": ["m_research"]}  weak spots, by node
+objects[] fields[] picklists{} lookups{}   the field registry; see below
 nodes[]  edges[]
 ```
+
+## Questions (optional): what only the customer can decide
+
+```json
+"questions": [
+  {"id": "q1", "text": "Vertical is limited to lead type 'Direct or App Publisher', but that value is not in the lead type list. Which values do you mean?",
+   "for": "client", "pins": ["company.vertical", "dec_app"], "default": "We read it as Advertiser", "status": "open"}
+]
+```
+
+An assumption is something we decided; a question is something the customer has to
+decide, and a client skims past assumptions. `for` is `client` (default), `team` or
+`both`; `pins[]` names the cards, groups, stacks or fields it touches (the viewer
+puts a `?` marker on a pinned card); `default` is what we work with until it is
+decided; `status` is `open` or `decided`. The client view gets a section "We need you
+to decide" with each open question, its default and the cards it touches, and the
+summary tab lists the open questions of every playbook. Team questions stay out of
+the client view and out of the client copy. `pb validate` counts open questions as
+a note, never as an error.
+
+## The field registry (optional): the customer's fields, one row each
+
+Most briefs arrive as a field list ("here are the 25 properties in our CRM, fill
+them"). The graph answers "how does the work flow"; the registry answers "what
+happens to each field", and the viewer shows it as a spreadsheet on the **Fields**
+tab. One model, two views: a field with no step is a gap, a step that fills no field
+is waste, and the validator cross-checks them.
+
+```json
+"objects": [
+  {"id": "company", "label": "Company", "system": "HubSpot", "key": "domain"},
+  {"id": "contact", "label": "Contact", "system": "HubSpot", "key": "email", "parent": "company"}
+],
+"fields": [
+  {"id": "company.name", "object": "company", "label": "Company Name", "type": "text", "example": "Scopely", "role": "input", "write": "never"},
+  {"id": "company.lead_type", "object": "company", "label": "Lead Type", "type": "picklist", "options": "lead_types", "example": "Advertiser",
+   "write": "if_blank", "filled_by": "m_leadtype_ai", "needs": ["company.description", "company.domain"], "status": "planned"},
+  {"id": "company.vertical", "object": "company", "label": "Vertical", "type": "multi_picklist", "options": "verticals", "example": "Games",
+   "write": "if_blank", "when": {"field": "company.lead_type", "in": ["Advertiser"]}, "filled_by": ["m_vertical_app", "m_vertical_ai"]},
+  {"id": "contact.vertical", "object": "contact", "label": "Vertical", "type": "multi_picklist", "options": "verticals", "inherits": "company.vertical", "write": "if_blank"}
+]
+```
+
+| key | meaning |
+|---|---|
+| `id` | `<object>.<name>`, stable, used everywhere a field is referenced |
+| `object` | which record type it sits on (defaults to the part of the id before the dot) |
+| `label` | the name as the customer's tool shows it |
+| `crm_name` | optional: the internal property name, filled at attach time |
+| `type` | `text`, `number`, `currency`, `date`, `url`, `email`, `phone`, `picklist`, `multi_picklist`, `bool` |
+| `format` | optional: "full country name, not ISO code" |
+| `options` | for picklists: the id of a picklist (below) |
+| `example` | one real value |
+| `role` | `input` (arrives with the row), `output` (we fill it; the default), `both` (arrives sometimes, we fill the gaps) |
+| `write` | `never`, `if_blank`, `always`, `append` (multi-selects) |
+| `when` | optional condition on another field: `{"field", "in": [...]}` / `{"field", "not_in": [...]}` / `{"field", "blank": true}` |
+| `filled_by` | one node id or an ordered list (a waterfall): a method, a stack or a signal |
+| `needs` | field ids this one depends on |
+| `inherits` | the parent object's field this one copies |
+| `source_hint` | what the customer said about where it comes from (never shown to a client) |
+| `comment` | anything else from the brief |
+| `status` | `planned`, `attached`, `tested`, `live` (set by stages 2 and 3) |
+
+Two small changes to existing parts: a `signal` may carry `fills: ["company.country", "company.state"]`
+(the card shows a "7 fields" chip, so lumping seven facts into one question stays honest), and
+`source.fields[]` / `destination.fields[]` may list field ids as strings instead of inline objects
+(inline objects keep working for small playbooks with no registry). A `method` may carry
+`picklist: "<id>"` (an AI step constrained to that list), `lookup: "<id>"` (a formula step that reads
+a lookup table) or `inherits: "<field id>"` (a copy from the parent).
+
+```json
+"picklists": {
+  "lead_types": {"label": "Lead Type", "unknown": "review",
+    "values": [{"value": "Advertiser", "definition": "Companies that own a mobile app", "examples": ["Scopely", "Headspace"]},
+               {"value": "Agency", "definition": "Run campaigns for companies that have a mobile app"}]},
+  "countries": {"label": "Country", "values_from": "brief/countries.csv", "count": 242}
+},
+"lookups": {
+  "country_to_office": {"from": "company.country", "to": "company.office_tag", "rows_from": "brief/office-tag.csv", "default": "APAC"}
+}
+```
+
+A picklist's definitions and examples are exactly what an AI classification prompt
+needs, so they live here, not in a `detail` string. Long lists live in a sidecar
+file (`values_from`, relative to the playbook) with a `count`; `unknown` says what
+happens when nothing fits (`review`, or a value). A lookup is free and exact: the
+customer owns the table; the compiler makes it a formula column, not an enrichment.
+Paths are relative to the playbook file.
+
+Rules the validator applies to the registry (R1 to R7 are errors, R8 a note):
+
+1. Every field with `write` other than `never` and role `output` or `both` is filled by something: `filled_by` names an existing node, or a signal `fills` it.
+2. Every id in `filled_by`, `fills`, `needs`, `inherits`, `when.field` exists; a field's `object` exists in `objects[]` when objects are declared.
+3. Every output field reaches a destination on its object (a destination `fields[]` entry, as a string id or an inline object with the same id) or the object has no destination at all.
+4. Every picklist field names an existing picklist; `values_from` files exist next to the playbook.
+5. Every value in `when.in` / `when.not_in` exists in the picklist of `when.field` when that field has one. (A condition naming a value the list does not have is the mistake this catches; raise it as a question.)
+6. `needs` and `inherits` have no cycles.
+7. A method of kind `ai` that fills a picklist field carries `picklist: <id>`, so the compiler can constrain the answer and add a check column.
+8. Note: a method that fills no field and feeds no decision; a field with no `example`.
+
+The registry lives on the playbook. Playbooks in one system each carry their own;
+a child object copies from the parent with `inherits`.
+
 
 ## Rules a critique pass should check
 
@@ -260,7 +377,5 @@ Databar MCP and writes the resulting ids back into `containers[].ref`.
 
 - Do signals need a per-row vs per-list distinction? (branch count is per-row,
   "exhaustive list of HVAC companies in one metro" is per-list)
-- Is `human` a method kind or a destination? A client's "unknown → human review"
-  reads as both.
 - Should a `note` be able to point at an edge, not only a node?
 - Does `brief` want its own sections in the schema, or is free Markdown right?

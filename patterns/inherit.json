@@ -1,0 +1,22 @@
+{
+  "name": "inherit",
+  "summary": "A child record copies a field from its parent (a contact takes the company's type and vertical). Free, exact, no lookup.",
+  "params": [
+    {"id": "field", "label": "The field, as the customer names it", "example": "Vertical"},
+    {"id": "parent", "label": "The parent record, in plain words", "example": "company"},
+    {"id": "from_field", "label": "The parent's field id", "example": "company.vertical"},
+    {"id": "to_field", "label": "The child's field id", "example": "contact.vertical"},
+    {"id": "plain", "label": "The copy in a client's words", "example": "Every contact carries their company's vertical."}
+  ],
+  "defaults": {"source": "src_list"},
+  "nodes": [
+    {"id": "sig_{id}", "type": "signal", "label": "{field} (from the {parent})", "answer": "The {parent}'s value, copied as it stands", "plain": "{plain}", "fills": ["{to_field}"]},
+    {"id": "m_{id}", "type": "method", "kind": "formula", "label": "Copy {field} from the {parent} record",
+     "detail": "No lookup and no credits: the row takes its {parent}'s {field} ({from_field}) as it stands when this runs, so the {parent} playbook runs first.",
+     "plain": "We copy it from the {parent}.", "inherits": "{from_field}", "notes": ["free", "runs after the {parent} is filled"]}
+  ],
+  "edges": [
+    {"from": "{source}", "to": "sig_{id}", "kind": "asks"},
+    {"from": "sig_{id}", "to": "m_{id}", "kind": "answered_by"}
+  ]
+}

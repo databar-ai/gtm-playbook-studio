@@ -1,0 +1,21 @@
+{
+  "name": "gate",
+  "summary": "A fork that decides whether the next steps run at all: Run when the condition holds, Skip otherwise. Skipped rows are not unknowns.",
+  "params": [
+    {"id": "condition", "label": "The condition, as a question", "example": "Lead type is Advertiser?"},
+    {"id": "from", "label": "Id of the method whose output decides", "example": "m_leadtype"},
+    {"id": "run_to", "label": "Id of the first gated step", "example": "m_vertical"},
+    {"id": "skip_to", "label": "Id of the card skipped rows go to", "example": "dst_crm"},
+    {"id": "plain", "label": "The gate in a client's words", "example": "Only advertisers get a vertical; everyone else moves on."}
+  ],
+  "defaults": {"run": "Run", "skip": "Skip"},
+  "nodes": [
+    {"id": "dec_{id}", "type": "decision", "label": "{condition}", "branches": ["{run}", "{skip}"], "plain": "{plain}",
+     "notes": ["gate: a Skip row is one the steps do not apply to, not an unknown case"]}
+  ],
+  "edges": [
+    {"from": "{from}", "to": "dec_{id}", "kind": "decides"},
+    {"from": "dec_{id}", "to": "{run_to}", "kind": "routes", "label": "{run}"},
+    {"from": "dec_{id}", "to": "{skip_to}", "kind": "routes", "label": "{skip}"}
+  ]
+}

@@ -49,6 +49,8 @@ cd gtm-playbook-studio && git pull
 
 The skill link points at the clone, so the project picks up the new version at once.
 
+Installed as a Claude Code plugin instead (`/plugin install playbook@gtm-playbook-studio`), the files live in the plugin cache and are replaced on every update: install the plugin to use it, clone the repo to contribute library playbooks or patterns. Customer playbooks live in your own project either way.
+
 ## Uninstall
 
 Remove `<project>/.claude/skills/playbook`, the `databar` entry in `<project>/.mcp.json`, and the one line in `<project>/CLAUDE.md`.

@@ -20,6 +20,7 @@
     "count": 2000,
     "unit": "companies"
   },
+  "scope": "The 2,000 companies on the list once; new ones can be added to the table later and go through the same steps.",
   "brief": "## Who this is for\nA team that gets company lists from events, partners or forms, where half the rows have no website.\n\n## When to use it\nBefore a list is loaded into the CRM or an outbound tool.\n\n## Inputs\nCompany name, website (often empty), country.\n\n## How to read the output\nEach row gets a website with how it was found, industry, employee count, HQ country, and a fit verdict with the rule that produced it.\n\n## What to adjust\nThe minimum size, the countries that count, and whether unclear rows go to a person or are parked.",
   "assumptions": [
     "A company name plus a country is enough to find the official site most of the time.",
@@ -61,6 +62,108 @@
       "id": "countries",
       "label": "Countries that count",
       "example": "US; CA; UK"
+    }
+  ],
+  "objects": [
+    {
+      "id": "company",
+      "label": "Company",
+      "plain": "One company on your list."
+    }
+  ],
+  "fields": [
+    {
+      "id": "company.website",
+      "object": "company",
+      "label": "Official website",
+      "crm_name": "website",
+      "type": "url",
+      "example": "northwind.example",
+      "role": "output",
+      "write": "if_blank",
+      "source_hint": "search by name, then an AI pass confirms the site",
+      "status": "planned"
+    },
+    {
+      "id": "company.industry",
+      "object": "company",
+      "label": "Industry",
+      "crm_name": "industry",
+      "type": "picklist",
+      "options": "industries",
+      "example": "Logistics",
+      "write": "if_blank",
+      "needs": [
+        "company.website"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "company.employees",
+      "object": "company",
+      "label": "Employees",
+      "crm_name": "numberofemployees",
+      "type": "number",
+      "example": "320",
+      "write": "always",
+      "needs": [
+        "company.website"
+      ],
+      "comment": "Refreshed on every run: headcount moves and the CRM copy goes stale.",
+      "status": "planned"
+    },
+    {
+      "id": "company.hq",
+      "object": "company",
+      "label": "Headquarters",
+      "crm_name": "hq_city",
+      "type": "text",
+      "example": "Rotterdam, NL",
+      "write": "if_blank",
+      "needs": [
+        "company.website"
+      ],
+      "status": "planned"
+    }
+  ],
+  "picklists": {
+    "industries": {
+      "label": "Industry",
+      "values": [
+        {
+          "value": "Logistics",
+          "definition": "Moves or stores goods: freight, shipping, warehousing",
+          "examples": [
+            "Northwind Traders"
+          ]
+        },
+        {
+          "value": "Manufacturing",
+          "definition": "Makes physical goods"
+        },
+        {
+          "value": "Software",
+          "definition": "Sells software or a platform"
+        },
+        {
+          "value": "Services",
+          "definition": "Sells people's time: agencies, consultancies, firms"
+        }
+      ],
+      "unknown": "Other"
+    }
+  },
+  "questions": [
+    {
+      "id": "q_refresh",
+      "text": "Should the employee count overwrite what is already in the CRM on every run?",
+      "for": "client",
+      "pins": [
+        "company.employees",
+        "dst_crm"
+      ],
+      "default": "Yes: headcount moves, so the CRM copy goes stale without it",
+      "status": "open"
     }
   ],
   "nodes": [
@@ -112,7 +215,10 @@
       "label": "Official website?",
       "plain": "The company's own site.",
       "answer": "One domain, or Unknown",
-      "example": "northwind.example"
+      "example": "northwind.example",
+      "fills": [
+        "company.website"
+      ]
     },
     {
       "id": "m_web_search",
@@ -138,7 +244,10 @@
       "label": "Industry?",
       "plain": "What the company does.",
       "answer": "One industry label",
-      "example": "Logistics software"
+      "example": "Logistics software",
+      "fills": [
+        "company.industry"
+      ]
     },
     {
       "id": "sig_size",
@@ -146,7 +255,10 @@
       "label": "How many employees?",
       "plain": "How big it is.",
       "answer": "A number or a band, or Unknown",
-      "example": "120"
+      "example": "120",
+      "fills": [
+        "company.employees"
+      ]
     },
     {
       "id": "sig_hq",
@@ -154,7 +266,10 @@
       "label": "Where is the headquarters?",
       "plain": "Where it is based.",
       "answer": "City and country, or Unknown",
-      "example": "Austin, US"
+      "example": "Austin, US",
+      "fills": [
+        "company.hq"
+      ]
     },
     {
       "id": "m_facts_db",
@@ -172,7 +287,8 @@
       "plain": "If the database has no record, an AI reads the site and fills the same three fields.",
       "kind": "ai",
       "card": "titled",
-      "detail": "Reads the home and about pages. Facts about THIS company only."
+      "detail": "Reads the home and about pages. Facts about THIS company only.",
+      "picklist": "industries"
     },
     {
       "id": "dec_fit",
@@ -191,26 +307,10 @@
       "label": "Into the CRM as an account",
       "plain": "Fits become accounts in your CRM with the facts filled in.",
       "fields": [
-        {
-          "id": "website",
-          "label": "Website",
-          "example": "northwind.example"
-        },
-        {
-          "id": "industry",
-          "label": "Industry",
-          "example": "Logistics software"
-        },
-        {
-          "id": "employees",
-          "label": "Employees",
-          "example": "120"
-        },
-        {
-          "id": "hq",
-          "label": "HQ",
-          "example": "Austin, US"
-        }
+        "company.website",
+        "company.industry",
+        "company.employees",
+        "company.hq"
       ]
     },
     {

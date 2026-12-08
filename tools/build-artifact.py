@@ -11,7 +11,8 @@ playbooks the page shows a tab per playbook. --mode sets the view the file opens
 (its system.json names it and lists its playbooks; one tab each). --title and --description
 override the system's name in the header. --brand-json embeds a brand file (logo, name, mode,
 theme, theme_dark, credit) so the file carries the palette. --databar-status '{"connected": true, "via": "MCP",
-"checked": "<iso time>"}' stamps whether Databar was connected where the page was built (Settings shows it).
+"checked": "<iso time>"}' stamps whether Databar was connected where the page was built (Settings shows it; connected null = not checked).
+The page gets a <meta name="claude:search"> line from the system description or the playbook summary, for hosts that index pages.
 The markers stay in the built file so the page can save a new copy of itself with edited content.
 """
 import json, sys, pathlib
@@ -67,6 +68,12 @@ if brand: html = html.replace("/*__BRAND__*/null", json.dumps(brand), 1)
 if col_title or col_desc: system = {**(system or {}), **({"title": col_title} if col_title else {}), **({"description": col_desc} if col_desc else {})}
 if system: html = html.replace("/*__SYSTEM__*/null", "/*__SYSTEM__*/" + json.dumps(system, ensure_ascii=False).replace("</script", "<\\/script"), 1)
 page_title = (system or {}).get("title") or (pbs[0].get("title") if len(pbs) == 1 else None)
-if page_title: html = html.replace("<title>Playbook Viewer</title>", "<title>" + page_title.replace("&", "&amp;").replace("<", "&lt;") + "</title>", 1)
+def _attr(s): return str(s).replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
+if page_title: html = html.replace("<title>Playbook Viewer</title>", "<title>" + _attr(page_title) + "</title>", 1)
+# the search line an artifact host indexes: the system's description, else the playbook's summary or goal, one sentence
+search = (system or {}).get("description") or (pbs[0].get("summary") or pbs[0].get("goal") if len(pbs) == 1 else "") or ("Playbooks: " + ", ".join(p.get("title", "") for p in pbs))
+search = " ".join(str(search).split())
+if len(search) > 200: search = search[:197].rsplit(" ", 1)[0] + "…"
+html = html.replace("</title>\n", "</title>\n<meta name=\"claude:search\" content=\"" + _attr(search) + "\">\n", 1)
 pathlib.Path(out).write_text(html)
 print(f"wrote {out} ({len(html)} bytes) with {len(pbs)} playbook(s): " + ", ".join(p.get("title", "?") for p in pbs) + f"; opens in {mode} view")

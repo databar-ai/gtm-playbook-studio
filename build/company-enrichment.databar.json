@@ -1,0 +1,363 @@
+{
+  "playbook": "company-enrichment",
+  "title": "Company enrichment with a missing-website branch",
+  "platform": "databar",
+  "parameters": [
+    {
+      "id": "min_employees",
+      "label": "Minimum employees for a fit",
+      "example": "50"
+    },
+    {
+      "id": "countries",
+      "label": "Countries that count",
+      "example": "US; CA; UK"
+    }
+  ],
+  "estimate": {
+    "credits_per_row": 0,
+    "rows": 2000,
+    "total_credits": 0,
+    "usd_at_1c": 0.0
+  },
+  "tables": [
+    {
+      "container": "tbl_companies",
+      "name": "Companies",
+      "grain": "companies",
+      "trigger": "manual",
+      "ref": null,
+      "columns": [
+        {
+          "name": "Company",
+          "key": "name",
+          "type": "text",
+          "from": "input",
+          "example": "Northwind Traders"
+        },
+        {
+          "name": "Website",
+          "key": "website",
+          "type": "text",
+          "from": "input",
+          "example": "(empty)"
+        },
+        {
+          "name": "Country",
+          "key": "country",
+          "type": "text",
+          "from": "input",
+          "example": "US"
+        },
+        {
+          "name": "Official website?",
+          "key": "sig_web",
+          "type": "text",
+          "from": "signal",
+          "example": "northwind.example"
+        },
+        {
+          "name": "Official website? · source",
+          "key": "sig_web_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "Industry?",
+          "key": "sig_industry",
+          "type": "text",
+          "from": "signal",
+          "example": "Logistics software"
+        },
+        {
+          "name": "Industry? · source",
+          "key": "sig_industry_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "How many employees?",
+          "key": "sig_size",
+          "type": "text",
+          "from": "signal",
+          "example": "120"
+        },
+        {
+          "name": "How many employees? · source",
+          "key": "sig_size_source",
+          "type": "link",
+          "from": "signal_source"
+        },
+        {
+          "name": "Where is the headquarters?",
+          "key": "sig_hq",
+          "type": "text",
+          "from": "signal",
+          "example": "Austin, US"
+        },
+        {
+          "name": "Where is the headquarters? · source",
+          "key": "sig_hq_source",
+          "type": "link",
+          "from": "signal_source"
+        }
+      ],
+      "steps": [
+        {
+          "node": "m_facts_db",
+          "label": "Company database by website",
+          "column": "Company database by website",
+          "inputs": {},
+          "cost_per_row": null,
+          "action": "manual",
+          "note": "no Databar attachment on m_facts_db; attach one or do this step by hand"
+        },
+        {
+          "node": "m_facts_ai",
+          "label": "AI reads the website",
+          "column": "AI reads the website",
+          "inputs": {},
+          "cost_per_row": null,
+          "action": "manual",
+          "note": "no Databar attachment on m_facts_ai; attach one or do this step by hand"
+        }
+      ],
+      "exporters": []
+    }
+  ],
+  "flows": [
+    {
+      "container": "flow_website",
+      "name": "Find the website",
+      "grain": "companies",
+      "trigger": "per company row",
+      "ref": null,
+      "config": {
+        "inputs": [],
+        "nodes": [
+          {
+            "id": "m_check_web",
+            "label": "Is the website filled in? (no attachment: pick an enrichment)",
+            "type": "enrichment",
+            "on_error": "skip",
+            "on_no_data": "skip",
+            "data": {
+              "enrichment_id": 0,
+              "inputs": [],
+              "outputs": [
+                {
+                  "id": "result"
+                }
+              ]
+            }
+          },
+          {
+            "id": "m_web_search",
+            "label": "Search the name and pick the official site (no attachment: pick an enrichment)",
+            "type": "enrichment",
+            "on_error": "skip",
+            "on_no_data": "skip",
+            "data": {
+              "enrichment_id": 0,
+              "inputs": [],
+              "outputs": [
+                {
+                  "id": "result"
+                }
+              ]
+            }
+          },
+          {
+            "id": "m_web_ai",
+            "label": "AI researcher confirms the site (no attachment: pick an enrichment)",
+            "type": "enrichment",
+            "on_error": "skip",
+            "on_no_data": "skip",
+            "data": {
+              "enrichment_id": 0,
+              "inputs": [],
+              "outputs": [
+                {
+                  "id": "result"
+                }
+              ]
+            }
+          },
+          {
+            "id": "if_empty_m_web_search",
+            "type": "condition",
+            "label": "Search the name and pick the official site found nothing?",
+            "on_error": "skip",
+            "data": {
+              "inputs": [
+                {
+                  "id": "prev",
+                  "from": "node",
+                  "node_id": "m_web_search",
+                  "ref": "result"
+                }
+              ],
+              "formula": "{{prev}} == \"\" || {{prev}} == \"[]\" || {{prev}} == \"null\"",
+              "then_nodes": [
+                "m_web_ai"
+              ],
+              "else_nodes": []
+            }
+          },
+          {
+            "id": "dec_has_web",
+            "type": "condition",
+            "label": "Website present?",
+            "on_error": "skip",
+            "data": {
+              "inputs": [
+                {
+                  "id": "tier",
+                  "from": "node",
+                  "node_id": "m_check_web",
+                  "ref": "result"
+                }
+              ],
+              "rules": [
+                {
+                  "id": "no",
+                  "label": "No",
+                  "formula": "{{tier}} == \"No\"",
+                  "nodes": [
+                    "write_m_web_search"
+                  ]
+                },
+                {
+                  "id": "yes",
+                  "label": "Yes",
+                  "formula": "{{tier}} == \"Yes\"",
+                  "nodes": [
+                    "write_m_facts_db"
+                  ]
+                },
+                {
+                  "id": "unclear",
+                  "label": "Unclear",
+                  "formula": "{{tier}} == \"Unclear\"",
+                  "nodes": [
+                    "write_dst_review"
+                  ]
+                }
+              ],
+              "otherwise_nodes": []
+            }
+          },
+          {
+            "id": "write_m_web_search",
+            "type": "table_add_row",
+            "label": "Add row to Find the website",
+            "on_error": "skip",
+            "data": {
+              "table": "",
+              "inputs": [],
+              "outputs": [
+                {
+                  "id": "row_id"
+                },
+                {
+                  "id": "created"
+                }
+              ],
+              "_resolve": "bind inputs by column UUID after the destination table exists; see plan.tables[].columns"
+            }
+          },
+          {
+            "id": "write_m_facts_db",
+            "type": "table_add_row",
+            "label": "Add row to Companies",
+            "on_error": "skip",
+            "data": {
+              "table": "",
+              "inputs": [],
+              "outputs": [
+                {
+                  "id": "row_id"
+                },
+                {
+                  "id": "created"
+                }
+              ],
+              "_resolve": "bind inputs by column UUID after the destination table exists; see plan.tables[].columns"
+            }
+          },
+          {
+            "id": "write_dst_review",
+            "type": "table_add_row",
+            "label": "Add row to Working sheet",
+            "on_error": "skip",
+            "data": {
+              "table": "",
+              "inputs": [],
+              "outputs": [
+                {
+                  "id": "row_id"
+                },
+                {
+                  "id": "created"
+                }
+              ],
+              "_resolve": "bind inputs by column UUID after the destination table exists; see plan.tables[].columns"
+            }
+          },
+          {
+            "id": "out",
+            "type": "output",
+            "label": "Result",
+            "data": {
+              "inputs": []
+            }
+          }
+        ],
+        "output_fields": []
+      },
+      "unresolved_ports": [],
+      "apply_with": [
+        "validate_flow_config",
+        "estimate_flow_cost",
+        "create_flow",
+        "add_table_flow (attach to the source table, bind inputs to its columns)"
+      ]
+    }
+  ],
+  "other_containers": [
+    {
+      "id": "tool_crm",
+      "type": "tool",
+      "label": "CRM",
+      "grain": "accounts",
+      "trigger": "on new row",
+      "plain": "Your CRM.",
+      "holds": [
+        "dst_crm"
+      ]
+    },
+    {
+      "id": "sheet_working",
+      "type": "sheet",
+      "label": "Working sheet",
+      "grain": "companies",
+      "trigger": "on new row",
+      "plain": "Two tabs: parked, and needs a look.",
+      "holds": [
+        "dst_parked",
+        "dst_review"
+      ]
+    }
+  ],
+  "apply_in_order": [
+    "create_table 'Companies' → create 11 columns → 2 enrichment/waterfall/formula columns → 0 exporters",
+    "validate_flow_config 'Find the website' → estimate_flow_cost → create_flow → attach to its source table → test on 3 rows",
+    "write the returned ids into build/<id>.refs.json as {container_id: 'table:<uuid>' | 'flow:<id>'} and run --write-back"
+  ],
+  "picklists": {},
+  "not_compiled": [
+    "sources (attach a dataset or upload CSV by hand)",
+    "formula expressions (written in prose; translate)",
+    "column UUID bindings for table_add_row (after tables exist)"
+  ]
+}
