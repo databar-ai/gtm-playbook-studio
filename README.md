@@ -59,7 +59,7 @@ A **source** card says what each row arrives with. Each **signal** card is one q
 
 ## Editing in the page
 
-Double-click a card to change its words. The gear opens settings: colours, title, scroll behaviour, where the panel sits (auto, always side, always bottom), saving. The sidebar edits in place: click any text, type, click outside; Markdown blocks get a small toolbar. The page records every change by field, and `./pb pull <page.html> --into <folder>` merges them back into the files and reports anything changed on both sides.
+Double-click a card to change its words. The gear opens settings: colours, title, scroll behaviour, where the panel sits (auto, always side, always bottom), the canvas pattern (plain, dots or grid), saving. The sidebar edits in place: click any text, type, click outside; Markdown blocks get a small toolbar. The page records every change by field, and `./pb pull <page.html> --into <folder>` merges them back into the files and reports anything changed on both sides.
 
 ## Library
 

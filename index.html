@@ -10,7 +10,7 @@
      "theme_dark", or edit here). Light values first; the two dark blocks repeat the same names. */
   :root {
     /* surfaces and text */
-    --bg: #f7f6fb; --surface: #ffffff; --fg: #17132b; --muted: #6b6684; --line: #dcd9e8;
+    --bg: #f7f6fb; --surface: #ffffff; --fg: #17132b; --muted: #6b6684; --line: #dcd9e8; --pattern: rgba(23,19,43,.11);
     /* accent (buttons, selection, links) and the text that sits on it */
     --accent: #4E2EEA; --accent-soft: #ece8fd; --on-accent: #ffffff;
     /* boxes by type: fill and outline */
@@ -30,14 +30,14 @@
     --font: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-    --bg: #100d1c; --surface: #19152a; --fg: #ece9f7; --muted: #9b95b6; --line: #2d2846;
+    --bg: #100d1c; --surface: #19152a; --fg: #ece9f7; --muted: #9b95b6; --line: #2d2846; --pattern: rgba(236,233,247,.10);
     --accent: #8b74ff; --accent-soft: #241d4a; --on-accent: #ffffff;
     --src: #6a4dff; --src-fg: #ffffff; --sig-bg: #19152a; --sig-line: #8b74ff; --met-bg: #221d3a; --met-line: #4a3f84;
     --seg-bg: #12302d; --seg-line: #3fbfae; --msg-bg: #341626; --msg-line: #e8679a; --out-bg: #12301b; --out-line: #4fc47f;
     --dec-bg: #2b2412; --dec-line: #c89a3a; --dst-bg: #ece9f7; --dst-fg: #17132b; --note-bg: #2a2710; --note-line: #8a7d2a;
     --warn: #ff8a5b; --ok: #4fc47f; --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-lg: 0 6px 24px rgba(0,0,0,.5); color-scheme: dark } }
   :root[data-theme="dark"] {
-    --bg: #100d1c; --surface: #19152a; --fg: #ece9f7; --muted: #9b95b6; --line: #2d2846;
+    --bg: #100d1c; --surface: #19152a; --fg: #ece9f7; --muted: #9b95b6; --line: #2d2846; --pattern: rgba(236,233,247,.10);
     --accent: #8b74ff; --accent-soft: #241d4a; --on-accent: #ffffff;
     --src: #6a4dff; --src-fg: #ffffff; --sig-bg: #19152a; --sig-line: #8b74ff; --met-bg: #221d3a; --met-line: #4a3f84;
     --seg-bg: #12302d; --seg-line: #3fbfae; --msg-bg: #341626; --msg-line: #e8679a; --out-bg: #12301b; --out-line: #4fc47f;
@@ -127,6 +127,9 @@
   main { flex: 1; display: flex; min-height: 0; position: relative; }
   #stage { flex: 1; min-width: 0; position: relative; touch-action: none; cursor: grab; }
   #stage.dragging { cursor: grabbing; }
+  /* canvas pattern (Settings > Canvas): plain by default; dots and grid stay faint and move with the picture (position and size set by applyView) */
+  body.canvas-dots #stage { background-image: radial-gradient(var(--pattern) 1.2px, transparent 1.7px); background-size: 24px 24px; }
+  body.canvas-grid #stage { background-image: linear-gradient(var(--pattern) 1px, transparent 1px), linear-gradient(90deg, var(--pattern) 1px, transparent 1px); background-size: 24px 24px; }
   #svg { user-select: none; -webkit-user-select: none; } /* a press on a frame must not start a text selection across the cards */
   #svg [contenteditable] { user-select: text; -webkit-user-select: text; }
   #svg { width: 100%; height: 100%; display: block; }
@@ -4271,6 +4274,8 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   try { scrollMode = localStorage.getItem('playbook-scroll') === 'pan' ? 'pan' : 'zoom'; } catch (e) {}
   let layoutMode = 'auto'; // auto | side | bottom: where the panel sits
   try { const l = localStorage.getItem('playbook-layout'); if (l === 'side' || l === 'bottom') layoutMode = l; } catch (e) {}
+  let canvasMode = 'plain'; // plain | dots | grid: a faint pattern behind the picture, kept per browser
+  try { const c = localStorage.getItem('playbook-canvas'); if (c === 'dots' || c === 'grid') canvasMode = c; } catch (e) {}
   // ---- palettes a reader can pick in Settings; the choice is saved in the file as `palette` ----
   const PALETTES = [
     { id: 'violet', name: 'Violet (default)', swatch: '#4E2EEA', light: {}, dark: {} },
@@ -4953,6 +4958,9 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       <h4>Where the panel sits</h4>
       <div class="seg" role="group" aria-label="Panel position"><button data-layout="auto" class="${layoutMode === 'auto' ? 'on' : ''}">Auto</button><button data-layout="side" class="${layoutMode === 'side' ? 'on' : ''}">Always side</button><button data-layout="bottom" class="${layoutMode === 'bottom' ? 'on' : ''}">Always bottom</button></div>
       <div class="hint" style="margin-top:4px">${layoutMode === 'auto' ? 'Beside the picture on wide screens, under it on narrow ones.' : layoutMode === 'side' ? 'Always beside the picture. Drag the divider to resize it.' : 'Always under the picture. Drag the divider to resize it.'}</div>
+      <h4>Canvas</h4>
+      <div class="seg" role="group" aria-label="Canvas pattern"><button data-canvas="plain" class="${canvasMode === 'plain' ? 'on' : ''}">Plain</button><button data-canvas="dots" class="${canvasMode === 'dots' ? 'on' : ''}">Dots</button><button data-canvas="grid" class="${canvasMode === 'grid' ? 'on' : ''}">Grid</button></div>
+      <div class="hint" style="margin-top:4px">A faint pattern behind the picture that moves with it. Kept in this browser.</div>
       <h4>Colours</h4>
       <div class="swatches">${PALETTES.map((p) => `<button class="swatch ${p.id === pal ? 'on' : ''}" data-palette="${p.id}" title="${esc(p.name)}" aria-label="${esc(p.name)}" style="--sw:${p.swatch}"></button>`).join('')}</div>
       <div class="seg" role="group" aria-label="Light or dark" style="margin-top:8px"><button data-theme="system" class="${theme === 'system' ? 'on' : ''}">System</button><button data-theme="light" class="${theme === 'light' ? 'on' : ''}">Light</button><button data-theme="dark" class="${theme === 'dark' ? 'on' : ''}">Dark</button></div>
@@ -4970,6 +4978,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       <div class="hint">${dirty ? 'Unsaved changes.' + (artifactNS ? ' Save writes a new version of this page for everyone with the link.' : ' They are kept in this browser; download the JSON to keep them for good.') : 'No unsaved changes.'} Every change is recorded by field, so <code>pb pull</code> merges just those into the project file.</div>`;
     s.querySelectorAll('[data-scroll]').forEach((b) => b.addEventListener('click', () => setScroll(b.dataset.scroll)));
     s.querySelectorAll('[data-layout]').forEach((b) => b.addEventListener('click', () => setLayout(b.dataset.layout)));
+    s.querySelectorAll('[data-canvas]').forEach((b) => b.addEventListener('click', () => setCanvas(b.dataset.canvas)));
     s.querySelectorAll('[data-palette]').forEach((b) => b.addEventListener('click', () => setPalette(b.dataset.palette)));
     s.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => { const t = b.dataset.theme; applyTheme(t === 'system' ? '' : t); try { localStorage.setItem('playbook-theme', t); } catch (e) {} renderSettings(); }));
     $('#setApply').addEventListener('click', () => {
@@ -5059,9 +5068,14 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     else if (rail.classList.contains('collapsed')) setRail(360); }
   try { const w = parseFloat(localStorage.getItem('playbook-railw')); if (w) { rail.classList.toggle('collapsed', w < 120); rail.style.setProperty('--railw', w + 'px'); } } catch (e) {}
   applyLayout();
+  applyCanvas();
 
   // ---- pan + zoom ----
-  function applyView() { vp.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`); }
+  function applyView() { vp.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`); syncCanvasPattern(); }
+  // the canvas pattern follows the drawing: its origin is the view's origin and its cell scales with the zoom, doubled or halved to stay between 14 and 56px
+  function syncCanvasPattern() { if (canvasMode === 'plain') return; let c = 24 * view.k; while (c < 14) c *= 2; while (c > 56) c /= 2; stage.style.backgroundSize = `${c}px ${c}px`; stage.style.backgroundPosition = `${view.x}px ${view.y}px`; }
+  function applyCanvas() { document.body.classList.toggle('canvas-dots', canvasMode === 'dots'); document.body.classList.toggle('canvas-grid', canvasMode === 'grid'); if (canvasMode === 'plain') { stage.style.backgroundSize = ''; stage.style.backgroundPosition = ''; } else syncCanvasPattern(); }
+  function setCanvas(m) { canvasMode = m === 'dots' || m === 'grid' ? m : 'plain'; try { localStorage.setItem('playbook-canvas', canvasMode); } catch (e) {} applyCanvas(); renderSettings(); }
   function animateTo(target, ms) {
     if (anim) cancelAnimationFrame(anim);
     const from = { ...view }, t0 = performance.now(), dur = ms || 520;
