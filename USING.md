@@ -258,8 +258,10 @@ For a permanent change, edit the token block at the top of `index.html`'s
 
 ## 18. The credit line
 
-The side panel ends with "Made with GTM Blueprint · runs on Databar". Set
-`"credit": false` in `brand.json` to remove it from your own deployment.
+The side panel has a footer that stays put while the panel scrolls: "Made with
+GTM Blueprint · runs on Databar", linking to the repo and to databar.ai. It is in
+every built page, published copies included. Set `"credit": false` in `brand.json`
+to remove it from your own deployment.
 
 ## Edit in the page and bring it back
 

@@ -106,6 +106,8 @@
   #summary .refs li, #summary .log li { margin-bottom: 4px; }
   #summary .log .when { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
   #summary .credit { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+  #summary .credit a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+  #summary .credit a:hover { color: var(--fg); }
   #summary .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; }
   #summary .linkbtn:hover { text-decoration: underline; }
   #summary ul.books { list-style: none; padding: 0; margin: 0 0 8px; }
@@ -226,7 +228,13 @@
   #panel { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding-block: 14px; padding-left: 16px; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   #handle { display: flex; flex: 0 0 12px; align-items: center; justify-content: center; cursor: ew-resize; touch-action: none; border-right: 1px solid var(--line); }
   #handle span { width: 4px; height: 40px; border-radius: 3px; background: var(--line); }
-  #rail.collapsed #panel { display: none; }
+  #rail.collapsed #sheet { display: none; }
+  #sheet { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  /* the credit footer stays put under the scrolling panel, on every page including published ones; brand.json "credit": false removes it */
+  #credit { flex: 0 0 auto; padding: 7px 16px; padding-right: max(16px, env(safe-area-inset-right, 0px)); border-top: 1px solid var(--line); background: var(--surface); font-size: 11px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #credit:empty { display: none; }
+  #credit a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+  #credit a:hover { color: var(--fg); }
   #handle:hover span, #handle:focus-visible span, #handle.active span { background: var(--accent); }
   #handle:focus-visible { outline: none; }
   aside h2 { font-size: 15px; margin: 0 0 6px; font-weight: 600; text-wrap: balance; }
@@ -265,9 +273,6 @@
   aside details.foot summary::after { content: ' +'; }
   aside details.foot[open] summary::after { content: ' −'; }
   aside details.foot h3:first-of-type { margin-top: 10px; }
-  aside .credit { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
-  aside .credit a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
-  aside .credit a:hover { color: var(--fg); }
   .preview { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
   .preview th, .preview td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .preview th { font-weight: 600; font-size: 11px; color: var(--muted); }
@@ -340,6 +345,7 @@
   body.stacked main { flex-direction: column; }
   body.stacked #rail { width: auto; max-width: none; flex: 0 0 var(--sheet, 34%); max-height: 88%; border-left: none; border-top: 1px solid var(--line); flex-direction: column; }
   body.stacked #panel { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-block: 10px; }
+  body.stacked #credit { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-bottom: max(7px, env(safe-area-inset-bottom, 0px)); }
   body.stacked #handle { flex: 0 0 26px; cursor: ns-resize; border-right: 0; border-bottom: 1px solid var(--line); }
   body.stacked #handle span { width: 44px; height: 5px; }
   @media (max-width: 760px) {
@@ -420,7 +426,7 @@
     </div>
   </div>
   <div id="summary" hidden></div>
-  <aside id="rail"><div id="handle" role="separator" aria-label="Drag to resize the details panel, tap to collapse it" tabindex="0"><span></span></div><div id="panel"></div></aside>
+  <aside id="rail"><div id="handle" role="separator" aria-label="Drag to resize the details panel, tap to collapse it" tabindex="0"><span></span></div><div id="sheet"><div id="panel"></div><footer id="credit"></footer></div></aside>
 </main>
 
 <div id="measure" style="position:absolute;left:-9999px;top:0;width:220px;visibility:hidden"></div>
@@ -4627,7 +4633,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       ${editable(metaPath('references'), 'refs', refs.length ? `<ul class="refs">${refs.map((r) => `<li>${r.url && /^https:\/\//.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a>` : esc(r.title || '')}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ''}</li>`).join('')}</ul>` : 'Click to add references: the sheet this came from, the call notes, the brief. One per line as title | https://link | note.', !refs.length)}
       <h2>Versions</h2>
       ${editable(metaPath('changelog'), 'log', log.length ? `<ul class="log">${log.map((e) => `<li><span class="when">${esc(e.date || '')}</span>${e.version ? `<b>v${esc(e.version)}</b> ` : ''}${mdi(e.summary || '')}</li>`).join('')}</ul>` : 'Click to add the first entry: one per line as date | what changed. Saving from this page adds an entry on its own.', !log.length)}
-      ${credit()}
+      ${creditHTML() ? `<div class="credit">${creditHTML()}</div>` : ''}
     </div>`;
     el.scrollTop = keep;
     el.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { closeSummary(); openBook(+b.dataset.open); }));
@@ -4659,8 +4665,10 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     if (!focusSet) renderPanel();
   }
   function count(t) { return map.nodes.filter((n) => n.type === t).length; }
-  function footnote(inner) { return (inner ? `<details class="foot"><summary>More</summary>${inner}</details>` : '') + credit(); }
-  function credit() { if (brand && brand.credit === false) return ''; return `<div class="credit">${esc(CREDIT.text)} <a href="${esc(CREDIT.tool.url)}" target="_blank" rel="noopener">${esc(CREDIT.tool.name)}</a> · runs on <a href="${esc(CREDIT.runs.url)}" target="_blank" rel="noopener">${esc(CREDIT.runs.name)}</a></div>`; }
+  function footnote(inner) { return inner ? `<details class="foot"><summary>More</summary>${inner}</details>` : ''; }
+  // the credit footer under the panel (#credit): rendered once at start and again if brand.json arrives; brand.credit === false empties it
+  function creditHTML() { return (brand && brand.credit === false) ? '' : `${esc(CREDIT.text)} <a href="${esc(CREDIT.tool.url)}" target="_blank" rel="noopener">${esc(CREDIT.tool.name)}</a> · runs on <a href="${esc(CREDIT.runs.url)}" target="_blank" rel="noopener">${esc(CREDIT.runs.name)}</a>`; }
+  function renderCredit() { const el = $('#credit'); if (el) el.innerHTML = creditHTML(); }
   function libraryHTML() {
     if (books.length > 1) return `<h3>${isClient() ? 'Other playbooks in this system' : 'This system'}</h3><p class="muted" style="font-size:12px">${books.length} playbooks. Switch with the tabs above the picture.</p>`;
     if (!library.length) return '';
@@ -5024,6 +5032,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   // ---- the divider: on desktop drag it sideways to resize the text panel (tap to collapse);
   //      on phones the panel is a bottom sheet and the same handle drags up and down ----
   const rail = $('#rail'), handle = $('#handle');
+  renderCredit();
   function isPhone() { return window.matchMedia('(max-width: 760px)').matches; }
   function isStacked() { return layoutMode === 'bottom' || (layoutMode === 'auto' && isPhone()); }
   function applyLayout() { const st = isStacked(); document.body.classList.toggle('stacked', st);
@@ -5205,7 +5214,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
   function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
   const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!system && (j.title || j.description)) system = { title: j.title, description: j.description }; }).catch(() => {});
-  if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; applyTheme(b.mode || ''); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});
+  if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; applyTheme(b.mode || ''); renderCredit(); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});
   const wantSystem = qs.get('system');
   lib.then(() => {
     const embedded = EMBEDDED ? (Array.isArray(EMBEDDED) ? EMBEDDED : [EMBEDDED]) : [];
