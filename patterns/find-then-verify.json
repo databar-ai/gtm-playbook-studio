@@ -1,6 +1,6 @@
 {
   "name": "find-then-verify",
-  "summary": "One question, answered by a lookup and then checked by a verifier: email, phone, website.",
+  "summary": "One question, answered by a lookup (kind) and then checked by a verifier (verify_kind): email, phone, website.",
   "params": [
     {
       "id": "question",
@@ -30,8 +30,13 @@
   ],
   "defaults": {
     "source": "src_list",
-    "kind": "database"
+    "kind": "database",
+    "verify_kind": "database"
   },
+  "stand_ins": [
+    "We find it.",
+    "We check it is real."
+  ],
   "nodes": [
     {
       "id": "sig_{id}",
@@ -50,7 +55,7 @@
     {
       "id": "m_{id}_verify",
       "type": "method",
-      "kind": "database",
+      "kind": "{verify_kind}",
       "label": "{verify}",
       "plain": "We check it is real."
     }

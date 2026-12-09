@@ -25,6 +25,10 @@ Then, in Claude Code inside that project:
 /playbook <a brief, a call transcript, or a requirements sheet>
 ```
 
+## Skills only, no clone
+
+`npx skills add databar-ai/gtm-playbook-studio` installs the two skills and nothing else. The first time one runs it clones the tools to `~/.gtm-playbook-studio` (git and python3 must be on the machine) and uses them from there; later runs pull updates. `./install.sh` from a clone is still the better route when you want the library playbooks and the showcase next to the skill.
+
 ## Verify
 
 ```bash

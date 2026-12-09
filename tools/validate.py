@@ -12,6 +12,89 @@ EDGE_KINDS = {"asks", "splits", "receives", "answered_by", "then", "fallback", "
 METHOD_KINDS = {"database", "scraper", "ai", "formula", "human"}
 SHAPES = {"rect", "round", "diamond"}
 STATUSES = {"draft", "in_review", "approved", "building", "live"}
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+
+
+def _schema_keys():
+    """Known keys per object, read from schema.json so the two never drift; empty when the file is missing."""
+    try:
+        with open(os.path.join(_ROOT, "schema.json")) as f: s = json.load(f)
+    except Exception: return {}
+    defs = s.get("$defs") or s.get("definitions") or {}
+    def props(d):
+        if "$ref" in d: d = defs.get(d["$ref"].split("/")[-1], {})
+        return set((d.get("properties") or {}).keys())
+    out = {"top": props(s)}
+    for k in ("nodes", "edges", "containers", "stacks", "risks", "questions"):
+        out[k] = props((s.get("properties", {}).get(k) or {}).get("items") or {})
+    return out
+
+
+KNOWN = _schema_keys()
+_STAND_IN_KEYS = ("plain", "answer", "detail")
+SYSTEM_DESC_PLACEHOLDER = "What this customer receives, one or two sentences."
+
+
+def _placeholders():
+    """Sentences the template and the patterns ship as stand-ins. A playbook that still carries one is not finished."""
+    out = {SYSTEM_DESC_PLACEHOLDER, "One line."}
+    try:
+        with open(os.path.join(_ROOT, "playbooks", "_template.json")) as f: t = json.load(f)
+        c = t.get("client") or {}
+        out |= {t.get("goal"), t.get("summary"), c.get("headline"), c.get("summary")}
+        out |= set(t.get("assumptions") or [])
+        out |= {r.get("text") for r in t.get("risks") or [] if isinstance(r, dict)}
+    except Exception: pass
+    try: names = sorted(os.listdir(os.path.join(_ROOT, "patterns")))
+    except Exception: names = []
+    for name in names:
+        if not name.endswith(".json"): continue
+        try:
+            with open(os.path.join(_ROOT, "patterns", name)) as f: pat = json.load(f)
+        except Exception: continue
+        out |= set(pat.get("stand_ins") or [])  # a pattern names the sentences it ships as stand-ins; its other plains are real
+    return {s.strip() for s in out if isinstance(s, str) and s.strip()}
+
+
+PLACEHOLDERS = _placeholders()
+
+
+def placeholder_hits(m):
+    """(where, sentence) for every stand-in sentence from the template or a pattern that was never rewritten."""
+    hits = []
+    def chk(where, v):
+        if isinstance(v, str) and v.strip() in PLACEHOLDERS: hits.append((where, v.strip()))
+    chk("goal", m.get("goal")); chk("summary", m.get("summary"))
+    c = m.get("client") or {}
+    if isinstance(c, dict): chk("client.headline", c.get("headline")); chk("client.summary", c.get("summary"))
+    for i, a in enumerate(m.get("assumptions") or []): chk(f"assumptions[{i}]", a)
+    for i, r in enumerate(m.get("risks") or []):
+        if isinstance(r, dict): chk(f"risks[{i}].text", r.get("text"))
+    if isinstance(m.get("brief"), str) and re.search(r"^One line\.$", m["brief"], re.M): hits.append(("brief", "One line."))
+    for n in m.get("nodes") or []:
+        if isinstance(n, dict):
+            for k in _STAND_IN_KEYS: chk(f"{n.get('id')}.{k}", n.get(k))
+    for k in ("containers", "stacks"):
+        for c in m.get(k) or []:
+            if isinstance(c, dict): chk(f"{c.get('id')}.plain", c.get("plain"))
+    return hits
+
+
+def unknown_keys(m):
+    """Keys the spec does not read: a typo, or a field that belongs elsewhere. Keys starting with _ are the page's own."""
+    out = []
+    if not KNOWN: return out
+    def chk(where, obj, known):
+        if not isinstance(obj, dict) or not known: return
+        stray = sorted(k for k in obj if k not in known and not str(k).startswith("_"))
+        if stray: out.append(f"{where}: unknown key(s) {', '.join(stray)}; nothing reads them (a typo, or a field that belongs elsewhere)")
+    chk("top level", m, KNOWN.get("top"))
+    for n in m.get("nodes") or []: chk(f"node {n.get('id') if isinstance(n, dict) else '?'}", n, KNOWN.get("nodes"))
+    for i, e in enumerate(m.get("edges") or []): chk(f"edge {e.get('from')}->{e.get('to')}" if isinstance(e, dict) else f"edges[{i}]", e, KNOWN.get("edges"))
+    for k, label in (("containers", "container"), ("stacks", "stack"), ("questions", "question")):
+        for x in m.get(k) or []: chk(f"{label} {x.get('id') if isinstance(x, dict) else '?'}", x, KNOWN.get(k))
+    for i, r in enumerate(m.get("risks") or []): chk(f"risks[{i}]", r, KNOWN.get("risks"))
+    return out
 
 def load_adapter(platform):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "adapters", f"{platform}.json")
@@ -186,6 +269,9 @@ def validate(m, base=None):
     if m.get("status") and m["status"] not in STATUSES: p.append(f"status must be one of {sorted(STATUSES)}")
     if not m.get("summary"): p.append("summary: add one sentence on what this playbook is, said to the reader (the first tab shows it under the name)")
     elif len(m["summary"]) > 120: p.append(f"summary over 120 characters ({len(m['summary'])}): one sentence")
+    scaffold = str(m.get("id", "")).startswith("_")  # the template and the parts file carry stand-ins on purpose
+    if not scaffold:
+        for where, s in placeholder_hits(m): p.append(f"placeholder: {where} still reads the stand-in sentence (\"{s}\"); write the real one")
     ids = {}
     for n in m["nodes"]:
         nid = n.get("id")
@@ -262,6 +348,10 @@ def validate(m, base=None):
         if n.get("mode") in ("update", "upsert") and not n.get("match_on"): p.append(f"{nid}: mode {n['mode']} needs match_on (the field the record is matched on)")
         if n.get("updates") and (n["updates"] not in ids or ids[n["updates"]]["type"] != "source"): p.append(f"{nid}: updates must name a source card")
     risky = {nid for r in m.get("risks", []) for nid in r.get("nodes", [])}
+    for i, r in enumerate(m.get("risks", []) or []):
+        if not isinstance(r, dict): p.append(f"risks[{i}]: must be an object with text and nodes[]"); continue
+        for nid in r.get("nodes") or []:
+            if nid not in ids and nid not in cids and nid not in sids: p.append(f"risks[{i}]: pinned to unknown id {nid} (a card, group or stack)")
     p += validate_registry(m, ids, base)
     # critique rules
     for nid, n in ids.items():
@@ -283,6 +373,22 @@ def validate(m, base=None):
         if n["type"] in ("source", "segment", "signal", "message", "decision", "destination", "outcome") and not n.get("plain"):
             p.append(f"client: {n['type']} '{n['label']}' has no plain sentence (client mode falls back to the label)")
     return p
+
+
+def leads_nowhere(m, ids):
+    """rule 9: signals and methods with no arrow path to any destination, and that fill no field (fields reach destinations through the registry)."""
+    dests = {nid for nid, n in ids.items() if n.get("type") == "destination"}
+    if not dests or str(m.get("id", "")).startswith("_"): return []
+    fids = {f["id"]: f for f in (m.get("fields") or []) if isinstance(f, dict) and f.get("id")}
+    filling = set(method_fills(m, ids, fids)) | {nid for nid, n in ids.items() if n.get("fills")}
+    back = {}
+    for e in m.get("edges", []):
+        if e.get("from") in ids and e.get("to") in ids: back.setdefault(e["to"], set()).add(e["from"])
+    leads, queue = set(dests), list(dests)
+    while queue:
+        for prev in back.get(queue.pop(), ()):
+            if prev not in leads: leads.add(prev); queue.append(prev)
+    return [n for nid, n in ids.items() if n.get("type") in ("signal", "method") and nid not in leads and nid not in filling]
 
 def _depths(m):
     """How far right each card sits: longest path from the sources over the arrows (what the layout does), loops ignored."""
@@ -351,8 +457,14 @@ def notes(m):
     """Soft lines: worth knowing, never a failure."""
     out = []
     ids = {n.get("id"): n for n in m.get("nodes", []) if isinstance(n, dict)}
+    out += unknown_keys(m)
+    for i, r in enumerate(m.get("risks") or []):
+        if isinstance(r, dict) and not r.get("nodes"): out.append(f"risks[{i}] is pinned to no card: name the weakest step in nodes[]")
     out += story_order(m)
     out += story_words(m)
+    stray = leads_nowhere(m, ids)
+    for n in stray[:6]: out.append(f"rule 9: {n.get('type')} '{n.get('label')}' leads nowhere: no arrow path from it reaches a destination; feed it into one, or drop it")
+    if len(stray) > 6: out.append(f"rule 9: {len(stray) - 6} more card(s) lead nowhere")
     qs = [q for q in (m.get("questions") or []) if isinstance(q, dict) and (q.get("status") or "open") == "open"]
     if qs: out.append(f"{len(qs)} open question(s) for the customer: " + "; ".join((q.get("text") or "")[:80] for q in qs[:3]) + (" …" if len(qs) > 3 else ""))
     for nid, n in ids.items():

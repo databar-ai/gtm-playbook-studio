@@ -32,6 +32,9 @@
     "source": "src_list",
     "kind": "database"
   },
+  "stand_ins": [
+    "We find them."
+  ],
   "nodes": [
     {
       "id": "sig_{id}",

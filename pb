@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """pb: the GTM Playbook Studio helper. Standard library only.
 
-  pb new <id> [--dir <folder>] [--title "..."]     copy the template to <folder>/playbooks/<id>.json (default: ./playbooks)
+  pb new <id> [--dir <folder>] [--title "..."] [--empty]
+                                                   copy the template to <folder>/playbooks/<id>.json (default: ./playbooks); --empty
+                                                   leaves out the example cards (draw with patterns instead); a system.json one level
+                                                   up gets the new file listed
   pb init-customer <name> [--root <folder>]       make <root>/<name>/{system.json, playbooks/, build/, README.md} (default root: ./playbooks)
   pb validate <file.json> [...]                    spec + critique rules; exit 1 on problems
   pb build <system.json | playbook.json> [--engineer] [--out <file.html>] [--databar mcp|cli|none]
@@ -20,7 +23,7 @@
   pb outline <system.json | playbook.json> [...]  the playbook as indented text in reading order: source, each question with its
                                                    ways, forks with branches, destinations, outcomes, then fields, lists, questions,
                                                    risks; cards no arrow reaches are listed last. Read it instead of opening the page
-  pb patterns                                      list the patterns (several parts drawn at once)
+  pb patterns                                      list the patterns (several parts drawn at once) and the ids each one makes
   pb pattern <name> <playbook.json> --id <prefix> [--set key=value ...] [--into <group id>]
                                                    drop a pattern into a playbook with consistent ids
   pb apply <recipe.json> <playbook.json>           many patterns and raw parts in one call, checked together before anything is
@@ -29,7 +32,7 @@
                                                    "lookups": {}, "questions": [], "risks": []}
   pb client-copy <playbook.json> [--out <file>] [--deny <words.txt>]
                                                    strip attach, parameters, notes, cost text; report words a client must not see
-  pb check-client <file.json> [--deny <words.txt>] only the word check
+  pb check-client <file.json> [--deny <words.txt>] the word check and the stand-in sentence check, nothing written
   pb doctor [<project>]                            check python, tools, skill link, MCP entry, template
   pb fetch <url> [...] [--out <folder>] [--fill-down <n>]
                                                    save a Google Doc (text), Sheet (one CSV per tab), Slides (text) or web page
@@ -54,6 +57,7 @@ import json, os, re, shutil, subprocess, sys, pathlib, datetime
 ROOT = pathlib.Path(__file__).resolve().parent
 TOOLS = ROOT / "tools"
 TEMPLATE = ROOT / "playbooks" / "_template.json"
+SYSTEM_DESC_PLACEHOLDER = "What this customer receives, one or two sentences."
 DENY_DEFAULT = ROOT / "adapters" / "client-deny.txt"
 
 
@@ -73,10 +77,27 @@ def flag(args, name):
     return False
 
 
+def _register_in_system(dest):
+    """When the new file sits in <folder>/playbooks/ and <folder>/system.json exists, list it there. Returns the system path or None."""
+    sysf = dest.parent.parent / "system.json"
+    if dest.parent.name != "playbooks" or not sysf.exists(): return None
+    try: s = json.load(open(sysf))
+    except Exception: return None
+    if not str(s.get("spec", "")).startswith("system/"): return None
+    rel = f"playbooks/{dest.name}"
+    have = [p if isinstance(p, str) else (p or {}).get("file") for p in s.get("playbooks") or []]
+    if rel not in have:
+        s.setdefault("playbooks", []).append(rel)
+        sysf.write_text(json.dumps(s, indent=2, ensure_ascii=False) + "\n")
+    return sysf
+
+
 def cmd_new(args):
-    if not args: die("pb new <id> [--dir <folder>] [--title ...]")
+    if not args: die("pb new <id> [--dir <folder>] [--title ...] [--empty]")
+    empty = flag(args, "--empty")
     folder = pathlib.Path(opt(args, "--dir", ".")).resolve()
     title = opt(args, "--title")
+    if not args: die("pb new <id> [--dir <folder>] [--title ...] [--empty]")
     pid = args[0]
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", pid): die("id must be kebab-case: letters, digits, hyphens")
     dest_dir = folder / "playbooks" if folder.name != "playbooks" else folder
@@ -87,8 +108,15 @@ def cmd_new(args):
     pb["id"] = pid
     pb["title"] = title or pid.replace("-", " ").capitalize()
     pb["tags"] = []
+    if empty:
+        # the frame only: the cards come from patterns (start-and-finish first, then one per question)
+        pb["nodes"], pb["edges"], pb["risks"] = [], [], []
+        pb["storyline"] = {"enabled": False, "steps": []}
     dest.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
-    print(f"wrote {dest}\nnext: fill goal, summary, client, nodes, edges; then ./pb validate {dest}")
+    listed = _register_in_system(dest)
+    nxt = (f"./pb pattern start-and-finish {dest} --id list --set ..., then one pattern per question (./pb patterns)" if empty
+           else "fill goal, summary, client, nodes, edges")
+    print(f"wrote {dest}" + (f"\nlisted in {listed}" if listed else "") + f"\nnext: {nxt}; then ./pb validate {dest}")
 
 
 def cmd_init_customer(args):
@@ -103,7 +131,7 @@ def cmd_init_customer(args):
     if not sysf.exists():
         sysf.write_text(json.dumps({
             "spec": "system/0.1", "id": name, "title": name.replace("-", " ").title(),
-            "description": "What this customer receives, one or two sentences.",
+            "description": SYSTEM_DESC_PLACEHOLDER,
             "logo": None, "status": "draft", "playbooks": [],
             "summary": "", "references": [], "changelog": []}, indent=2) + "\n")
     readme = d / "README.md"
@@ -111,7 +139,7 @@ def cmd_init_customer(args):
         readme.write_text(f"# {name}\n\nCustomer playbooks. `system.json` lists the playbooks shown as tabs; `playbooks/` holds them; "
                           f"`build/` holds the built pages and run notes.\n\nBuild: `pb build system.json` from the GTM Playbook Studio clone.\n"
                           f"Share only the client copy (`pb client-copy`). Keep providers, costs and mechanics out of anything the customer sees.\n")
-    print(f"ready: {d}\n  system.json  (add playbooks as 'playbooks/<id>.json')\n  playbooks/   (./pb new <id> --dir {d})\n  build/       (pb build writes here)")
+    print(f"ready: {d}\n  system.json  (write its description; pb new lists each new playbook here)\n  playbooks/   (./pb new <id> --dir {d} --empty)\n  build/       (pb build writes here)")
 
 
 def run_tool(script, argv):
@@ -133,6 +161,16 @@ def cmd_build(args):
     if not src.exists(): die(f"not found: {src}")
     data = json.load(open(src))
     is_system = str(data.get("spec", "")).startswith("system/")
+    if is_system:
+        books = data.get("playbooks") or []
+        if not books: die(f"{src.name} lists no playbooks. Add \"playbooks/<id>.json\" to its playbooks[] (./pb new <id> --dir {src.parent} does that), then build again.")
+        files = [p if isinstance(p, str) else (p or {}).get("file") or "" for p in books]
+        missing = [f for f in files if not (src.parent / f).exists()]
+        if missing: die(f"{src.name} lists playbooks that are not there: " + ", ".join(missing))
+        if (data.get("description") or "").strip() == SYSTEM_DESC_PLACEHOLDER:
+            msg = f"{src.name}: description still reads the stand-in sentence; it is the first line a client sees"
+            if mode == "client": die(msg + ". Write it, or build with --engineer to preview")
+            print("warning: " + msg)
     if not out:
         base = src.parent if is_system else (src.parent.parent if src.parent.name == "playbooks" else src.parent)
         (base / "build").mkdir(exist_ok=True)
@@ -397,11 +435,20 @@ def cmd_check_client(args):
     words = load_deny(opt(args, "--deny"))
     data = json.load(open(args[0]))
     hits = find_leaks(data, words)
-    if hits:
-        print(f"{args[0]}: {len(hits)} thing(s) a client should not see")
+    stand_ins = _validator().placeholder_hits(data)
+    if hits or stand_ins:
+        print(f"{args[0]}: {len(hits) + len(stand_ins)} thing(s) a client should not see")
         for w, n in hits: print(f"  - {w} ({n})")
+        for where, s in stand_ins: print(f"  - stand-in sentence at {where}: \"{s}\"")
         sys.exit(1)
     print(f"{args[0]}: clean"); sys.exit(0)
+
+
+def _validator():
+    """tools/validate.py as a module (shared rules: stand-in sentences, known keys)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pb_validate", TOOLS / "validate.py")
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); return mod
 
 
 MECHANIC_WORDS = ("credit", "waterfall", "cascade", "provider", "refund", "bills", "billed", "cost")
@@ -451,10 +498,12 @@ def cmd_client_copy(args):
     out = pathlib.Path(out) if out else src.with_name(src.stem + ".client.json")
     out.write_text(json.dumps(pb, indent=2, ensure_ascii=False) + "\n")
     hits = find_leaks(pb, words)
+    stand_ins = _validator().placeholder_hits(pb)
     print(f"wrote {out}")
-    if hits:
+    if hits or stand_ins:
         print(f"still visible to a client, fix by hand in labels/detail/brief/storyline:")
         for w, n in hits: print(f"  - {w} ({n})")
+        for where, s in stand_ins: print(f"  - stand-in sentence at {where}: \"{s}\"")
         sys.exit(1)
     print("clean: no provider names, credits or platform refs"); sys.exit(0)
 
@@ -522,6 +571,8 @@ def cmd_patterns(args):
             print(f"    --set {prm['id']}=...   {prm.get('label', '')}" + (f"  (default: {dflt})" if dflt is not None else "") + (f"  e.g. {prm['example']}" if prm.get("example") else ""))
         for k, v in d.get("defaults", {}).items():
             if not any(prm["id"] == k for prm in d.get("params", [])): print(f"    --set {k}=...   (default: {v})")
+        made = [x.get("id", "") for key in ("nodes", "stacks", "containers") for x in d.get(key, []) or [] if isinstance(x, dict)]
+        if made: print("    makes: " + ", ".join(i.replace("{id}", "<id>") for i in made))
 
 
 def fill(value, ctx):
@@ -627,9 +678,11 @@ def cmd_apply(args):
     if errs: die(f"{rpath.name}: nothing written, fix these first:\n" + "\n".join("  " + x for x in errs))
     known = {n["id"] for n in trial.get("nodes", [])}
     dangling_all = sorted(d for d in dangling_all if d not in known)
+    if dangling_all:
+        die(f"{rpath.name}: nothing written: these arrows point at ids that do not exist: " + ", ".join(dangling_all)
+            + "\n  add those cards to the recipe (start-and-finish makes src_list) or fix the set values that name them", 1)
     path.write_text(json.dumps(trial, indent=2, ensure_ascii=False) + "\n")
     print(f"applied {rpath.name} to {path}:\n" + "\n".join(report))
-    if dangling_all: print("these arrows point at ids that do not exist: " + ", ".join(dangling_all))
     print(f"next: ./pb validate {path} && ./pb outline {path}")
 
 

@@ -5,7 +5,7 @@ A playbook is one JSON file that draws a data system before it is built: where r
 ## Three commands
 
 ```bash
-./pb new <id> --dir <folder>          # copies the template to <folder>/playbooks/<id>.json
+./pb new <id> --dir <folder> [--empty]  # copies the template to <folder>/playbooks/<id>.json and lists it in <folder>/system.json; --empty leaves out the example cards
 ./pb validate <file.json>             # the spec and critique rules, one line per problem
 ./pb build <system.json|file.json>    # writes build/<id>.html beside the file (one level up from a playbooks/ folder); --engineer for the full view
 ```
@@ -18,7 +18,7 @@ When the brief is a field list (a CRM setup sheet: "fill these 25 properties"), 
 
 ## Draw with parts and patterns
 
-`COMPONENTS.md` is the parts sheet: nine card types, three shapes (a decision is a diamond, a round card is a start or end), a titled card (short bold title, longer sentence under it in secondary type), eleven arrow kinds, five group types. `./pb patterns` lists the shapes that come up in every playbook; `./pb pattern <name> <file> --id <prefix> --set key=value …` drops one in with consistent ids. Start from `start-and-finish`, add one pattern per question, then adjust words. Do not hand-write thirty cards. Three or more ways of answering one question (a waterfall of providers) go in a `stack`: one folded card that opens into a column on a click; the `waterfall` pattern makes one, add the extra ways to its `holds`.
+`COMPONENTS.md` is the parts sheet: nine card types, three shapes (a decision is a diamond, a round card is a start or end), a titled card (short bold title, longer sentence under it in secondary type), eleven arrow kinds, five group types. `./pb patterns` lists the shapes that come up in every playbook; `./pb pattern <name> <file> --id <prefix> --set key=value …` drops one in with consistent ids. Make the file with `pb new --empty`, start from `start-and-finish`, add one pattern per question, then adjust words (the template's example cards and `start-and-finish` both draw a source, so use one or the other). Three sentences ship as stand-ins and `pb validate` fails until they are rewritten: "We find it.", "We check it is real.", "We find them.". Do not hand-write thirty cards. Three or more ways of answering one question (a waterfall of providers) go in a `stack`: one folded card that opens into a column on a click; the `waterfall` pattern makes one, add the extra ways to its `holds`.
 
 ## The summary tab
 

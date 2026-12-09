@@ -425,6 +425,14 @@ them. A key on a field that is neither built in nor declared is reported as a no
    destination sits in exactly one. Outcomes and notes may float.
 7. Every `segment` receives a message or feeds something.
 8. Every `outcome` is yielded by a destination.
+9. Every `signal` and `method` leads somewhere: an arrow path from it reaches a
+   destination, or it fills a field (a note, not a failure).
+
+Also checked: a `risks[]` entry pinned to an id that does not exist fails; a key the spec
+does not read (on the playbook, a node, an edge, a container, a stack, a question or a
+risk) is reported as a note; a sentence the template or a pattern shipped as a stand-in
+(`goal`, `summary`, `client`, `assumptions`, `risks` text, the pattern plains listed in
+each pattern's `stand_ins`) fails until it is rewritten.
 
 ## Compiling to a platform
 

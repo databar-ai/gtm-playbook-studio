@@ -3,16 +3,16 @@
 A pattern is several parts drawn at once with consistent ids: the shapes that come up in every playbook. Write a playbook as a handful of patterns, then adjust the words.
 
 ```bash
-./pb patterns                                   # list, with each one's parameters and examples
+./pb patterns                                   # list, with each one's parameters, examples and the ids it makes
 ./pb pattern waterfall playbooks/acme.json --id mobile --set question="Mobile number?" --set job="Mobile number" --set answer="A live mobile, or Unknown" --set first="Phone providers by LinkedIn" --set second="People database by name" --set plain="A mobile number, confirmed as live." --into tbl_leads
 ```
 
-`--id` is the prefix every new card gets (`sig_mobile`, `m_mobile_1`, `m_mobile_2`). `--set key=value` fills a parameter; a parameter with a default may be left out (`source` defaults to `src_list`). `--into <group id>` adds the new cards to that group's `holds`, which the validator wants when groups exist. Existing ids are never overwritten; the command refuses instead.
+`--id` is the prefix every new card gets (`sig_mobile`, `m_mobile_1`, `m_mobile_2`). `--set key=value` fills a parameter; a parameter with a default may be left out (`source` defaults to `src_list`). `--into <group id>` adds the new cards to that group's `holds`, which the validator wants when groups exist. Existing ids are never overwritten; the command refuses instead. A pattern may ship a sentence as a stand-in (`stand_ins` in its file: "We find it.", "We check it is real.", "We find them."); `pb validate` fails until it is rewritten.
 
 | pattern | draws |
 |---|---|
 | `start-and-finish` | a source with fields, a destination, a round outcome: the frame of every playbook |
-| `find-then-verify` | a question, a lookup, then a verifier (email, phone, website) |
+| `find-then-verify` | a question, a lookup, then a verifier (email, phone, website); `--set verify_kind=ai` when the check is an AI step |
 | `waterfall` | a question, a cheap method, a dearer fallback drawn with the dashed arrow |
 | `decision-yes-no` | a diamond with Yes and No branches, fed by a method |
 | `decision-with-unknown` | a diamond with Yes, No and Unknown branches |
@@ -45,4 +45,4 @@ One call per shape is slow for a real playbook. Put the patterns in a recipe and
 ./pb apply recipe.json playbooks/acme.json
 ```
 
-Every pattern and every raw part (`nodes`, `edges`, `stacks`, `containers`, `fields`, `objects`, `picklists`, `lookups`, `questions`, `risks`) is checked together first; an id clash or a missing parameter anywhere means nothing is written. `into` on a pattern adds its cards to that group. Then `./pb validate` and `./pb outline` to read the result.
+Every pattern and every raw part (`nodes`, `edges`, `stacks`, `containers`, `fields`, `objects`, `picklists`, `lookups`, `questions`, `risks`) is checked together first; an id clash, a missing parameter or an arrow to a card that does not exist anywhere means nothing is written (exit 1). `into` on a pattern adds its cards to that group. Then `./pb validate` and `./pb outline` to read the result.

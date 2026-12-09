@@ -23,15 +23,16 @@ git clone https://github.com/databar-ai/gtm-playbook-studio.git
 cd gtm-playbook-studio
 ./pb doctor                                   # checks python and the tools
 ./pb build systems/showcase/system.json       # draws the three showcase playbooks
-open systems/showcase/build/showcase.html     # or double-click the file
 ```
 
-To write your own: `./pb new my-playbook --dir .` copies the template, `./pb validate playbooks/my-playbook.json` tells you what is missing, `./pb build playbooks/my-playbook.json` draws it. With Claude Code, `./install.sh /path/to/your/project` links the skill and `/playbook <brief>` does the writing. [QUICKSTART.md](QUICKSTART.md) is the 300-word version of everything you need.
+Then open `systems/showcase/build/showcase.html` in a browser (double-click the file).
+
+To write your own: `./pb init-customer acme --root ~/work/playbooks` makes a customer folder with a `system.json`; `./pb new qualify --dir ~/work/playbooks/acme --empty` adds an empty playbook and lists it there (drop shapes in with `./pb pattern`, or leave out `--empty` to start from the example cards); `./pb validate ~/work/playbooks/acme/playbooks/qualify.json` tells you what is missing; `./pb build ~/work/playbooks/acme/system.json` draws every playbook in the folder as one page with tabs. With Claude Code, `./install.sh /path/to/your/project` links the skill and `/playbook <brief>` does the writing. [QUICKSTART.md](QUICKSTART.md) is the 300-word version of everything you need.
 
 ## For agents
 
 - Claude Code plugin: `/plugin marketplace add databar-ai/gtm-playbook-studio`, then `/plugin install playbook@gtm-playbook-studio`
-- Skills CLI: `npx skills add databar-ai/gtm-playbook-studio` (the `/playbook` and `/playbook-from-link` skills)
+- Skills CLI: `npx skills add databar-ai/gtm-playbook-studio` (the `/playbook` and `/playbook-from-link` skills; on first use the skill clones the tools to `~/.gtm-playbook-studio`, so git and python3 must be present)
 - Any project: `./install.sh /path/to/project --databar`
 - [AGENTS.md](AGENTS.md) is the briefing for an agent working in this repo; [llms.txt](llms.txt) is the index
 - Install the plugin to use it; clone to contribute (a plugin's folder is replaced on update, so library playbooks only make sense in a clone). Customer work lives in your own project either way

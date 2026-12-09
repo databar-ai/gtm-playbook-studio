@@ -5543,8 +5543,8 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     map = m; currentFile = file || null; $('#empty').hidden = true; applyPalette(); render(); fit();
     if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
   function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
-  const lib = fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!system && (j.title || j.description)) system = { title: j.title, description: j.description }; }).catch(() => {});
-  if (!brand) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; applyTheme(b.mode || ''); renderCredit(); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});
+  const lib = EMBEDDED ? Promise.resolve() : fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!system && (j.title || j.description)) system = { title: j.title, description: j.description }; }).catch(() => {});
+  if (!brand && !EMBEDDED) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; applyTheme(b.mode || ''); renderCredit(); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});
   const wantSystem = qs.get('system');
   lib.then(() => {
     const embedded = EMBEDDED ? (Array.isArray(EMBEDDED) ? EMBEDDED : [EMBEDDED]) : [];
