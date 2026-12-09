@@ -6,7 +6,7 @@ how-to.
 
 ## 1. Install and open the viewer
 
-Fastest: `./install.sh /path/to/your/project` does the skill link, the MCP entry and a check in one go (see SETUP.md). The rest of this recipe is the viewer alone.
+Fastest: `./install.sh /path/to/your/project` links the two skills, notes them in the project's CLAUDE.md and runs a check in one go; add `--databar` for the Databar MCP entry (see SETUP.md). The rest of this recipe is the viewer alone.
 
 ```bash
 git clone https://github.com/databar-ai/gtm-playbook-studio.git
@@ -14,8 +14,8 @@ cd gtm-playbook-studio
 python3 -m http.server 8000
 ```
 
-Open http://localhost:8000. You see the first playbook in the library with a
-tab per playbook. Any static host works the same way (GitHub Pages, Netlify,
+Open http://localhost:8000. You see every playbook listed in `playbooks/index.json`, one
+tab each (its `title` and `description` make the header). Any static host works the same way (GitHub Pages, Netlify,
 an S3 bucket): the viewer is one HTML file plus the `playbooks/` folder.
 
 ## 2. Open a specific playbook, or one from anywhere
@@ -42,11 +42,13 @@ remembered per browser; a link can force it with `&mode=client` or
 
 ```bash
 ln -s "$(pwd)/skill" /path/to/your/project/.claude/skills/playbook
+ln -s "$(pwd)/skills/playbook-from-link" /path/to/your/project/.claude/skills/playbook-from-link
 ```
 
 Then in that project: `/playbook <a brief, a call transcript, or a requirements sheet>`.
 It writes `playbooks/<id>.json`, validates it, and publishes the viewer. It
-never runs anything.
+spends nothing and builds nothing on a platform unless you say yes with the
+cost in front of you (stage 3).
 
 **By hand.** Copy a file from `playbooks/`, change `id`, `title`, `goal`,
 `brief`, then the nodes and edges. Keep every signal answered by a method
@@ -56,9 +58,9 @@ and every destination reached. Then:
 python3 tools/validate.py playbooks/<id>.json
 ```
 
-Fix every line it prints. It applies the critique rules in the spec and
-warns about missing plain-language text and about single providers where a
-Databar waterfall exists.
+Fix every line it prints. It applies the critique rules in the spec, warns
+about missing plain-language text, and refuses a single provider where a
+Databar waterfall covers the job unless `attach.instead_of_waterfall` says why.
 
 ## 5. Add a playbook to the library
 
@@ -90,7 +92,7 @@ systems/acme-gtm/
 
 Open it: `index.html?system=systems/acme-gtm/system.json&mode=client`. The
 header shows the system's name, description and logo; one tab per playbook.
-See `systems/examples/` for a working one.
+See `systems/showcase/system.json` for a working one.
 
 Bundle it into one file that needs no server:
 
@@ -112,7 +114,8 @@ Three places, in order of precedence:
    `index.html`, point `logo` at your image (for example `brand/logo.svg`),
    set `name`.
 3. **A single-file build**: `--logo path/to/logo.svg --brand "Your company"`
-   on the build command; the image is embedded.
+   on `tools/build-artifact.py` (not on `./pb build`, which takes only
+   `--engineer`, `--out` and `--databar`); the image is embedded.
 
 Nothing set means no logo. The slot takes any image up to 36px tall.
 
@@ -183,9 +186,9 @@ attach it:
 ```
 
 Otherwise attach a single enrichment (`"ref": "enrichment:1918"`) with its
-real input slugs. Set `"platform": "databar"` at the top. In Engineer view,
-"Show Databar steps & cost" on the canvas badges each box and totals the
-list. The skill does all of this in stage 2 when you ask it to.
+real input slugs. Set `"platform": "databar"` at the top. In Engineer view
+every attached box shows its credits per row, and the Summary tab's Costs
+section totals each playbook. The skill does all of this in stage 2 when you ask it to.
 
 ## 12. Compile to a Databar build plan
 
@@ -194,8 +197,8 @@ python3 tools/compile-databar.py playbooks/<id>.json
 ```
 
 Writes `build/<id>.databar.json` (tables with columns and steps, flows in
-Databar's own flow schema) and `build/<id>.databar.md` (readable). It creates
-nothing. The skill's stage 3 applies the plan through the Databar MCP,
+Databar's own flow schema) and `build/<id>.databar.md` (readable) beside the
+playbook, in the same `build/` folder `pb build` uses. It creates nothing. The skill's stage 3 applies the plan through the Databar MCP,
 tests on three rows, then writes the created ids back:
 
 ```bash
@@ -224,7 +227,7 @@ and point it at an example playbook.
 ## 15. Move the canvas around
 
 Drag to pan, scroll or pinch to zoom, or use the + / − / Fit buttons at the
-bottom right. Key opens the colour and arrow legend beside them. Click a box
+bottom right (Settings decides whether the wheel zooms or moves the canvas). Key opens the colour and arrow legend beside them. Click a box
 to read it; click a table or flow outline for its preview. Esc clears.
 Drag the divider between canvas and text panel to resize it; tap the divider
 to collapse the panel. On a phone the panel is a bottom sheet: drag the
@@ -239,10 +242,10 @@ the browser does not save it.
 
 ## 17. Change the colours, or switch to dark
 
-Every colour comes from a token. There is no theme switch in the page: the
-theme is set in code. By default the viewer follows the reader's system
-setting (auto). To fix it, or to use your own palette, put a `brand.json`
-next to the viewer (or pass `--brand-json brand.json` to the build):
+Every colour comes from a token. A reader picks System, Light or Dark and one
+of six palettes in Settings (the gear); that choice stays in their browser. To
+set the default for everyone, or to use your own colours, put a `brand.json`
+next to the viewer (or pass `--brand-json brand.json` to `tools/build-artifact.py`):
 
 ```json
 {
@@ -302,4 +305,4 @@ Questions sit beside assumptions: `questions[]` with `text`, `for` (client, team
 
 ## Edit in the page and bring it back
 
-Double-click any box to change its words (Enter saves, Escape cancels); the panel's "Edit text" opens label, plain sentence and detail. The gear (Settings) has scroll behaviour, where the panel sits, the canvas pattern (plain by default, dots or grid, kept per browser), colour palettes, title and description, the Databar status and the save buttons. On a Claude artifact with the `artifact` capability declared, "Save to this page" writes a new version for everyone with the link; otherwise edits stay in the browser and "Download JSON" keeps them. Back in the project: `pb pull <page.html or file.json> --into playbooks/<customer>` rewrites the playbook files and lists what changed.
+Double-click any box to change its words (Enter saves, Escape cancels); in the side panel click any text to edit it in place, and Settings > This playbook holds the title, description, client headline and summary. The gear (Settings) has scroll behaviour, where the panel sits, the canvas pattern (plain by default, dots or grid, kept per browser), colour palettes, title and description, the Databar status and the save buttons. On a Claude artifact with the `artifact` capability declared, "Save to this page" writes a new version for everyone with the link; otherwise edits stay in the browser and "Download JSON" keeps them. Back in the project: `pb pull <page.html or file.json> --into playbooks/<customer>` rewrites the playbook files and lists what changed.

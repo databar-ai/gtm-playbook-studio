@@ -3,6 +3,27 @@
   "description": "Reusable playbooks. Pick the ones you need, put them in a system, attach a platform, build.",
   "playbooks": [
     {
+      "id": "email-waterfall",
+      "file": "playbooks/email-waterfall.json",
+      "title": "Work email waterfall",
+      "status": "draft",
+      "summary": "Find and verify a work email for every person on a list, cheapest source first."
+    },
+    {
+      "id": "company-enrichment",
+      "file": "playbooks/company-enrichment.json",
+      "title": "Company enrichment with a missing-website branch",
+      "status": "draft",
+      "summary": "Turn a rough list of company names into accounts with a website, industry, size and HQ, flagged for fit."
+    },
+    {
+      "id": "signals-to-outreach",
+      "file": "playbooks/signals-to-outreach.json",
+      "title": "Account signals to outreach",
+      "status": "draft",
+      "summary": "Rank target accounts by hiring and funding signals, find people at the hot ones, message each group differently."
+    },
+    {
       "id": "local-service-fleet-qualification",
       "file": "playbooks/local-service-fleet-qualification.json",
       "title": "Local service fleet qualification",

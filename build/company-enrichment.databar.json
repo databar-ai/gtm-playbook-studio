@@ -18,7 +18,8 @@
     "credits_per_row": 0,
     "rows": 2000,
     "total_credits": 0,
-    "usd_at_1c": 0.0
+    "usd_at_1c": 0.0,
+    "per_field": {}
   },
   "tables": [
     {
@@ -50,56 +51,41 @@
           "example": "US"
         },
         {
-          "name": "Official website?",
-          "key": "sig_web",
+          "name": "Industry",
+          "key": "company.industry",
+          "type": "select",
+          "from": "step",
+          "example": "Logistics",
+          "write": "if_blank",
+          "filled_by": [
+            "m_facts_db",
+            "m_facts_ai"
+          ],
+          "options": "industries"
+        },
+        {
+          "name": "Employees",
+          "key": "company.employees",
+          "type": "number",
+          "from": "step",
+          "example": "320",
+          "write": "always",
+          "filled_by": [
+            "m_facts_db",
+            "m_facts_ai"
+          ]
+        },
+        {
+          "name": "Headquarters",
+          "key": "company.hq",
           "type": "text",
-          "from": "signal",
-          "example": "northwind.example"
-        },
-        {
-          "name": "Official website? · source",
-          "key": "sig_web_source",
-          "type": "link",
-          "from": "signal_source"
-        },
-        {
-          "name": "Industry?",
-          "key": "sig_industry",
-          "type": "text",
-          "from": "signal",
-          "example": "Logistics software"
-        },
-        {
-          "name": "Industry? · source",
-          "key": "sig_industry_source",
-          "type": "link",
-          "from": "signal_source"
-        },
-        {
-          "name": "How many employees?",
-          "key": "sig_size",
-          "type": "text",
-          "from": "signal",
-          "example": "120"
-        },
-        {
-          "name": "How many employees? · source",
-          "key": "sig_size_source",
-          "type": "link",
-          "from": "signal_source"
-        },
-        {
-          "name": "Where is the headquarters?",
-          "key": "sig_hq",
-          "type": "text",
-          "from": "signal",
-          "example": "Austin, US"
-        },
-        {
-          "name": "Where is the headquarters? · source",
-          "key": "sig_hq_source",
-          "type": "link",
-          "from": "signal_source"
+          "from": "step",
+          "example": "Rotterdam, NL",
+          "write": "if_blank",
+          "filled_by": [
+            "m_facts_db",
+            "m_facts_ai"
+          ]
         }
       ],
       "steps": [
@@ -109,6 +95,11 @@
           "column": "Company database by website",
           "inputs": {},
           "cost_per_row": null,
+          "fills": [
+            "company.industry",
+            "company.employees",
+            "company.hq"
+          ],
           "action": "manual",
           "note": "no Databar attachment on m_facts_db; attach one or do this step by hand"
         },
@@ -118,8 +109,35 @@
           "column": "AI reads the website",
           "inputs": {},
           "cost_per_row": null,
+          "fills": [
+            "company.industry",
+            "company.employees",
+            "company.hq"
+          ],
+          "constraint": {
+            "picklist": "industries",
+            "values": [
+              "Logistics",
+              "Manufacturing",
+              "Software",
+              "Services"
+            ],
+            "unknown": "Other",
+            "prompt_line": "Answer with exactly one of: Logistics, Manufacturing, Software, Services. If none fits, answer Other."
+          },
           "action": "manual",
           "note": "no Databar attachment on m_facts_ai; attach one or do this step by hand"
+        },
+        {
+          "node": "m_facts_ai_check",
+          "label": "AI reads the website · in list?",
+          "column": "AI reads the website · in list?",
+          "action": "create_column",
+          "column_type": "formula",
+          "inputs": {},
+          "expression": "{{AI reads the website}} == \"Logistics\" || {{AI reads the website}} == \"Manufacturing\" || {{AI reads the website}} == \"Software\" || {{AI reads the website}} == \"Services\" || {{AI reads the website}} == \"Other\"",
+          "cost_per_row": null,
+          "check_for": "m_facts_ai"
         }
       ],
       "exporters": []
@@ -350,14 +368,28 @@
     }
   ],
   "apply_in_order": [
-    "create_table 'Companies' → create 11 columns → 2 enrichment/waterfall/formula columns → 0 exporters",
+    "create_table 'Companies' → create 6 columns → 3 enrichment/waterfall/formula columns → 0 exporters",
     "validate_flow_config 'Find the website' → estimate_flow_cost → create_flow → attach to its source table → test on 3 rows",
     "write the returned ids into build/<id>.refs.json as {container_id: 'table:<uuid>' | 'flow:<id>'} and run --write-back"
   ],
-  "picklists": {},
+  "picklists": {
+    "industries": {
+      "label": "Industry",
+      "values": [
+        "Logistics",
+        "Manufacturing",
+        "Software",
+        "Services"
+      ],
+      "unknown": "Other",
+      "values_from": null
+    }
+  },
   "not_compiled": [
     "sources (attach a dataset or upload CSV by hand)",
     "formula expressions (written in prose; translate)",
-    "column UUID bindings for table_add_row (after tables exist)"
+    "column UUID bindings for table_add_row (after tables exist)",
+    "picklist prompt lines: paste each step's constraint.prompt_line into the AI step's prompt",
+    "exporter write rules per field (if_blank / always / append): set them in the exporter's field mapping"
   ]
 }

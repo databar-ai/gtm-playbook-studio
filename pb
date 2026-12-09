@@ -656,7 +656,7 @@ GDOC_RE = re.compile(r"https?://docs\.google\.com/(document|spreadsheets|present
 
 def _http_get(url, accept="*/*"):
     import urllib.request, urllib.error
-    req = urllib.request.Request(url, headers={"User-Agent": "gtm-playbook-studio/0.5 (pb fetch)", "Accept": accept})
+    req = urllib.request.Request(url, headers={"User-Agent": "gtm-playbook-studio/0.6 (pb fetch)", "Accept": accept})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.geturl(), r.headers.get("Content-Type", ""), r.read()

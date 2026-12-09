@@ -94,7 +94,7 @@
       "type": "signal",
       "label": "How many employees, company-wide?",
       "answer": "A number and the source",
-      "example": "45 (Explee)",
+      "example": "45 (company database)",
       "plain": "How many people work there?"
     },
     {
@@ -102,7 +102,7 @@
       "type": "signal",
       "label": "What is annual revenue?",
       "answer": "An amount or a narrow range, and the source",
-      "example": "$8M–$12M (Owler)",
+      "example": "$8M–$12M (company database)",
       "plain": "Roughly how much do they make a year?"
     },
     {
@@ -176,7 +176,7 @@
       "attach": {
         "provider": "databar",
         "ref": "waterfall:company_lookup",
-        "name": "Lookup company data (Explee → Diffbot → CompanyEnrich → Owler)",
+        "name": "Company data by website (several databases in turn)",
         "cost_per_row": 3,
         "unit": "credits",
         "basis": "average across the waterfall",
@@ -198,7 +198,7 @@
       "attach": {
         "provider": "databar",
         "ref": "enrichment:1918",
-        "name": "Outscraper · Search Google Maps locations",
+        "name": "Google Maps search for the company’s locations",
         "cost_per_row": 8,
         "unit": "credits",
         "basis": "20 results × 0.4",
@@ -224,7 +224,7 @@
       "attach": {
         "provider": "databar",
         "ref": "enrichment:1024",
-        "name": "Anthropic · custom prompt",
+        "name": "AI custom prompt",
         "cost_per_row": 1,
         "unit": "credits",
         "inputs": {
@@ -243,10 +243,10 @@
       "attach": {
         "provider": "databar",
         "ref": "waterfall:job_postings_getter",
-        "name": "Job postings by company website (Leadmagic → Pubrio → PredictLeads → TheirStack)",
+        "name": "Job postings by company website (several job boards in turn)",
         "cost_per_row": 3,
         "unit": "credits",
-        "basis": "Leadmagic 1.5 first when the provider order is passed explicitly; the default order ran PredictLeads at 7",
+        "basis": "about 3 on average: the cheapest board answers most rows when the order is set explicitly, the dearest can cost 7",
         "inputs": {
           "company_website": "{domain}"
         },
@@ -294,7 +294,7 @@
       "attach": {
         "provider": "databar",
         "ref": "enrichment:1129",
-        "name": "Databar Labs · AI Researcher",
+        "name": "AI Researcher",
         "cost_per_row": 5,
         "unit": "credits",
         "inputs": {
@@ -315,7 +315,7 @@
       "attach": {
         "provider": "databar",
         "ref": "enrichment:1721",
-        "name": "Explee · Find people by website and job title",
+        "name": "Find people by website and job title",
         "cost_per_row": 20,
         "unit": "credits",
         "basis": "2 credits per person found, up to 10 per company (billed per result, not per row)",
@@ -347,7 +347,7 @@
       "attach": {
         "provider": "databar",
         "ref": "enrichment:1937",
-        "name": "Outscraper · Find leads & contacts from website",
+        "name": "Find leads and contacts from the website",
         "cost_per_row": 15,
         "unit": "credits",
         "inputs": {
@@ -372,7 +372,7 @@
       "attach": {
         "provider": "databar",
         "ref": "enrichment:1024",
-        "name": "Anthropic · custom prompt",
+        "name": "AI custom prompt",
         "cost_per_row": 1,
         "unit": "credits",
         "inputs": {
@@ -437,7 +437,7 @@
         {
           "id": "source",
           "label": "Source",
-          "example": "Explee"
+          "example": "Company database"
         },
         {
           "id": "location_evidence",

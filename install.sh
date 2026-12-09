@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the /playbook skill into a Claude Code project.
+# Install the /playbook and /playbook-from-link skills into a Claude Code project.
 #   ./install.sh /path/to/your/project             standalone: map, viewer, client copy
 #   ./install.sh /path/to/your/project --databar   also adds the Databar MCP entry (cost estimates, production builds)
 # Links the skill, appends one line to the project's CLAUDE.md, then runs ./pb doctor. Safe to run twice.

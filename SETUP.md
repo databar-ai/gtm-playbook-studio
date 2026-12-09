@@ -17,7 +17,7 @@ cd gtm-playbook-studio
 ./install.sh /path/to/your/project
 ```
 
-`install.sh` links the skill into `<project>/.claude/skills/playbook`, appends one line to `<project>/CLAUDE.md` so every session knows the skill exists, and runs `./pb doctor`. Add `--databar` to also write a `databar` entry into `<project>/.mcp.json` (from `.mcp.json.example`); you can run that later, any time.
+`install.sh` links the two skills into `<project>/.claude/skills/playbook` and `<project>/.claude/skills/playbook-from-link`, appends a short Playbooks section (a heading and one line) to `<project>/CLAUDE.md` so every session knows they exist, and runs `./pb doctor`. Add `--databar` to also write a `databar` entry into `<project>/.mcp.json` (from `.mcp.json.example`); you can run that later, any time.
 
 Then, in Claude Code inside that project:
 
@@ -53,4 +53,4 @@ Installed as a Claude Code plugin instead (`/plugin install playbook@gtm-playboo
 
 ## Uninstall
 
-Remove `<project>/.claude/skills/playbook`, the `databar` entry in `<project>/.mcp.json`, and the one line in `<project>/CLAUDE.md`.
+Remove `<project>/.claude/skills/playbook` and `<project>/.claude/skills/playbook-from-link`, the `databar` entry in `<project>/.mcp.json` if you added one, and the Playbooks section in `<project>/CLAUDE.md`.

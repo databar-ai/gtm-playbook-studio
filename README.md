@@ -12,7 +12,7 @@ People plan GTM pipelines in docs, calls and chat threads, and build them in too
 
 - **A format.** `playbooks/<name>.json`: cards (source, signal, method, decision, destination, outcome, segment, message, note), arrows between them, groups (a table, a flow, a sheet, a tool), stacks (several ways of one job, folded into one card), a written brief, risks pinned to steps, open questions for the customer, a client-facing storyline, and a field registry (every CRM field, the step that fills it, the write rule, the condition, the picklists). [SPEC.md](SPEC.md) has every field; you will not need it to start.
 - **A viewer.** `index.html`, one file, no build step, nothing loaded from the network except a font. Pan, zoom, click a card, walk through the storyline, switch between the engineer view (everything) and the client view (plain sentences), open the Fields tab to see the registry as a grid (every cell edits in place, columns can be added) with a jump to the card that fills each field. Readers can edit words in the page and pull the edits back into the file.
-- **A CLI.** `./pb`: `new`, `validate`, `build`, `outline`, `apply`, `pattern`, `fields` (import a field sheet, check, scaffold, export), `client-copy`, `log`, `fetch`, `doctor`. Python 3.9 or newer, standard library only.
+- **A CLI.** `./pb`: `new`, `init-customer`, `validate`, `build`, `outline`, `patterns`, `pattern`, `apply`, `fields` (import a field sheet, check, scaffold, export), `client-copy`, `check-client`, `pull`, `log`, `fetch`, `status`, `doctor`. `./pb` alone prints every flag. Python 3.9 or newer, standard library only.
 - **A skill for Claude Code.** `/playbook <brief>` turns a brief, a call transcript or a requirements sheet into a validated playbook and a built page; `/playbook-from-link <url>` does the same from a Google Doc, Sheet or web page.
 - **A library.** Ready playbooks to copy, below.
 
@@ -58,7 +58,7 @@ A **source** card says what each row arrives with. Each **signal** card is one q
 
 **Engineer view** shows everything: card types, method kinds, attachments, cost per row, risks, the JSON. **Client view** is for the person who has to approve it: every card shows its plain sentence, and the sidebar reads what you get, who we go after, what we say, how it works, what we need from you, things to know. `./pb client-copy` writes a copy with providers, costs and mechanics stripped and tells you what still leaks, so what a client sees never names a vendor or a price per step.
 
-![The walkthrough: step 2 of 5 highlights the three sources and dims the rest, with the step's sentence in a card](docs/walkthrough.png)
+![The walkthrough: step 2 of 5, Find their work email, lights up the three ways of finding it and dims the rest, with the step's sentence and a progress bar in a card](docs/walkthrough.png)
 
 *Walk me through it* tells the story one step at a time, left to right: each step lights up the cards it is about, keeps the earlier ones half-lit, and says one thing about them in the client's words. The picture stays put; the view only slides when the next cards are off screen, and zooms out only when a step's cards would not fit.
 

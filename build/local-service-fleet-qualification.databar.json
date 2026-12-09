@@ -26,10 +26,10 @@
     }
   ],
   "estimate": {
-    "credits_per_row": 24.5,
+    "credits_per_row": 56,
     "rows": 30,
-    "total_credits": 735.0,
-    "usd_at_1c": 7.35
+    "total_credits": 1680,
+    "usd_at_1c": 16.8
   },
   "tables": [
     {
@@ -71,7 +71,7 @@
           "key": "sig_employees",
           "type": "text",
           "from": "signal",
-          "example": "45 (Explee)"
+          "example": "45 (company database)"
         },
         {
           "name": "How many employees, company-wide? · source",
@@ -84,7 +84,7 @@
           "key": "sig_revenue",
           "type": "text",
           "from": "signal",
-          "example": "$8M–$12M (Owler)"
+          "example": "$8M–$12M (company database)"
         },
         {
           "name": "What is annual revenue? · source",
@@ -285,7 +285,7 @@
           "key": "source",
           "type": "text",
           "from": "flow",
-          "example": "Explee"
+          "example": "Company database"
         },
         {
           "name": "Location evidence",
@@ -301,7 +301,44 @@
           "node": "dst_contacts",
           "label": "Sheet tab: Contact Discovery",
           "action": "add_table_exporter or export_table",
-          "note": "One row per person. Company, name, title, tier, link, source, location evidence."
+          "note": "One row per person. Company, name, title, tier, link, source, location evidence.",
+          "fields": [
+            {
+              "key": "company",
+              "name": "Company",
+              "write": "if_blank"
+            },
+            {
+              "key": "contact_name",
+              "name": "Name",
+              "write": "if_blank"
+            },
+            {
+              "key": "title",
+              "name": "Current title",
+              "write": "if_blank"
+            },
+            {
+              "key": "tier",
+              "name": "Tier",
+              "write": "if_blank"
+            },
+            {
+              "key": "link",
+              "name": "LinkedIn / best link",
+              "write": "if_blank"
+            },
+            {
+              "key": "source",
+              "name": "Source",
+              "write": "if_blank"
+            },
+            {
+              "key": "location_evidence",
+              "name": "Location evidence",
+              "write": "if_blank"
+            }
+          ]
         }
       ]
     }
@@ -539,6 +576,7 @@
     "validate_flow_config 'Find fleet contacts' → estimate_flow_cost → create_flow → attach to its source table → test on 3 rows",
     "write the returned ids into build/<id>.refs.json as {container_id: 'table:<uuid>' | 'flow:<id>'} and run --write-back"
   ],
+  "picklists": {},
   "not_compiled": [
     "sources (attach a dataset or upload CSV by hand)",
     "formula expressions (written in prose; translate)",

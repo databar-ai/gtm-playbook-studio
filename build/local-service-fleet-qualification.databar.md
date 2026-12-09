@@ -1,6 +1,6 @@
 # Build plan: Local service fleet qualification
 
-Estimated 24.5 credits per row, about 735.0 for 30 rows ($7.35)
+Estimated 56 credits per row, about 1680 for 30 rows ($16.8)
 
 ## Set before running
 
@@ -18,9 +18,9 @@ one row = one company · runs: manual
 | Domain | input | acmeair.example |
 | Is there a Google Maps listing in the metro? | signal | Yes · maps.google.com/?cid=… |
 | Is there a Google Maps listing in the metro? · source | signal_source |  |
-| How many employees, company-wide? | signal | 45 (Explee) |
+| How many employees, company-wide? | signal | 45 (company database) |
 | How many employees, company-wide? · source | signal_source |  |
-| What is annual revenue? | signal | $8M–$12M (Owler) |
+| What is annual revenue? | signal | $8M–$12M (company database) |
 | What is annual revenue? · source | signal_source |  |
 | How many branches in the metro's counties? | signal | 3 |
 | How many branches in the metro's counties? · source | signal_source |  |
@@ -43,12 +43,13 @@ Steps:
 4. **Open job postings by domain** → add_table_waterfall job_postings_getter · 3 cr/row  
    inputs: `company_website` = `{domain}`
 5. **Match postings against the exact title list** → create_column  · 0 cr/row  
-   inputs: `expression` = `any title in {m_jobs.jobs} equals one of {hiring_titles} (case-insensitive) → Yes + the matching link from {m_jobs.job_links}, else No`
+   inputs: `expression` = `any title in {m_jobs.jobs} equals one of {hiring_titles} (case-insensitive) → Yes + the matching link from {m_jobs.job_links}, else No`  
+   formula: `any title in {m_jobs.jobs} equals one of {hiring_titles} (case-insensitive) → Yes + the matching link from {m_jobs.job_links}, else No`
 6. **AI web research, one prompt per company** → add_table_enrichment 1129 · 5 cr/row  
    inputs: `mission` = `Facts about {name} ({domain}) ONLY; never substitute another company. Answer three questions, each with a source URL or Unknown: 1) Is it a franchise? 2) Does it have a branch or office outside {metro}? 3) Does any photo or article show 25 or more service vehicles?`
 
 Sends to:
-- Sheet tab: Lead Qualification
+- **Sheet tab: Lead Qualification**
 
 ## Table: Contacts
 one row = one person · runs: written by flow
@@ -60,13 +61,20 @@ one row = one person · runs: written by flow
 | Current title | flow | Fleet Manager |
 | Tier | flow | Primary |
 | LinkedIn / best link | flow | linkedin.com/in/… |
-| Source | flow | Explee |
+| Source | flow | Company database |
 | Location evidence | flow | Austin, TX (LinkedIn) |
 
 Steps:
 
 Sends to:
-- Sheet tab: Contact Discovery
+- **Sheet tab: Contact Discovery**
+  - Company: only if blank
+  - Name: only if blank
+  - Current title: only if blank
+  - Tier: only if blank
+  - LinkedIn / best link: only if blank
+  - Source: only if blank
+  - Location evidence: only if blank
 
 ## Flow: Find fleet contacts
 one record = one person · runs: per company row

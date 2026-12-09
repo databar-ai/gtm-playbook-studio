@@ -102,7 +102,7 @@ cost on Databar", a method gains:
 
 ```json
 "attach": {"provider": "databar", "ref": "enrichment:1918",
-           "name": "Outscraper · Search Google Maps locations",
+           "name": "Google Maps search for the company’s locations",
            "cost_per_row": 8, "unit": "credits", "basis": "20 results × 0.4"}
 ```
 
@@ -246,12 +246,12 @@ of exact titles, a threshold. Each has `id`, `label`, `example`, optional
 ## Top-level fields
 
 ```
-spec        "playbook/0.2"
+spec        "playbook/0.4"
 id          kebab-case, matches the file name
 title       short name
 summary     one sentence, what this playbook is, said to the reader; the first
             tab shows it under the playbook's name (under 120 characters)
-version     "0.2"
+version     "0.1"   (your own number; pb log --version x records the next one in the change log)
 status      draft | in_review | approved | building | live
 approver    name of the person who approved it, or null
 tags[]      a few words for the library
@@ -272,7 +272,19 @@ questions[]    what only the customer can decide; see below
 risks[]        {"text": "...", "nodes": ["m_research"]}  weak spots, by node
 objects[] fields[] picklists{} lookups{}   the field registry; see below
 nodes[]  edges[]
+containers[]   tables, flows and sheets that hold cards (grain, trigger, holds)
+stacks[]       several ways of one job drawn as one card (id, label, holds)
+storyline      the client walkthrough: {"enabled": true, "steps": [...]}
+client         {"headline": "...", "summary": "..."}: the client view's opening words
+platform       "databar" when steps carry attachments for that platform
+references[]   where the playbook came from (the sheet, the call notes); the summary tab lists them
+changelog[]    dated entries written by pb log and by saves from the page
+field_columns[] extra columns of the Fields tab
 ```
+
+`schema.json` is the same format as a JSON Schema, for editors and agents that
+want one. `tools/validate.py` is the authority: it checks the critique rules
+the schema cannot say.
 
 ## Questions (optional): what only the customer can decide
 
@@ -292,6 +304,13 @@ to decide" with each open question, its default and the cards it touches, and th
 summary tab lists the open questions of every playbook. Team questions stay out of
 the client view and out of the client copy. `pb validate` counts open questions as
 a note, never as an error.
+
+The other notes `pb validate` prints, none a failure: a storyline step that
+names the mechanics, or steps out of left-to-right order; an Unknown branch
+that lands on a destination nobody reviews; `not priced yet` when paid steps
+carry no attachment; R8, a method that fills no field and feeds no decision,
+and fields with no example; field keys that are neither built in nor declared
+in `field_columns`.
 
 ## The field registry (optional): the customer's fields, one row each
 

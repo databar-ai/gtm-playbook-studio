@@ -8,7 +8,9 @@
     "title",
     "goal",
     "nodes",
-    "edges"
+    "edges",
+    "id",
+    "summary"
   ],
   "properties": {
     "spec": {
@@ -16,7 +18,7 @@
         "playbook/0.4",
         "playbook/0.3",
         "playbook/0.2",
-        "system-map/0.1"
+        "system/0.1"
       ]
     },
     "title": {
@@ -186,6 +188,11 @@
           },
           "plain": {
             "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "the page where the real table or flow lives; the summary tab links the name to it"
           }
         }
       }
@@ -204,7 +211,7 @@
     },
     "storyline": {
       "type": "object",
-      "description": "client walkthrough: the canvas zooms to each step and highlights it",
+      "description": "client walkthrough: one zoom for the whole walk, the view slides to each step and lights up its cards; a step that does not fit zooms out just enough, centred",
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -546,6 +553,102 @@
           }
         }
       }
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "one sentence, what this playbook is, said to the reader; the first tab shows it under the name"
+    },
+    "palette": {
+      "enum": [
+        "violet",
+        "slate",
+        "forest",
+        "ocean",
+        "ember",
+        "mono"
+      ],
+      "description": "the colour set the viewer offers in Settings; a reader's pick is saved here"
+    },
+    "stacks": {
+      "type": "array",
+      "description": "several ways of one job drawn as one card; a click opens it into a column",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "holds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "the job only (\"Mobile number\"); no digits, no ways / in order / tried / waterfall / fallback"
+          },
+          "plain": {
+            "type": "string"
+          },
+          "holds": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "string"
+            }
+          },
+          "open": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "description": "where the playbook came from: the sheet, the call notes, the brief; the summary tab lists them",
+      "items": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "changelog": {
+      "type": "array",
+      "description": "dated entries written by pb log and by saves from the page",
+      "items": {
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -638,7 +741,7 @@
               "additionalProperties": {
                 "type": "string"
               },
-              "description": "param slug \u2192 value; {field}, {param}, {node.port} are references, anything else is literal"
+              "description": "param slug → value; {field}, {param}, {node.port} are references, anything else is literal"
             },
             "outputs": {
               "type": "object",
@@ -649,7 +752,7 @@
                   "null"
                 ]
               },
-              "description": "port name \u2192 provider response-field id, so other steps can reference {node.port}"
+              "description": "port name → provider response-field id, so other steps can reference {node.port}"
             }
           }
         },
@@ -747,6 +850,16 @@
         "inherits": {
           "type": "string",
           "description": "method (formula): the parent-object field it copies"
+        },
+        "card": {
+          "enum": [
+            "titled"
+          ],
+          "description": "titled draws the label as a bold title with the plain sentence under it"
+        },
+        "shape": {
+          "type": "string",
+          "description": "optional drawing override; the type sets the default shape"
         }
       }
     },

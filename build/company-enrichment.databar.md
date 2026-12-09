@@ -10,23 +10,21 @@ Estimated 0 credits per row, about 0 for 2000 rows ($0.0)
 ## Table: Companies
 one row = one company · runs: manual
 
-| column | from | example |
-|---|---|---|
-| Company | input | Northwind Traders |
-| Website | input | (empty) |
-| Country | input | US |
-| Official website? | signal | northwind.example |
-| Official website? · source | signal_source |  |
-| Industry? | signal | Logistics software |
-| Industry? · source | signal_source |  |
-| How many employees? | signal | 120 |
-| How many employees? · source | signal_source |  |
-| Where is the headquarters? | signal | Austin, US |
-| Where is the headquarters? · source | signal_source |  |
+| column | type | from | rule | example |
+|---|---|---|---|---|
+| Company | text | input |  | Northwind Traders |
+| Website | text | input |  | (empty) |
+| Country | text | input |  | US |
+| Industry | select | step (m_facts_db, m_facts_ai) | only if blank, values from industries | Logistics |
+| Employees | number | step (m_facts_db, m_facts_ai) | always overwrite | 320 |
+| Headquarters | text | step (m_facts_db, m_facts_ai) | only if blank | Rotterdam, NL |
 
 Steps:
-1. **Company database by website** → manual 
-2. **AI reads the website** → manual 
+1. **Company database by website** → manual  · fills company.industry, company.employees, company.hq
+2. **AI reads the website** → manual  · fills company.industry, company.employees, company.hq  
+   prompt line: Answer with exactly one of: Logistics, Manufacturing, Software, Services. If none fits, answer Other.
+3. **AI reads the website · in list?** → create_column   
+   formula: `{{AI reads the website}} == "Logistics" || {{AI reads the website}} == "Manufacturing" || {{AI reads the website}} == "Software" || {{AI reads the website}} == "Services" || {{AI reads the website}} == "Other"`
 
 ## Flow: Find the website
 one record = one company · runs: per company row
@@ -48,9 +46,13 @@ Returns:
 
 Apply with: validate_flow_config → estimate_flow_cost → create_flow → add_table_flow (attach to the source table, bind inputs to its columns)
 
+## Lists
+
+- **industries** (Industry): 4 values, "Other" when nothing fits
+
 ## Apply in order
 
-1. create_table 'Companies' → create 11 columns → 2 enrichment/waterfall/formula columns → 0 exporters
+1. create_table 'Companies' → create 6 columns → 3 enrichment/waterfall/formula columns → 0 exporters
 2. validate_flow_config 'Find the website' → estimate_flow_cost → create_flow → attach to its source table → test on 3 rows
 3. write the returned ids into build/<id>.refs.json as {container_id: 'table:<uuid>' | 'flow:<id>'} and run --write-back
 
@@ -59,3 +61,5 @@ Apply with: validate_flow_config → estimate_flow_cost → create_flow → add_
 - sources (attach a dataset or upload CSV by hand)
 - formula expressions (written in prose; translate)
 - column UUID bindings for table_add_row (after tables exist)
+- picklist prompt lines: paste each step's constraint.prompt_line into the AI step's prompt
+- exporter write rules per field (if_blank / always / append): set them in the exporter's field mapping

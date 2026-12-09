@@ -248,11 +248,11 @@
     }
   ],
   "no_waterfall_yet": [
-    "people search by company domain and title (use enrichment 1721 Explee or 1264 Leadmagic)",
-    "Google Maps search (1918 Outscraper) and Maps place details",
-    "contacts scraped from a website (1937 Outscraper)",
+    "people search by company domain and title (use enrichment 1721 or 1264)",
+    "Google Maps search (enrichment 1918) and Maps place details",
+    "contacts scraped from a website (enrichment 1937)",
     "AI research (1129) and custom prompts (1024)",
-    "email verification on its own (1220 ZeroBounce, 10 Emailable, 136 Bouncer)"
+    "email verification on its own (enrichment 1220, 10 or 136)"
   ],
   "gaps": [
     {
@@ -263,7 +263,7 @@
     {
       "job": "mobile phone from first name, last name and company",
       "why": "phone_getter takes a LinkedIn URL only",
-      "do": "single enrichment that bills only on a match (929 People Data Labs, 2093 AI Ark); avoid providers that bill on an empty result (2019 Wiza, 2020 FullEnrich)"
+      "do": "single enrichment that bills only on a match (929 or 2093); avoid the ones that bill on an empty result (2019, 2020)"
     },
     {
       "job": "mobile phone from an email address",

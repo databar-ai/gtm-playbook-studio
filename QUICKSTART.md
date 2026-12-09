@@ -7,7 +7,7 @@ A playbook is one JSON file that draws a data system before it is built: where r
 ```bash
 ./pb new <id> --dir <folder>          # copies the template to <folder>/playbooks/<id>.json
 ./pb validate <file.json>             # the spec and critique rules, one line per problem
-./pb build <system.json|file.json>    # writes build/<id>.html next to it; add --engineer for the full view
+./pb build <system.json|file.json>    # writes build/<id>.html beside the file (one level up from a playbooks/ folder); --engineer for the full view
 ```
 
 Also: `./pb fetch <url> --out <folder>/brief` saves a Google Doc, Sheet (one CSV per tab), Slides or web page as files to read (Google files must be shared "Anyone with the link"); `/playbook-from-link <url>` is that plus the draw. `./pb init-customer <name> --root <folder>` makes a customer folder with `system.json`, `playbooks/`, `build/`; `./pb client-copy <file.json>` writes `<id>.client.json` with providers, costs and mechanics stripped and tells you what still leaks; `./pb doctor` checks the machine.
@@ -22,7 +22,7 @@ When the brief is a field list (a CRM setup sheet: "fill these 25 properties"), 
 
 ## The summary tab
 
-The first tab (the box icon) is the summary: a short written summary, the playbooks with one line under each, a table of the tables and flows the playbooks need (kind, name, purpose, credits per row), the costs per playbook, then references and a version log. Write the summary in `system.json` (`summary`, Markdown) in two to four lines: what the system does in one sentence; what the reader gives; what they get; the one thing to decide. Give every playbook a one-sentence `summary` of what it is (under 120 characters) and every container a `plain` sentence: those are the lines the tab shows. No provider names. A container with a `url` links its name to the real table or flow; a playbook with `status: live` gets a green chip. Put where it came from in `references` (the sheet, the call notes, the brief) and keep `changelog` honest: `./pb log system.json "what changed" --version 1.2` on every change, before you rebuild. A save from the page adds its own entry.
+The first tab (the box icon) is the summary: a short written summary, the playbooks with one line under each, a table of the tables and flows the playbooks need (kind, name, purpose, credits per row), the costs per playbook, then references and versions (the change log). Write the summary in `system.json` (`summary`, Markdown) in two to four lines: what the system does in one sentence; what the reader gives; what they get; the one thing to decide. Give every playbook a one-sentence `summary` of what it is (under 120 characters) and every container a `plain` sentence: those are the lines the tab shows. No provider names. A container with a `url` links its name to the real table or flow; a playbook with `status: live` gets a green chip. Put where it came from in `references` (the sheet, the call notes, the brief) and keep `changelog` honest: `./pb log system.json "what changed" --version 1.2` on every change, before you rebuild. A save from the page adds its own entry.
 
 ## Where files go
 

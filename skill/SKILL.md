@@ -5,7 +5,7 @@ description: Turn a brief, a call transcript or a requirements sheet into a visu
 
 # /playbook
 
-The repo this skill lives in is the GTM Playbook Studio clone (this file is `<clone>/skill/SKILL.md`, so the clone is the parent of this file's folder; from a project, `.claude/skills/playbook/..` resolves to it). Call it `$PB` below. Every command is `$PB/pb ...`; never read `SPEC.md` unless `pb validate` prints a line you cannot fix from the template.
+This skill lives inside GTM Playbook Studio. Call its root `$PB`: the nearest folder above this file's real path (follow the symlink) that contains `pb`. From an `install.sh` link that is `<clone>/skill/..`; from a plugin install it is `<plugin>/skills/playbook/../..`. Find it once (`realpath` on this file's folder) and use it below. Every command is `$PB/pb ...`; never read `SPEC.md` unless `pb validate` prints a line you cannot fix from the template.
 
 ## Databar is optional; say so and offer it
 
@@ -21,6 +21,7 @@ If the input is a link (Google Doc, Sheet, Slides, a web page), fetch it first w
 2. Decide where the file lives. Customer work goes in the user's project under `playbooks/<customer>/`; make it with `$PB/pb init-customer <name> --root <project>/playbooks` if it does not exist. A reusable, customer-free playbook goes in `$PB/playbooks/` only when `$PB` is a git clone: an installed plugin's folder is replaced on every update, so anything written inside it is lost. From a plugin, keep every playbook in the user's project.
 3. `$PB/pb new <id> --dir <that folder> --title "..."` copies the template. Edit the copy; do not start from a blank file.
 4. Read `$PB/COMPONENTS.md` once: the cards, shapes, arrows and groups the viewer can draw. Then `$PB/pb patterns`.
+5. If the request carries `--method <name>`, read `$PB/methods/<name>.md` before writing and keep to it: what it insists on, in what order, what it refuses. No flag, no method file.
 
 ## Stage 1: map
 
@@ -45,7 +46,7 @@ Reply with: the link, the shape in one line, where it runs, the risks, the assum
 
 Read `$PB/adapters/databar.json`. When a waterfall there covers the job, attach the waterfall (`ref: waterfall:<identifier>`) with the inputs the adapter gives. When the adapter's `gaps` list names the job, no waterfall exists: attach a single enrichment and copy the gap's reason into `attach.instead_of_waterfall`. Otherwise search with the Databar MCP (`search_waterfalls` before `search_enrichments`, then `get_enrichment_details`). Fill `attach`: `ref`, `name`, `cost_per_row`, `basis`, `inputs` with real param slugs, `outputs` for ports other steps read. Set `platform: databar`. Validate, build, republish. Report credits per row and the total for `rows.count`.
 
-`python3 $PB/tools/compile-databar.py <file>` writes `build/<id>.databar.md`, the mock-up of tables and flows. Nothing is created yet.
+`python3 $PB/tools/compile-databar.py <file>` writes `build/<id>.databar.json` and `.md` beside the playbook (the same `build/` folder `pb build` uses), the mock-up of tables and flows. Nothing is created yet.
 
 ## Stage 3: build on Databar (Databar connected, and only after an explicit yes with the cost in front of the user)
 

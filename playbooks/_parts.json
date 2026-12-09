@@ -34,7 +34,7 @@
     {
       "id": "metro",
       "label": "Metro area",
-      "example": "Dallas-Fort Worth"
+      "example": "Austin, TX"
     }
   ],
   "nodes": [

@@ -359,9 +359,14 @@ if __name__ == "__main__":
     if "--write-back" in sys.argv:
         write_back(pb_path, sys.argv[sys.argv.index("--write-back") + 1]); sys.exit(0)
     pb = load(pb_path); plan = compile_pb(pb)
-    out = pathlib.Path("build"); out.mkdir(exist_ok=True)
+    src = pathlib.Path(pb_path).resolve()  # same place as pb build: beside the file, one level up from a playbooks/ folder
+    base = src.parent.parent if src.parent.name == "playbooks" else src.parent
+    out = base / "build"; out.mkdir(exist_ok=True)
+    def rel(x):
+        try: return pathlib.Path(x).relative_to(pathlib.Path.cwd())
+        except ValueError: return x
     base = out / f"{pb.get('id') or pathlib.Path(pb_path).stem}.databar"
     json.dump(plan, open(f"{base}.json", "w"), indent=2, ensure_ascii=False)
     open(f"{base}.md", "w").write(to_md(plan))
     e = plan["estimate"]
-    print(f"wrote {base}.json and {base}.md: {len(plan['tables'])} table(s), {len(plan['flows'])} flow(s), {e['credits_per_row']} credits/row" + (f", ~{e['total_credits']} total" if e.get('total_credits') else ""))
+    print(f"wrote {rel(base)}.json and {rel(base)}.md: {len(plan['tables'])} table(s), {len(plan['flows'])} flow(s), {e['credits_per_row']} credits/row" + (f", ~{e['total_credits']} total" if e.get('total_credits') else ""))
