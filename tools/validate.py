@@ -332,11 +332,27 @@ def story_order(m):
     return out
 
 
+_MECH_TITLE = ["source", "stack", "waterfall", "method", "enrichment", "flow", "table", "pipeline", "provider", "api", "fallback", "in order", "lookup", "node", "container"]
+_MECH_TEXT = ["waterfall", "stack", "enrichment", "pipeline", "provider", "api", "fallback", "flow", "node", "container", "in order"]
+def story_words(m):
+    """Notes for a storyline step that names the drawing's mechanics instead of what happens to the client's rows."""
+    out = []
+    steps = [st for st in ((m.get("storyline") or {}).get("steps") or []) if isinstance(st, dict)]
+    def hits(words, s):
+        return [w for w in words if re.search(r"\b" + re.escape(w) + r"(s|es)?\b", s or "", re.I)]
+    for i, st in enumerate(steps):
+        found = hits(_MECH_TITLE, st.get("title")) + [w for w in hits(_MECH_TEXT, st.get("text")) if w not in hits(_MECH_TITLE, st.get("title"))]
+        if found:
+            out.append(f"storyline: step {i+1} \"{st.get('title')}\" names the mechanics ({', '.join(found)}); a step says what happens to the client's rows or what they get (\"Find their work email\"), the how belongs in the card's detail")
+    return out
+
+
 def notes(m):
     """Soft lines: worth knowing, never a failure."""
     out = []
     ids = {n.get("id"): n for n in m.get("nodes", []) if isinstance(n, dict)}
     out += story_order(m)
+    out += story_words(m)
     qs = [q for q in (m.get("questions") or []) if isinstance(q, dict) and (q.get("status") or "open") == "open"]
     if qs: out.append(f"{len(qs)} open question(s) for the customer: " + "; ".join((q.get("text") or "")[:80] for q in qs[:3]) + (" …" if len(qs) > 3 else ""))
     for nid, n in ids.items():

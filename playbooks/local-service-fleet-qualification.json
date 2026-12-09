@@ -725,14 +725,14 @@
     "enabled": true,
     "steps": [
       {
-        "title": "We start with your list",
+        "title": "Start with your list",
         "text": "The companies you already know in your area, name and website. Nothing is discovered; everything is checked.",
         "focus": [
           "src_list"
         ]
       },
       {
-        "title": "Eight facts per company",
+        "title": "Learn eight facts about each company",
         "text": "Size, revenue, Maps listing, branches, franchise, national brand, fleet photos, hiring. Each one gets a source next to it.",
         "focus": [
           "sig_maps",
@@ -746,8 +746,8 @@
         ]
       },
       {
-        "title": "Cheap lookups first, research last",
-        "text": "Business databases, Google Maps and job boards answer most questions. Web research runs only for what they cannot answer, and may say Unknown.",
+        "title": "Answers you can trust, or an honest Unknown",
+        "text": "Business records, Google Maps and job boards answer most questions. Web research covers only what they cannot, and says Unknown rather than guess.",
         "focus": [
           "m_firmo",
           "m_maps",
@@ -758,7 +758,7 @@
         ]
       },
       {
-        "title": "Then the people",
+        "title": "Find the people worth calling",
         "text": "For each company we search for the people with the titles you care about. If nobody shows up, we read the company website instead.",
         "focus": [
           "m_people",
@@ -766,7 +766,7 @@
         ]
       },
       {
-        "title": "Sorted by your rule",
+        "title": "Marked primary or secondary by your rule",
         "text": "Each person is marked primary, secondary or neither using the seniority and department words you gave us. Only primary and secondary reach your sheet.",
         "focus": [
           "m_classify",

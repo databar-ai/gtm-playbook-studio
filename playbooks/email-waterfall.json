@@ -297,38 +297,38 @@
     "enabled": true,
     "steps": [
       {
-        "title": "Your list",
+        "title": "Start with your list",
         "text": "Names and company websites, one person per row.",
         "focus": [
           "src_people"
         ]
       },
       {
-        "title": "Three sources, in order",
-        "text": "We ask the cheapest source first and only pay for the next when it finds nothing.",
+        "title": "Find their work email",
+        "text": "We look up a work address for each person. Most of the list comes back with one.",
         "focus": [
           "stack_email"
         ]
       },
       {
-        "title": "Every address is checked",
-        "text": "Nothing goes out unverified.",
+        "title": "Check every address",
+        "text": "Nothing goes out unverified, so bounces stay low.",
         "focus": [
           "m_verify",
           "dec_valid"
         ]
       },
       {
-        "title": "Straight into your sequence",
-        "text": "Valid addresses are added the same day.",
+        "title": "Good ones go into your sequence",
+        "text": "Verified addresses are added the same day, ready to send.",
         "focus": [
           "dst_sequencer",
           "out_sequence"
         ]
       },
       {
-        "title": "The rest, on one sheet",
-        "text": "Catch-all and empty rows wait for a quick human look.",
+        "title": "The rest wait on one sheet",
+        "text": "Unclear and empty rows land on a short list for a quick human look.",
         "focus": [
           "dst_review",
           "out_review"

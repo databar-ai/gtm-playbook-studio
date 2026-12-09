@@ -574,22 +574,22 @@
     "enabled": true,
     "steps": [
       {
-        "title": "A rough list",
-        "text": "Names, sometimes a website, a country.",
+        "title": "Start with a rough list",
+        "text": "Company names, a country, sometimes a website.",
         "focus": [
           "src_companies"
         ]
       },
       {
-        "title": "Missing website? We find it",
-        "text": "A search first, an AI researcher only when the search is unsure.",
+        "title": "Fill in the missing websites",
+        "text": "Where a website is missing we find the official one, so every company can be looked up.",
         "focus": [
           "flow_website"
         ]
       },
       {
-        "title": "Three facts per company",
-        "text": "Industry, size and headquarters from a database, with an AI reading the site as the backup.",
+        "title": "Learn three facts about each company",
+        "text": "Industry, size and headquarters, filled in for every company so they can all be judged the same way.",
         "focus": [
           "stack_facts",
           "sig_industry",
@@ -598,15 +598,15 @@
         ]
       },
       {
-        "title": "Fit or not",
-        "text": "Your size and country rules decide; unclear rows go to a person.",
+        "title": "Keep the ones that fit",
+        "text": "Your size and country rules decide; unclear rows go to a person, nothing is guessed.",
         "focus": [
           "dec_fit"
         ]
       },
       {
-        "title": "Into the CRM",
-        "text": "Fits become accounts with the facts filled in; the rest are parked, never deleted.",
+        "title": "Fits go into your CRM",
+        "text": "Fitting companies become accounts with the facts filled in; the rest are parked on a sheet, never deleted.",
         "focus": [
           "dst_crm",
           "dst_parked",

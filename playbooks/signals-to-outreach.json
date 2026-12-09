@@ -481,15 +481,15 @@
     "enabled": true,
     "steps": [
       {
-        "title": "Your target accounts",
+        "title": "Start with your target accounts",
         "text": "Company and website, one per row.",
         "focus": [
           "src_accounts"
         ]
       },
       {
-        "title": "Three signals per account",
-        "text": "Hiring for your role, money raised recently, a tool you plug into.",
+        "title": "See which accounts are buying now",
+        "text": "Three signs per account: hiring for your role, money raised recently, a tool you plug into.",
         "focus": [
           "sig_hiring",
           "sig_funding",
@@ -497,16 +497,16 @@
         ]
       },
       {
-        "title": "Ranked",
-        "text": "Hiring counts double. Hot, warm or cold.",
+        "title": "Rank them hot, warm or cold",
+        "text": "Hiring counts double. Every account lands in one of three groups.",
         "focus": [
           "m_score",
           "dec_tier"
         ]
       },
       {
-        "title": "A message per group",
-        "text": "Hot accounts hear the hiring angle; warm ones get a soft intro.",
+        "title": "Each group hears a different message",
+        "text": "Hot accounts hear the hiring angle; warm ones get a soft intro; cold ones wait.",
         "focus": [
           "seg_hot",
           "seg_warm",
@@ -515,8 +515,8 @@
         ]
       },
       {
-        "title": "People at the hot ones",
-        "text": "Three named people per hot or warm account, in their own table.",
+        "title": "Find the people to contact",
+        "text": "Three named people per hot or warm account, so the message reaches a person, not a company.",
         "focus": [
           "m_people",
           "tbl_people"
@@ -524,7 +524,7 @@
       },
       {
         "title": "What you get",
-        "text": "Conversations with accounts that are buying now; cold ones wait in nurture.",
+        "text": "Conversations with accounts that are buying now; cold ones wait in nurture until a signal fires.",
         "focus": [
           "dst_sequencer",
           "out_replies",

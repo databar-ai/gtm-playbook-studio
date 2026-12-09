@@ -122,8 +122,8 @@ In the playbook file:
 
 ```json
 "storyline": {"enabled": true, "steps": [
-  {"title": "We start with your list", "text": "One sentence in the client's words.", "focus": ["src_list"]},
-  {"title": "What we find out", "text": "…", "focus": ["tbl_companies"]},
+  {"title": "Start with your list", "text": "One sentence in the client's words.", "focus": ["src_list"]},
+  {"title": "Learn eight facts about each company", "text": "…", "focus": ["tbl_companies"]},
   {"title": "What you get", "text": "…", "focus": ["out_calllist"]}
 ]}
 ```
@@ -133,6 +133,16 @@ Write them in the order rows travel, left to right: the source, what is found
 out, the decision, where rows land, what the client gets. One idea per step;
 several cards in one step is fine when they sit in the same column. Never go
 back to the left (the validator notes it).
+
+The walk is the client's story, not a tour of the drawing. Read the titles
+in a row and they should make business sense on their own: "Start with your
+list", "Find their work email", "Check every address", "Good ones go into your
+sequence", "The rest wait on one sheet". Say what happens to their rows or
+what they get, in the words they use at work; the text adds what comes out
+and what they do with it. How it is done (three ways tried in order, database
+first, AI as backup) is detail for the cards, never a step title: "Three
+sources, in order" means nothing to a buyer. The validator notes a step that
+names the mechanics.
 
 Clients see a "Walk me through it" button. The viewer fits the whole picture
 once at a readable size, opens the stacks the walk needs, then each step

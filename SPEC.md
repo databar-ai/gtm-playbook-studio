@@ -146,8 +146,8 @@ because a client who cannot see how it works will not trust what comes out.
 
 ```json
 "storyline": {"enabled": true, "steps": [
-  {"title": "Where we start", "text": "Your list, one company per row.", "focus": ["src_list"]},
-  {"title": "What we find out", "text": "Eight facts per company, each with its source.", "focus": ["tbl_companies"]},
+  {"title": "Start with your list", "text": "One company per row, from your CRM.", "focus": ["src_list"]},
+  {"title": "Learn eight facts about each company", "text": "Size, fleet, hiring and more, each with where it came from.", "focus": ["tbl_companies"]},
   {"title": "What you get", "text": "A call list with proof.", "focus": ["out_calllist"]}
 ]}
 ```
@@ -166,12 +166,24 @@ the path so far, and a bar shows how far along the walk is. The operator decides
 a default walk from the source, the containers from left to right and the
 outcomes.
 
-Writing steps: five to eight, in the order rows travel through the picture
-(the source, then what is found out, then decisions, then where rows land,
-then what the client gets). One idea per step; a step may cover several cards
-when they sit in the same column (three signals, two destinations). Never
-jump back to the left: the validator notes a step that sits left of the one
-before it.
+Writing steps: a walk is the client's story, not a tour of the drawing. Read
+the titles in a row and they should make sense on their own as what happens
+to the client's rows: "Start with your list", "Find their work email", "Check
+every address", "Good ones go into your sequence", "The rest wait on one
+sheet". A title says what happens or what comes out, in the words the client
+uses at work (a verb or an outcome, two to six words); the text adds one or
+two sentences on what they get from the step and what they do with it. How it
+is done (how many ways are tried, in which order, database or AI, cheapest
+first) is detail for the cards, not a step: "Three sources, in order" means
+nothing to a buyer, "Find their work email" does. The validator notes a step
+whose title or text names the mechanics (source, stack, waterfall, method,
+enrichment, flow, table, pipeline, provider, API, fallback, "in order").
+Five to eight steps, in the order rows travel through the picture (the
+source, then what is found out, then decisions, then where rows land, then
+what the client gets). One idea per step; a step may cover several cards when
+they sit in the same column (three signals, two destinations). Never jump
+back to the left: the validator notes a step that sits left of the one before
+it.
 
 ## Containers (optional): where each step runs
 
