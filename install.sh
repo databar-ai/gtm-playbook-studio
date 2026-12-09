@@ -14,18 +14,18 @@ PROJ="$(cd "$PROJ" && pwd)"
 command -v python3 >/dev/null || { echo "python3 is required"; exit 1; }
 
 mkdir -p "$PROJ/.claude/skills"
-if [ -L "$PROJ/.claude/skills/playbook" ] || [ -e "$PROJ/.claude/skills/playbook" ]; then
-  echo "skill: already present at $PROJ/.claude/skills/playbook (left as is)"
-else
-  ln -s "$HERE/skill" "$PROJ/.claude/skills/playbook"
-  echo "skill: linked $PROJ/.claude/skills/playbook -> $HERE/skill"
-fi
-if [ -L "$PROJ/.claude/skills/playbook-from-link" ] || [ -e "$PROJ/.claude/skills/playbook-from-link" ]; then
-  echo "skill: already present at $PROJ/.claude/skills/playbook-from-link (left as is)"
-else
-  ln -s "$HERE/skills/playbook-from-link" "$PROJ/.claude/skills/playbook-from-link"
-  echo "skill: linked $PROJ/.claude/skills/playbook-from-link -> $HERE/skills/playbook-from-link"
-fi
+for s in playbook playbook-from-link; do
+  dst="$PROJ/.claude/skills/$s"; src="$HERE/skills/$s"
+  if [ -L "$dst" ] && [ ! -e "$dst" ]; then
+    rm "$dst"; echo "skill: removed a link at $dst that no longer resolved (the skill moved to skills/$s)"
+  fi
+  if [ -L "$dst" ] || [ -e "$dst" ]; then
+    echo "skill: already present at $dst (left as is)"
+  else
+    ln -s "$src" "$dst"
+    echo "skill: linked $dst -> $src"
+  fi
+done
 
 if [ "$WITH_DATABAR" = 1 ]; then
 python3 - "$PROJ/.mcp.json" "$HERE/.mcp.json.example" <<'PY'
@@ -45,7 +45,7 @@ else
 fi
 
 CLAUDE_MD="$PROJ/CLAUDE.md"
-LINE='- `/playbook <brief>` draws a data system as a shareable playbook (GTM Playbook Studio). Read its QUICKSTART.md first: `.claude/skills/playbook/../QUICKSTART.md` (the link resolves into the clone). Customer playbooks live in `playbooks/<customer>/`; share only the client copy. `/playbook-from-link <url>` does the same from a Google Doc, Sheet, Slides or web page. Works standalone; with the Databar MCP or CLI connected it can also estimate cost per row and build the system for real.'
+LINE='- `/playbook <brief>` draws a data system as a shareable playbook (GTM Playbook Studio). Read its QUICKSTART.md first: `.claude/skills/playbook/../../QUICKSTART.md` (the link resolves into the clone). Customer playbooks live in `playbooks/<customer>/`; share only the client copy. `/playbook-from-link <url>` does the same from a Google Doc, Sheet, Slides or web page. Works standalone; with the Databar MCP or CLI connected it can also estimate cost per row and build the system for real.'
 if [ -f "$CLAUDE_MD" ] && grep -q '/playbook' "$CLAUDE_MD"; then
   echo "claude.md: already mentions /playbook (left as is)"
 else

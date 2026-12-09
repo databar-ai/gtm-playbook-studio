@@ -19,6 +19,8 @@ cd gtm-playbook-studio
 
 `install.sh` links the two skills into `<project>/.claude/skills/playbook` and `<project>/.claude/skills/playbook-from-link`, appends a short Playbooks section (a heading and one line) to `<project>/CLAUDE.md` so every session knows they exist, and runs `./pb doctor`. Add `--databar` to also write a `databar` entry into `<project>/.mcp.json` (from `.mcp.json.example`); you can run that later, any time.
 
+After pulling a new version, run `./install.sh <project>` again: it replaces a link that no longer resolves (the skill moved from `skill/` to `skills/playbook/` in 0.7.0) and leaves everything else alone.
+
 Then, in Claude Code inside that project:
 
 ```

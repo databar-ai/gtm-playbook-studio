@@ -41,7 +41,7 @@ remembered per browser; a link can force it with `&mode=client` or
 **With Claude Code.** Link the skill once:
 
 ```bash
-ln -s "$(pwd)/skill" /path/to/your/project/.claude/skills/playbook
+ln -s "$(pwd)/skills/playbook" /path/to/your/project/.claude/skills/playbook
 ln -s "$(pwd)/skills/playbook-from-link" /path/to/your/project/.claude/skills/playbook-from-link
 ```
 

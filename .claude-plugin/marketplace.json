@@ -10,7 +10,7 @@
       "name": "playbook",
       "source": "./",
       "description": "Turn a brief, a call transcript, a requirements sheet or a Google Doc into a validated visual GTM playbook with a client view; attach and build it on Databar when the MCP or CLI is connected.",
-      "version": "0.6.1",
+      "version": "0.7.0",
       "author": {
         "name": "Databar"
       },

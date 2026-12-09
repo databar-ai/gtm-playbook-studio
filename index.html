@@ -4331,7 +4331,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   let books = [], current = -1; // every playbook this page can show: {title, file?, data?}
   let story = null, focusSet = null, anim = null; // walkthrough state
   let view = { x: 0, y: 0, k: 1 }, bounds = { w: 800, h: 600 };
-  let dirty = false, artifactNS = null, downloadsNS = null, databarStatus = DATABAR, scrollMode = 'zoom', summaryOpen = false;
+  let dirty = false, artifactNS = null, downloadsNS = null, artifactHost = false, databarStatus = DATABAR, scrollMode = 'zoom', summaryOpen = false;
   try { scrollMode = localStorage.getItem('playbook-scroll') === 'pan' ? 'pan' : 'zoom'; } catch (e) {}
   let layoutMode = 'auto'; // auto | side | bottom: where the panel sits
   try { const l = localStorage.getItem('playbook-layout'); if (l === 'side' || l === 'bottom') layoutMode = l; } catch (e) {}
@@ -5214,6 +5214,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
     if (downloadsNS) { try { await downloadsNS.save({ filename: name, data }); return; } catch (e) { /* fall through */ } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+    if (artifactHost && !downloadsNS) toast('Nothing downloaded? This page was published without download rights; ask whoever published it to republish.');
   }
   function setScroll(m) { scrollMode = m === 'pan' ? 'pan' : 'zoom'; try { localStorage.setItem('playbook-scroll', scrollMode); } catch (e) {} renderSettings(); }
   function setPalette(id) { if (!map) return; setField(map, 'palette', 'palette', id === 'violet' ? '' : id); applyPalette(); markDirty(); renderSettings(); }
@@ -5252,7 +5253,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
       <div class="hint" style="margin-top:6px">${db && db.checkFailed ? 'On the machine with the project, run <code>pb doctor &lt;project&gt;</code>, or rebuild the page with <code>pb build</code>, which stamps the status. ' : ''}${db && db.connected ? 'The agent can see the live catalogue of sources and enrichments, put a cost on each step, test 3 rows and build this for real.' : 'Connect Databar to see which data points exist for each step, put a cost on every step, test 3 rows and build it for real: <code>./install.sh &lt;project&gt; --databar</code> (MCP) or <code>pip install databar</code> (CLI).'}</div>
       <h4>Changes</h4>
       <div class="row">${artifactNS ? '<button id="btnSave" class="on">Save to this page</button>' : ''}<button id="btnDownload">Download JSON</button></div>
-      <div class="hint">${dirty ? 'Unsaved changes.' + (artifactNS ? ' Save writes a new version of this page for everyone with the link.' : ' They are kept in this browser; download the JSON to keep them for good.') : 'No unsaved changes.'} Every change is recorded by field, so <code>pb pull</code> merges just those into the project file.</div>`;
+      <div class="hint">${artifactHost && !artifactNS ? 'This page was published without save rights, so there is no Save here: ask whoever published it to republish with saving on. ' : ''}${dirty ? 'Unsaved changes.' + (artifactNS ? ' Save writes a new version of this page for everyone with the link.' : ' They are kept in this browser; download the JSON to keep them for good.') : 'No unsaved changes.'} Every change is recorded by field, so <code>pb pull</code> merges just those into the project file.</div>`;
     s.querySelectorAll('[data-scroll]').forEach((b) => b.addEventListener('click', () => setScroll(b.dataset.scroll)));
     s.querySelectorAll('[data-layout]').forEach((b) => b.addEventListener('click', () => setLayout(b.dataset.layout)));
     s.querySelectorAll('[data-canvas]').forEach((b) => b.addEventListener('click', () => setCanvas(b.dataset.canvas)));
@@ -5311,7 +5312,8 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   function toggleSettings(open) { const s = $('#settings'); const o = open == null ? s.hidden : open; if (o && !$('#buildpop').hidden) toggleBuild(false); s.hidden = !o; $('#btnSettings').setAttribute('aria-expanded', String(o)); $('#btnSettings').classList.toggle('on', o); if (o) renderSettings(); }
   $('#btnSettings').addEventListener('click', () => toggleSettings());
   if (window.claude && typeof window.claude.use === 'function') {
-    window.claude.use('artifact').then((ns) => { artifactNS = ns; if (!$('#settings').hidden) renderSettings(); }).catch(() => {});
+    artifactHost = true;  // an artifact host; without the declared capabilities the two calls below fail and the page says so
+    window.claude.use('artifact').then((ns) => { artifactNS = ns; }).catch(() => {}).then(() => { if (!$('#settings').hidden) renderSettings(); });
     window.claude.use('downloads').then((ns) => { downloadsNS = ns; }).catch(() => {});
   }
 
@@ -5541,7 +5543,7 @@ function stubFalse(){return false}module.exports=stubFalse},{}],279:[function(re
   if (mode !== 'client') mode = 'engineer';
   function start(m, file) { const b = books[current]; if (b && !b.base) b.base = JSON.parse(JSON.stringify(m)); if (!(b && b.restored)) { const r = restoreDraft(m); if (r !== m) { m = r; if (b) b.data = r; } if (b) b.restored = true; }
     map = m; currentFile = file || null; $('#empty').hidden = true; applyPalette(); render(); fit();
-    if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === null ? !isPhone() : s === '1'); } }
+    if (keyOpen === null) { let s = null; try { s = localStorage.getItem('playbook-key'); } catch (e) {} setKey(s === '1'); } }
   function fail(msg) { $('#empty').hidden = false; $('#empty').textContent = msg; }
   const lib = EMBEDDED ? Promise.resolve() : fetch('playbooks/index.json').then((r) => r.ok ? r.json() : { playbooks: [] }).then((j) => { library = j.playbooks || []; if (!system && (j.title || j.description)) system = { title: j.title, description: j.description }; }).catch(() => {});
   if (!brand && !EMBEDDED) fetch('brand.json').then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = b; applyTheme(b.mode || ''); renderCredit(); if (map) { renderHeader(); renderPanel(); } } }).catch(() => {});

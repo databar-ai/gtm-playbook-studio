@@ -1,6 +1,6 @@
 {
   "name": "playbook",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Draw a GTM data system as a shareable playbook before it is built: /playbook turns a brief or call transcript into a validated map with a client view, /playbook-from-link does the same from a Google Doc, Sheet or web page, and either can attach and deploy it to Databar.",
   "author": {
     "name": "Databar"
